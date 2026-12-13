@@ -1,0 +1,147 @@
+# Multiverse Codex — Interactive CYOA
+
+An interactive Choice-Point (CP) character builder for choose-your-own-adventure
+style builds: a prerequisite engine, difficulty tiers, scenarios, powers,
+setting modifiers, entry overrides, and a 32-franchise origins compendium with
+192 origins, plus a Custom Forge for authoring your own chapters.
+
+## Features
+
+- **Choice-Point economy** — pick a difficulty tier (`DIFFICULTY_OPTIONS`) to set
+  your starting CP, drawback multiplier, and scenario multiplier; every origin,
+  power, entry, scenario, and setting modifier adjusts the budget via `cpDelta`.
+  The running total, tags granted, and warnings come from
+  `calculateBuildMetrics` in `src/utils/cyoaEngine.ts:1184`.
+- **Prerequisite engine** — options declare `requires: string[]` prerequisites
+  and `grantsTags: string[]`; `collectGrantedTokens` and `areRequirementsMet`
+  (`src/utils/cyoaEngine.ts:315`, `src/utils/cyoaEngine.ts:387`) gate every
+  selection and prune stale selections when requirements are lost.
+- **Sections** — meta, difficulty, scenario, character, perks, drawbacks,
+  powers & origin, powers, skills, items, companions, missions, and setting
+  (`SectionId` in `src/types/cyoa.ts`), browsed from a hub.
+- **Compendium** — 31 `CyoaGroup`s with tag/category filtering
+  (`filterGroups`, `CompendiumFilters`).
+- **Franchise origins compendium** — 32 franchises (`src/data/franchiseOrigins.ts`)
+  with SFW and mature origin lists; origin selection overrides the CP baseline.
+- **Custom Forge** — author custom chapters (options, powers, entries) that are
+  stored in the build state as `customGroups`, plus inline edits to any catalog
+  entry as `entryOverrides` (`CustomForgeView`, `InlineEditField`,
+  `updateEntryOverride`/`clearEntryOverride`).
+- **Build summary & export** — ledger sidebar, summary view, and an export
+  sheet that copies a Markdown character sheet (`exportBuildMarkdown`) to the
+  clipboard and downloads/imports the full build state as JSON
+  (`src/components/ExportSheetModal.tsx`).
+- **Persistence** — the build autosaves to `localStorage` under the key
+  `multiverse_codex_build_v1` (`src/App.tsx`) and is validated on load.
+
+## Getting started
+
+Requires Node.js (with npm). Install dependencies:
+
+```bash
+npm install
+```
+
+### Development
+
+```bash
+npm run dev
+```
+
+Starts Vite on `http://localhost:3000` bound to `0.0.0.0` (HMR is active
+unless `DISABLE_HMR=true`).
+
+### Production build
+
+```bash
+npm run build
+```
+
+Outputs `dist/`. Two custom Vite plugins in `vite.config.ts` run on build:
+
+- `copy-unbundled-src-assets` — copies `src/assets` into `dist/src/assets` so
+  root-relative asset URLs still resolve in production.
+- `inline-offline-singlefile` — inlines all built JS and CSS into
+  `dist/index.html`, producing a single self-contained file that runs offline
+  via `file://`.
+
+`npm run preview` serves the built bundle locally.
+
+### Offline Windows executable
+
+```bat
+build-exe.bat
+```
+
+Runs `scripts/build-win-exe.ps1`, which builds `dist/index.html` if missing
+(running `npm install`/`npm run build` when needed), then compiles a thin
+.NET launcher with `csc.exe` into `dist\MultiverseCodex.exe` that opens the
+offline bundle in a browser window. Requires .NET Framework 4's C# compiler
+(present on stock Windows) and Node.js only if `dist/index.html` is absent.
+
+### Lint and tests
+
+```bash
+npm run lint
+npx tsx --test src/utils/cyoaEngine.test.ts
+```
+
+`npm run lint` is a strict `tsc --noEmit` pass. Tests use Node's built-in
+`node:test` runner executed through `tsx`, covering the engine: requirement
+checks, selection toggles, overrides, metrics, and data-catalog invariants.
+
+## Project structure
+
+```
+├── build-exe.bat                 Windows launcher for the offline exe build
+├── index.html                    Vite entry; SEO/social metadata
+├── metadata.json                 AI Studio applet metadata
+├── scripts/
+│   └── build-win-exe.ps1         Builds dist/index.html + MultiverseCodex.exe
+└── src/
+    ├── main.tsx                  React root
+    ├── App.tsx                   State orchestration, workspace tabs, localStorage
+    ├── types/cyoa.ts             BuildState, option & section types, tags, categories
+    ├── utils/
+    │   ├── cyoaEngine.ts         Selection, prerequisites, overrides, metrics, export
+    │   └── cyoaEngine.test.ts    Engine unit tests (node:test + tsx)
+    ├── data/                     Static catalogs
+    │   ├── cyoaGroups.ts         31 option groups (perks, drawbacks, skills, …)
+    │   ├── franchiseOrigins.ts   32 franchises / 192 origins
+    │   ├── powersAndSetting.ts   Powers, scenarios, setting modifiers, glossary
+    │   └── sectionsCatalog.ts    Section metadata, difficulties, section entries
+    └── components/               Views & UI (SectionsHub, CompendiumView,
+                                  PowersView, FranchiseOriginsView, CustomForgeView,
+                                  ScenarioSettingView, BuildSummaryView,
+                                  BuildLedgerSidebar, ExportSheetModal, …)
+```
+
+## Architecture
+
+- **Single source of state** — `BuildState` (`src/types/cyoa.ts`) holds the
+  character name, budget, every selection list, option ranks, custom inputs,
+  custom groups, and entry overrides. Mutations happen exclusively through
+  pure engine functions in `src/utils/cyoaEngine.ts` (e.g. `selectOrigin`,
+  `togglePowerSelection`, `setOptionRank`), which return new state and prune
+  invalid selections.
+- **Override layer** — catalog entries are never mutated; the Custom Forge
+  writes `EntryOverride` records keyed by option id, applied on read by
+  `apply*Override` helpers, so built-in data can be re-skinned without forking
+  the catalogs.
+- **Derived metrics** — CP totals, tag grants, and requirement violations are
+  computed from state on demand, never stored.
+- **Rendering** — `App.tsx` switches between three workspaces (`deck`, `forge`,
+  `summary` per `WorkspaceTab`) and section panels; styling is Tailwind CSS v4
+  via `@tailwindcss/vite` with `lucide-react` icons and `motion` animations.
+- **Path alias** — `@` resolves to the project root (`vite.config.ts`).
+
+## Environment variables
+
+See `.env.example`:
+
+- `GEMINI_API_KEY` — Gemini API access; AI Studio injects it at runtime from
+  user secrets.
+- `APP_URL` — the hosted applet URL, injected by AI Studio for
+  self-referential links and callbacks.
+
+The builder itself runs fully offline; no API key is needed for local use.
