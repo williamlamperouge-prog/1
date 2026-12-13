@@ -1,6 +1,10 @@
-import React, { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react';
 import type { ContentRating, CyoaGroup, CyoaOption, CyoaTag } from '../types/cyoa';
+import { POWER_OPTIONS, SCENARIO_OPTIONS, SETTING_MODIFIER_OPTIONS } from '../data/powersAndSetting';
+import { SECTION_ENTRIES } from '../data/sectionsCatalog';
+import { FRANCHISE_ORIGINS } from '../data/franchiseOrigins';
+import { normalizeToken, parsePrerequisitesInput } from '../utils/cyoaEngine';
 
 interface CustomForgeViewProps {
   baseGroups: CyoaGroup[];
@@ -8,6 +12,8 @@ interface CustomForgeViewProps {
   onAddCustomOption: (targetGroupId: string, option: CyoaOption) => void;
   onAddCustomGroup: (group: CyoaGroup) => void;
   onRemoveCustomGroup: (groupId: string) => void;
+  onUpdateCustomOption: (groupId: string, option: CyoaOption) => void;
+  onDeleteCustomOption: (groupId: string, optionId: string) => void;
 }
 
 const TAG_OPTIONS: CyoaTag[] = [
@@ -25,14 +31,21 @@ const TAG_OPTIONS: CyoaTag[] = [
   'Meta Perk',
 ];
 
+interface EditingTarget {
+  groupId: string;
+  optionId: string;
+}
+
 export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
   baseGroups,
   customGroups,
   onAddCustomOption,
   onAddCustomGroup,
   onRemoveCustomGroup,
+  onUpdateCustomOption,
+  onDeleteCustomOption,
 }) => {
-  const allGroups = [...baseGroups, ...customGroups];
+  const allGroups = useMemo(() => [...baseGroups, ...customGroups], [baseGroups, customGroups]);
   const [groupId, setGroupId] = useState(allGroups[17]?.id ?? allGroups[0].id);
   const [title, setTitle] = useState('');
   const [universe, setUniverse] = useState('Universal');
@@ -43,11 +56,91 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
   const [requires, setRequires] = useState('');
   const [description, setDescription] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [editing, setEditing] = useState<EditingTarget | null>(null);
 
   const [newGroupTitle, setNewGroupTitle] = useState('');
   const [newGroupSubtitle, setNewGroupSubtitle] = useState('');
   const [newGroupChapter, setNewGroupChapter] =
     useState<CyoaGroup['chapter']>('Fate & Systems');
+
+  const prerequisiteSuggestions = useMemo(() => {
+    const seen = new Set<string>();
+    const suggestions: { value: string; label: string }[] = [];
+    const push = (value: string, label: string) => {
+      const key = normalizeToken(value);
+      if (!key || seen.has(key)) return;
+      seen.add(key);
+      suggestions.push({ value, label });
+    };
+    for (const group of allGroups) {
+      for (const option of group.options) {
+        push(option.title, `${group.number}. ${group.title}`);
+        push(option.id, `${group.number}. ${group.title} (id)`);
+      }
+    }
+    for (const power of POWER_OPTIONS) push(power.title, 'Powers');
+    for (const modifier of SETTING_MODIFIER_OPTIONS) {
+      push(modifier.title, 'Setting Modifiers');
+    }
+    for (const scenario of SCENARIO_OPTIONS) push(scenario.title, 'Scenarios');
+    for (const entry of SECTION_ENTRIES) push(entry.title, 'Section Entries');
+    for (const franchise of FRANCHISE_ORIGINS) {
+      for (const origin of [...franchise.sfwOrigins, ...franchise.matureOrigins]) {
+        push(origin.title, `${franchise.name} origin`);
+      }
+    }
+    for (const group of allGroups) {
+      for (const option of group.options) {
+        for (const granted of option.grantsTags ?? []) push(granted, 'Granted tags');
+      }
+    }
+    return suggestions;
+  }, [allGroups]);
+
+  const unresolvedPrerequisites = useMemo(() => {
+    const knownTokens = new Set(prerequisiteSuggestions.map((s) => normalizeToken(s.value)));
+    return parsePrerequisitesInput(requires).filter(
+      (token) => !knownTokens.has(normalizeToken(token))
+    );
+  }, [requires, prerequisiteSuggestions]);
+
+  const editingOption = useMemo(() => {
+    if (!editing) return null;
+    return customGroups
+      .find((g) => g.id === editing.groupId)
+      ?.options.find((o) => o.id === editing.optionId) ?? null;
+  }, [editing, customGroups]);
+
+  const resetForm = () => {
+    setTitle('');
+    setUniverse('Universal');
+    setTag('Power');
+    setMode('cost');
+    setCpAmount(10);
+    setRating('sfw');
+    setRequires('');
+    setDescription('');
+  };
+
+  const startEditing = (targetGroupId: string, option: CyoaOption) => {
+    setEditing({ groupId: targetGroupId, optionId: option.id });
+    setGroupId(targetGroupId);
+    setTitle(option.title);
+    setUniverse(option.universe || 'Universal');
+    setTag((option.tags[0] ?? 'System') as CyoaTag);
+    setMode(option.cpDelta < 0 ? 'cost' : 'gain');
+    setCpAmount(Math.min(100, Math.abs(option.cpDelta)));
+    setRating(option.rating);
+    setRequires((option.requires ?? []).join(', '));
+    setDescription(option.description);
+    setFeedback(`Editing "${option.title}". Save your changes below.`);
+  };
+
+  const cancelEditing = () => {
+    setEditing(null);
+    resetForm();
+    setFeedback(null);
+  };
 
   const handleCreateOption = (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,16 +149,73 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
       return;
     }
 
+    const targetGroup = allGroups.find((g) => g.id === groupId);
+    if (!targetGroup) {
+      setFeedback('Select a target chapter group.');
+      return;
+    }
+
+    const trimmedTitle = title.trim();
+    const normalizedTitle = normalizeToken(trimmedTitle);
+
+    const withinGroupDuplicate = targetGroup.options.some(
+      (o) =>
+        normalizeToken(o.title) === normalizedTitle &&
+        o.id !== editing?.optionId
+    );
+    if (withinGroupDuplicate) {
+      setFeedback(
+        `An entry titled "${trimmedTitle}" already exists in "${targetGroup.title}". Choose a different title.`
+      );
+      return;
+    }
+
+    const externalCollisions = allGroups
+      .filter((g) => g.id !== groupId)
+      .flatMap((g) => g.options)
+      .filter((o) => normalizeToken(o.title) === normalizedTitle);
+    const collisionWarning =
+      externalCollisions.length > 0
+        ? `Note: "${trimmedTitle}" shares its title with ${externalCollisions.length} other codex ${
+            externalCollisions.length === 1 ? 'entry' : 'entries'
+          }; prerequisites referencing that title may match either one.`
+        : null;
+
     const absCp = Math.max(0, Math.min(100, Number(cpAmount) || 0));
     const cpDelta = mode === 'cost' ? -absCp : absCp;
-    const reqList = requires
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
+    const reqList = parsePrerequisitesInput(requires);
+
+    if (editing) {
+      const original = editingOption;
+      if (!original) {
+        setFeedback('The entry being edited no longer exists.');
+        cancelEditing();
+        return;
+      }
+      const updatedOption: CyoaOption = {
+        ...original,
+        title: trimmedTitle,
+        universe: universe.trim() || 'Universal',
+        tags: [tag],
+        cpDelta,
+        rating,
+        requires: reqList.length > 0 ? reqList : undefined,
+        description: description.trim(),
+      };
+      onUpdateCustomOption(editing.groupId, updatedOption);
+      setEditing(null);
+      resetForm();
+      setFeedback(
+        collisionWarning
+          ? `Updated "${updatedOption.title}". ${collisionWarning}`
+          : `Updated "${updatedOption.title}".`
+      );
+      return;
+    }
 
     const newOption: CyoaOption = {
-      id: `custom-opt-${Date.now()}`,
-      title: title.trim(),
+      id: `custom-opt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+      title: trimmedTitle,
       universe: universe.trim() || 'Universal',
       tags: [tag],
       cpDelta,
@@ -79,7 +229,11 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
     setTitle('');
     setRequires('');
     setDescription('');
-    setFeedback(`Added "${newOption.title}" to the compendium.`);
+    setFeedback(
+      collisionWarning
+        ? `Added "${newOption.title}" to the compendium. ${collisionWarning}`
+        : `Added "${newOption.title}" to the compendium.`
+    );
   };
 
   const handleCreateGroup = (e: React.FormEvent) => {
@@ -87,7 +241,7 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
     if (!newGroupTitle.trim()) return;
     const nextNumber = String(allGroups.length + 1).padStart(2, '0');
     const created: CyoaGroup = {
-      id: `custom-group-${Date.now()}`,
+      id: `custom-group-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
       number: nextNumber,
       title: newGroupTitle.trim(),
       subtitle: newGroupSubtitle.trim() || 'User-authored compendium chapter',
@@ -112,18 +266,44 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
           Custom Forge
         </h2>
         <p className="mt-1 max-w-2xl text-sm text-[#CBD5E1]">
-          Extend existing CYOA groups—such as Power, Drawbacks Meta, or Cages & Crates—with
+          Extend existing CYOA groups—such as Power, Drawbacks Meta, or Cages &amp; Crates—with
           your own house-ruled perks, complications, and chapters. Custom entries persist
           locally and integrate with the CP ledger and prerequisite engine.
         </p>
 
         {feedback && (
-          <p className="mt-4 rounded border border-[#FACC15]/70 bg-[#1B2B5C] px-4 py-2.5 text-sm font-medium text-[#FACC15]">
+          <p
+            role="status"
+            className={`mt-4 rounded border px-4 py-2.5 text-sm font-medium ${
+              unresolvedPrerequisites.length > 0
+                ? 'border-[#FB923C]/70 bg-[#431407]/60 text-[#FDBA74]'
+                : 'border-[#FACC15]/70 bg-[#1B2B5C] text-[#FACC15]'
+            }`}
+          >
             {feedback}
           </p>
         )}
 
         <form onSubmit={handleCreateOption} className="mt-6 space-y-5">
+          {editing && (
+            <div className="flex items-center justify-between rounded border border-[#FACC15]/70 bg-[#1B2B5C] px-3 py-2 text-xs font-semibold text-[#FACC15]">
+              <span>
+                Editing entry in chapter{' '}
+                {(() => {
+                  const group = allGroups.find((g) => g.id === editing.groupId);
+                  return group ? `${group.number}. ${group.title}` : editing.groupId;
+                })()}
+              </span>
+              <button
+                type="button"
+                onClick={cancelEditing}
+                className="rounded border border-[#856414] px-2 py-1 font-medium text-[#CBD5E1] hover:border-[#FB923C] hover:text-[#FB923C]"
+              >
+                Cancel Edit
+              </button>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label
@@ -135,8 +315,9 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
               <select
                 id="forge-group"
                 value={groupId}
+                disabled={Boolean(editing)}
                 onChange={(e) => setGroupId(e.target.value)}
-                className="mt-1.5 w-full rounded border border-[#856414] bg-[#0B0F19] px-3 py-2 text-sm text-[#F3F4F6] focus:border-[#FACC15] focus:outline-none"
+                className="mt-1.5 w-full rounded border border-[#856414] bg-[#0B0F19] px-3 py-2 text-sm text-[#F3F4F6] focus:border-[#FACC15] focus:outline-none disabled:opacity-50"
               >
                 {allGroups.map((g) => (
                   <option key={g.id} value={g.id}>
@@ -203,7 +384,7 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
 
             <div>
               <span className="block text-xs font-medium text-[#CBD5E1]">
-                Choice Point Type & Value
+                Choice Point Type &amp; Value
               </span>
               <div className="mt-1.5 flex items-center gap-2">
                 <select
@@ -237,11 +418,29 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
               <input
                 id="forge-req"
                 type="text"
+                list="forge-req-suggestions"
                 value={requires}
                 onChange={(e) => setRequires(e.target.value)}
                 placeholder="e.g., Mind-Palace, Cyborg"
                 className="mt-1.5 w-full rounded border border-[#856414] bg-[#0B0F19] px-3 py-2 text-sm text-[#F3F4F6] placeholder:text-[#64748B] focus:border-[#FACC15] focus:outline-none"
               />
+              <datalist id="forge-req-suggestions">
+                {prerequisiteSuggestions.map((s) => (
+                  <option key={s.value} value={s.value}>
+                    {s.label}
+                  </option>
+                ))}
+              </datalist>
+              {unresolvedPrerequisites.length > 0 && (
+                <p className="mt-1.5 flex items-start gap-1.5 text-xs text-[#FB923C]">
+                  <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>
+                    No codex entry matches:{' '}
+                    <span className="font-mono">{unresolvedPrerequisites.join(', ')}</span>.
+                    Pick a suggestion or the prerequisite will never unlock.
+                  </span>
+                </p>
+              )}
             </div>
           </div>
 
@@ -253,6 +452,7 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
               <button
                 type="button"
                 onClick={() => setRating('sfw')}
+                aria-pressed={rating === 'sfw'}
                 className={`rounded px-3 py-1 text-xs font-medium ${
                   rating === 'sfw'
                     ? 'border border-[#FACC15]/70 bg-[#1B2B5C] text-[#FACC15]'
@@ -264,6 +464,7 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
               <button
                 type="button"
                 onClick={() => setRating('mature')}
+                aria-pressed={rating === 'mature'}
                 className={`rounded px-3 py-1 text-xs font-medium ${
                   rating === 'mature'
                     ? 'border border-[#FB923C]/70 bg-[#431407] text-[#FDBA74]'
@@ -280,7 +481,7 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
               htmlFor="forge-description"
               className="block text-xs font-medium text-[#CBD5E1]"
             >
-              Rules & Lore Description
+              Rules &amp; Lore Description
             </label>
             <textarea
               id="forge-description"
@@ -298,7 +499,7 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
             className="inline-flex items-center gap-2 rounded border border-[#FACC15] bg-[#1B2B5C] px-4 py-2 text-xs font-semibold text-[#FACC15] transition-colors hover:bg-[#1E3A8A]"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>Add Entry to Codex</span>
+            <span>{editing ? 'Save Entry Changes' : 'Add Entry to Codex'}</span>
           </button>
         </form>
       </section>
@@ -356,10 +557,10 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
               }
               className="mt-1.5 w-full rounded border border-[#856414] bg-[#0B0F19] px-3 py-2 text-sm text-[#F3F4F6] focus:border-[#FACC15] focus:outline-none"
             >
-              <option value="Mind & Psyche">Mind & Psyche</option>
-              <option value="Form & Species">Form & Species</option>
-              <option value="Wardrobe & Restraint">Wardrobe & Restraint</option>
-              <option value="Fate & Systems">Fate & Systems</option>
+              <option value="Mind & Psyche">Mind &amp; Psyche</option>
+              <option value="Form & Species">Form &amp; Species</option>
+              <option value="Wardrobe & Restraint">Wardrobe &amp; Restraint</option>
+              <option value="Fate & Systems">Fate &amp; Systems</option>
               <option value="Drawbacks Meta">Drawbacks Meta</option>
             </select>
           </div>
@@ -378,24 +579,78 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
             <h4 className="text-xs font-semibold uppercase tracking-wider text-[#CA8A04]">
               Custom Chapters ({customGroups.length})
             </h4>
-            <ul className="mt-2 space-y-2">
+            <ul className="mt-2 space-y-3">
               {customGroups.map((g) => (
                 <li
                   key={g.id}
-                  className="flex items-center justify-between rounded border border-[#856414] bg-black px-3 py-2 text-sm text-[#F3F4F6]"
+                  className="rounded border border-[#856414] bg-black px-3 py-2 text-sm text-[#F3F4F6]"
                 >
-                  <span>
-                    {g.number}. {g.title} ({g.options.length} entries)
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onRemoveCustomGroup(g.id)}
-                    aria-label={`Delete custom group ${g.title}`}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[#FB923C] hover:underline"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Delete</span>
-                  </button>
+                  <div className="flex items-center justify-between">
+                    <span>
+                      {g.number}. {g.title} ({g.options.length}{' '}
+                      {g.options.length === 1 ? 'entry' : 'entries'})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onRemoveCustomGroup(g.id)}
+                      aria-label={`Delete custom group ${g.title}`}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[#FB923C] hover:underline"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                  {g.options.length > 0 && (
+                    <ul className="mt-2 space-y-1.5 border-t border-[#856414]/30 pt-2">
+                      {g.options.map((o) => (
+                        <li
+                          key={o.id}
+                          className="flex items-center justify-between gap-2 text-xs"
+                        >
+                          <span className="min-w-0 truncate">
+                            <span
+                              className={`font-mono ${
+                                o.cpDelta < 0 ? 'text-[#93C5FD]' : 'text-[#FBBF24]'
+                              }`}
+                            >
+                              {o.cpDelta < 0
+                                ? `-${Math.abs(o.cpDelta)}`
+                                : `+${o.cpDelta}`}{' '}
+                              CP
+                            </span>{' '}
+                            {o.title}
+                          </span>
+                          <span className="flex shrink-0 items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => startEditing(g.id, o)}
+                              aria-label={`Edit custom entry ${o.title}`}
+                              className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-medium ${
+                                editing?.optionId === o.id
+                                  ? 'border-[#FACC15] bg-[#1B2B5C] text-[#FACC15]'
+                                  : 'border-[#856414] text-[#CBD5E1] hover:border-[#FACC15] hover:text-[#FACC15]'
+                              }`}
+                            >
+                              <Pencil className="h-3 w-3" aria-hidden="true" />
+                              <span>Edit</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (editing?.optionId === o.id) cancelEditing();
+                                onDeleteCustomOption(g.id, o.id);
+                              }}
+                              aria-label={`Delete custom entry ${o.title}`}
+                              className="inline-flex items-center gap-1 rounded border border-[#856414] px-2 py-0.5 font-medium text-[#CBD5E1] hover:border-[#FB923C] hover:text-[#FB923C]"
+                            >
+                              <Trash2 className="h-3 w-3" aria-hidden="true" />
+                              <span>Delete</span>
+                            </button>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </li>
               ))}
             </ul>

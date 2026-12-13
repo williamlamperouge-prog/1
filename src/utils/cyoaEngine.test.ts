@@ -15,7 +15,7 @@ import {
   DIFFICULTY_OPTIONS,
   SECTION_ENTRIES,
 } from '../data/sectionsCatalog';
-import type { BuildState } from '../types/cyoa';
+import type { BuildState, CyoaGroup } from '../types/cyoa';
 import {
   applyDifficultyOverride,
   applyOriginOverride,
@@ -33,6 +33,8 @@ import {
   parseCpInput,
   parsePrerequisitesInput,
   parseStartingCpInput,
+  pruneInvalidSelections,
+  pruneOrphanedStateKeys,
   selectDifficulty,
   selectOrigin,
   selectPowersOrigin,
@@ -42,6 +44,9 @@ import {
   togglePowerSelection,
   toggleSectionEntry,
   toggleSettingModifierSelection,
+  updateCustomGroupOption,
+  deleteCustomGroupOption,
+  removeCustomGroup,
   updateEntryOverride,
 } from './cyoaEngine';
 
@@ -555,3 +560,158 @@ test('inline cpDelta overrides recalculate BuildMetrics and Markdown export acro
 });
 
 
+
+test('renaming an option via override keeps title-based prerequisites satisfied', () => {
+  let state = createEmptyState(50);
+  state = toggleOptionSelection(state, 'mind-palace', CYOA_GROUPS, FRANCHISE_ORIGINS).nextState;
+  state = toggleOptionSelection(state, 'open-book', CYOA_GROUPS, FRANCHISE_ORIGINS).nextState;
+  assert.deepEqual(state.selectedOptionIds, ['mind-palace', 'open-book']);
+
+  state = updateEntryOverride(state, 'mind-palace', { title: 'Renamed Palace' }, CYOA_GROUPS, FRANCHISE_ORIGINS).nextState;
+
+  const index = buildOptionIndex([...CYOA_GROUPS, ...state.customGroups], state.entryOverrides);
+  const openBook = index.get('open-book')!;
+  const check = areRequirementsMet(
+    openBook,
+    state.selectedOptionIds,
+    index,
+    null,
+    state.selectedPowerIds,
+    [],
+    state.entryOverrides,
+    state.selectedSettingModifierIds,
+    state.selectedScenarioId
+  );
+  assert.equal(check.met, true, 'original title token should still grant after rename');
+
+  const pruned = pruneInvalidSelections(
+    state.selectedOptionIds,
+    state.optionRanks,
+    index,
+    null,
+    state.selectedPowerIds,
+    [],
+    state.entryOverrides
+  );
+  assert.deepEqual(pruned.selectedOptionIds, ['mind-palace', 'open-book']);
+});
+
+test('pruneOrphanedStateKeys removes stale ranks, custom inputs, and overrides', () => {
+  const state: BuildState = {
+    ...createEmptyState(50),
+    selectedOptionIds: ['mind-palace'],
+    optionRanks: { 'mind-palace': 1, 'ghost-option': 3 },
+    customInputs: {
+      'mind-palace': 'keep me',
+      'gone-option': 'drop me',
+    },
+    entryOverrides: {
+      'mind-palace': { title: 'Edited' },
+      'gone-option': { title: 'Stale' },
+    },
+  };
+
+  const pruned = pruneOrphanedStateKeys(state, CYOA_GROUPS);
+  assert.deepEqual(Object.keys(pruned.optionRanks).sort(), ['mind-palace']);
+  assert.deepEqual(Object.keys(pruned.customInputs).sort(), ['mind-palace']);
+  assert.deepEqual(Object.keys(pruned.entryOverrides ?? {}).sort(), ['mind-palace']);
+  assert.equal(pruned, pruned);
+
+  const unchanged = pruneOrphanedStateKeys(
+    { ...createEmptyState(50), customInputs: { 'mind-palace': 'still exists' } },
+    CYOA_GROUPS
+  );
+  assert.equal(unchanged, unchanged);
+});
+
+test('custom group option lifecycle: update, delete with cascade, and group removal', () => {
+  let state = createEmptyState(50);
+  const customGroup: CyoaGroup = {
+    id: 'custom-group-test',
+    number: '99',
+    title: 'Test House Rules',
+    subtitle: 'test',
+    chapter: 'Fate & Systems',
+    options: [
+      {
+        id: 'custom-parent',
+        title: 'Custom Parent',
+        universe: 'Universal',
+        tags: ['System'],
+        cpDelta: 0,
+        rating: 'sfw',
+        description: 'parent',
+        isCustom: true,
+      },
+      {
+        id: 'custom-child',
+        title: 'Custom Child',
+        universe: 'Universal',
+        tags: ['System'],
+        cpDelta: -5,
+        rating: 'sfw',
+        requires: ['Custom Parent'],
+        description: 'child',
+        isCustom: true,
+      },
+    ],
+    isCustom: true,
+  };
+  state = { ...state, customGroups: [customGroup] };
+
+  state = toggleOptionSelection(state, 'custom-parent', CYOA_GROUPS, FRANCHISE_ORIGINS).nextState;
+  state = toggleOptionSelection(state, 'custom-child', CYOA_GROUPS, FRANCHISE_ORIGINS).nextState;
+  assert.deepEqual(state.selectedOptionIds, ['custom-parent', 'custom-child']);
+
+  state = {
+    ...state,
+    optionRanks: { 'custom-child': 2, 'stale-rank': 4 },
+    customInputs: { 'custom-child': 'note', 'stale-input': 'old' },
+  };
+
+  const updated = updateCustomGroupOption(
+    state,
+    'custom-group-test',
+    { ...customGroup.options[0], title: 'Renamed Parent' },
+    CYOA_GROUPS,
+    FRANCHISE_ORIGINS
+  );
+  assert.deepEqual(updated.nextState.selectedOptionIds, ['custom-parent', 'custom-child']);
+  assert.deepEqual(Object.keys(updated.nextState.optionRanks).sort(), ['custom-child']);
+  assert.deepEqual(Object.keys(updated.nextState.customInputs).sort(), ['custom-child']);
+
+  const toggledOff = toggleOptionSelection(
+    updated.nextState,
+    'custom-parent',
+    CYOA_GROUPS,
+    FRANCHISE_ORIGINS
+  );
+  assert.deepEqual(toggledOff.nextState.selectedOptionIds, []);
+  assert.deepEqual(toggledOff.cascadedIds.sort(), ['custom-child']);
+
+  const withChildAgain = updated.nextState;
+
+  const deleted = deleteCustomGroupOption(
+    withChildAgain,
+    'custom-group-test',
+    'custom-parent',
+    CYOA_GROUPS,
+    FRANCHISE_ORIGINS
+  );
+  assert.deepEqual(deleted.cascadedIds, ['custom-child']);
+  assert.deepEqual(deleted.nextState.selectedOptionIds, []);
+  assert.equal(
+    deleted.nextState.customGroups[0].options.some((o) => o.id === 'custom-parent'),
+    false
+  );
+
+  const withGroupSelection = {
+    ...updated.nextState,
+    selectedOptionIds: ['custom-parent'],
+  };
+  const removed = removeCustomGroup(withGroupSelection, 'custom-group-test', CYOA_GROUPS, FRANCHISE_ORIGINS);
+  assert.deepEqual(removed.nextState.selectedOptionIds, []);
+  assert.deepEqual(removed.nextState.customGroups, []);
+  assert.deepEqual(removed.nextState.optionRanks, {});
+  assert.deepEqual(removed.nextState.customInputs, {});
+});

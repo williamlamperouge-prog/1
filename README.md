@@ -83,7 +83,7 @@ offline bundle in a browser window. Requires .NET Framework 4's C# compiler
 
 ```bash
 npm run lint
-npx tsx --test src/utils/cyoaEngine.test.ts
+npm test
 ```
 
 `npm run lint` is a strict `tsc --noEmit` pass. Tests use Node's built-in
@@ -112,7 +112,7 @@ checks, selection toggles, overrides, metrics, and data-catalog invariants.
     │   └── sectionsCatalog.ts    Section metadata, difficulties, section entries
     └── components/               Views & UI (SectionsHub, CompendiumView,
                                   PowersView, FranchiseOriginsView, CustomForgeView,
-                                  ScenarioSettingView, BuildSummaryView,
+                                  ScenarioView, SettingView, BuildSummaryView,
                                   BuildLedgerSidebar, ExportSheetModal, …)
 ```
 
@@ -132,16 +132,8 @@ checks, selection toggles, overrides, metrics, and data-catalog invariants.
   computed from state on demand, never stored.
 - **Rendering** — `App.tsx` switches between three workspaces (`deck`, `forge`,
   `summary` per `WorkspaceTab`) and section panels; styling is Tailwind CSS v4
-  via `@tailwindcss/vite` with `lucide-react` icons and `motion` animations.
+  via `@tailwindcss/vite` with `lucide-react` icons.
 - **Path alias** — `@` resolves to the project root (`vite.config.ts`).
 
-## Environment variables
-
-See `.env.example`:
-
-- `GEMINI_API_KEY` — Gemini API access; AI Studio injects it at runtime from
-  user secrets.
-- `APP_URL` — the hosted applet URL, injected by AI Studio for
-  self-referential links and callbacks.
-
-The builder itself runs fully offline; no API key is needed for local use.
+The builder runs fully offline; no environment variables or API keys are
+needed for local use.

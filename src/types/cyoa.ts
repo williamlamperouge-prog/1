@@ -73,6 +73,8 @@ export type ScenarioTiming =
 export interface DifficultyOption {
   id: string;
   title: string;
+  /** Original pre-override title, kept so title-based prerequisites survive renames. */
+  originalTitle?: string;
   universe?: string;
   primaryTag?: string;
   requires?: string[];
@@ -96,6 +98,8 @@ export interface SectionEntryOption {
   id: string;
   section: EntrySectionType;
   title: string;
+  /** Original pre-override title, kept so title-based prerequisites survive renames. */
+  originalTitle?: string;
   universe?: string;
   categoryLabel: string;
   cpDelta: number;
@@ -110,6 +114,8 @@ export interface SectionEntryOption {
 export interface ScenarioOption {
   id: string;
   title: string;
+  /** Original pre-override title, kept so title-based prerequisites survive renames. */
+  originalTitle?: string;
   universe?: string;
   primaryTag?: string;
   timing: ScenarioTiming;
@@ -122,6 +128,8 @@ export interface ScenarioOption {
 export interface PowerOption {
   id: string;
   title: string;
+  /** Original pre-override title, kept so title-based prerequisites survive renames. */
+  originalTitle?: string;
   category: PowerCategory;
   universe: string;
   primaryTag?: string;
@@ -134,6 +142,8 @@ export interface PowerOption {
 export interface SettingModifierOption {
   id: string;
   title: string;
+  /** Original pre-override title, kept so title-based prerequisites survive renames. */
+  originalTitle?: string;
   category: SettingCategory;
   universe?: string;
   primaryTag?: string;
@@ -155,6 +165,8 @@ export interface EntryOverride {
 export interface CyoaOption {
   id: string;
   title: string;
+  /** Original pre-override title, kept so title-based prerequisites survive renames. */
+  originalTitle?: string;
   universe: string;
   tags: CyoaTag[];
   /** Negative = spend CP (Perk); positive = gain CP (Drawback). */
@@ -192,6 +204,8 @@ export interface CyoaGroup {
 export interface FranchiseOrigin {
   id: string;
   title: string;
+  /** Original pre-override title, kept so title-based prerequisites survive renames. */
+  originalTitle?: string;
   universe?: string;
   primaryTag?: string;
   requires?: string[];
