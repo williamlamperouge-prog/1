@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { codexHeroArchive } from '../assets/plateImages';
 import type { BuildMetrics } from '../types/cyoa';
 
 interface HeroSectionProps {
@@ -111,9 +112,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             <div className="relative h-56 overflow-hidden rounded border border-[#CA8A04] bg-[#0A0D16] sm:h-64 lg:h-full">
               {!imageError ? (
                 <img
-                  src="/src/assets/images/codex_hero_archive_1797141550097.jpg"
+                  src={codexHeroArchive}
                   alt="Archival compendium volume with celestial charts and brass dividers"
-                  referrerPolicy="no-referrer"
                   onError={() => setImageError(true)}
                   className="h-full w-full object-cover opacity-80"
                 />

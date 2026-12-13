@@ -16,6 +16,7 @@ import {
   findOriginById,
   type CompendiumFilters,
 } from '../utils/cyoaEngine';
+import { resolveCodexImage } from '../assets/plateImages';
 import { OptionCard } from './OptionCard';
 
 interface CompendiumViewProps {
@@ -364,9 +365,8 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
               {group.plateImage && !failedPlates[group.id] && (
                 <figure className="overflow-hidden rounded-md border border-[#856414] bg-[#060910]">
                   <img
-                    src={group.plateImage}
+                    src={resolveCodexImage(group.plateImage)}
                     alt={group.plateCaption ?? group.title}
-                    referrerPolicy="no-referrer"
                     onError={() =>
                       setFailedPlates((prev) => ({ ...prev, [group.id]: true }))
                     }
