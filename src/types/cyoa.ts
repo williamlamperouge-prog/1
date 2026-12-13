@@ -1,0 +1,247 @@
+export type ContentRating = 'sfw' | 'mature';
+
+export type SectionId =
+  | 'all'
+  | 'meta'
+  | 'difficulty'
+  | 'scenario'
+  | 'character'
+  | 'perks'
+  | 'drawbacks'
+  | 'powers-origin'
+  | 'powers'
+  | 'skills'
+  | 'items'
+  | 'companions'
+  | 'missions'
+  | 'setting';
+
+export interface SectionMeta {
+  id: Exclude<SectionId, 'all'>;
+  title: string;
+  subtitle: string;
+}
+
+export type CyoaTag =
+  | 'Mental'
+  | 'Physical'
+  | 'Wardrobe'
+  | 'Enemy'
+  | 'Movement'
+  | 'Social'
+  | 'Behaviour'
+  | 'Species'
+  | 'Power'
+  | 'Device'
+  | 'System'
+  | 'Meta Perk';
+
+export type PowerCategory =
+  | 'Lesser Powers'
+  | 'Physical Powers'
+  | 'Species and Genetics Powers'
+  | 'Martial Arts and Techniques Powers'
+  | 'Mental and Psychic Powers'
+  | 'Magic and Mystic Powers'
+  | 'Spiritual and Divine Powers'
+  | 'Technology and Artifice Powers'
+  | 'Dimension and Territory Powers'
+  | 'Utility and Support Powers'
+  | 'Connections and Minions Powers'
+  | 'Esoteric and Abstract Powers'
+  | 'Foundation Powers'
+  | 'Objects of Power'
+  | 'Fusions & Upgrades';
+
+export type SettingCategory =
+  | 'Franchise Universe'
+  | 'Location'
+  | 'World & Reality Modifiers'
+  | 'Biology & Species Modifiers'
+  | 'Event & History Modifiers'
+  | 'Powers Modifiers'
+  | 'Character & Organization'
+  | 'Social, Cultural & Political Modifiers'
+  | 'Other Modifiers';
+
+export type ScenarioTiming =
+  | 'Canon Start'
+  | 'Pre-Canon'
+  | 'Mid-Crisis'
+  | 'Post-Canon';
+
+export interface DifficultyOption {
+  id: string;
+  title: string;
+  universe?: string;
+  primaryTag?: string;
+  requires?: string[];
+  startingCP: number;
+  drawbackMultiplier: number;
+  scenarioMultiplier: number;
+  summary: string;
+  notes: string;
+}
+
+export type EntrySectionType =
+  | 'meta'
+  | 'character'
+  | 'powers-origin'
+  | 'skills'
+  | 'items'
+  | 'companions'
+  | 'missions';
+
+export interface SectionEntryOption {
+  id: string;
+  section: EntrySectionType;
+  title: string;
+  universe?: string;
+  categoryLabel: string;
+  cpDelta: number;
+  rating: ContentRating;
+  requires?: string[];
+  grantsTags?: string[];
+  customInputLabel?: string;
+  customInputPlaceholder?: string;
+  description: string;
+}
+
+export interface ScenarioOption {
+  id: string;
+  title: string;
+  universe?: string;
+  primaryTag?: string;
+  timing: ScenarioTiming;
+  cpDelta: number;
+  requires?: string[];
+  summary: string;
+  insertionNotes: string;
+}
+
+export interface PowerOption {
+  id: string;
+  title: string;
+  category: PowerCategory;
+  universe: string;
+  primaryTag?: string;
+  cpDelta: number;
+  rating: ContentRating;
+  requires?: string[];
+  description: string;
+}
+
+export interface SettingModifierOption {
+  id: string;
+  title: string;
+  category: SettingCategory;
+  universe?: string;
+  primaryTag?: string;
+  cpDelta: number;
+  rating: ContentRating;
+  requires?: string[];
+  description: string;
+}
+
+export interface EntryOverride {
+  title?: string;
+  universe?: string;
+  primaryTag?: string;
+  requires?: string[];
+  description?: string;
+  cpDelta?: number;
+}
+
+export interface CyoaOption {
+  id: string;
+  title: string;
+  universe: string;
+  tags: CyoaTag[];
+  /** Negative = spend CP (Perk); positive = gain CP (Drawback). */
+  cpDelta: number;
+  /** Prerequisites matched against selected option IDs/titles or active origin grantsTags/title. */
+  requires?: string[];
+  description: string;
+  rating: ContentRating;
+  maxRank?: number;
+  rankLabels?: string[];
+  customInputLabel?: string;
+  customInputPlaceholder?: string;
+  grantsTags?: string[];
+  isCustom?: boolean;
+}
+
+export interface CyoaGroup {
+  id: string;
+  number: string;
+  title: string;
+  subtitle: string;
+  chapter:
+    | 'Mind & Psyche'
+    | 'Form & Species'
+    | 'Wardrobe & Restraint'
+    | 'Fate & Systems'
+    | 'Drawbacks Meta';
+  polarity?: 'perk' | 'drawback' | 'mixed';
+  plateImage?: string;
+  plateCaption?: string;
+  options: CyoaOption[];
+  isCustom?: boolean;
+}
+
+export interface FranchiseOrigin {
+  id: string;
+  title: string;
+  universe?: string;
+  primaryTag?: string;
+  requires?: string[];
+  rating: ContentRating;
+  cpDelta: number;
+  summary: string;
+  isListedArchetype?: boolean;
+  grantsTags?: string[];
+}
+
+export interface FranchiseEntry {
+  id: string;
+  name: string;
+  genre: string;
+  sfwOrigins: [FranchiseOrigin, FranchiseOrigin, FranchiseOrigin];
+  matureOrigins: [FranchiseOrigin, FranchiseOrigin, FranchiseOrigin];
+}
+
+export interface BuildState {
+  characterName: string;
+  startingBudget: number;
+  selectedDifficultyId: string | null;
+  selectedOriginId: string | null;
+  selectedScenarioId: string | null;
+  selectedPowersOriginId: string | null;
+  selectedMetaIds: string[];
+  selectedCharacterIds: string[];
+  selectedPowerIds: string[];
+  selectedSkillIds: string[];
+  selectedItemIds: string[];
+  selectedCompanionIds: string[];
+  selectedMissionIds: string[];
+  selectedSettingModifierIds: string[];
+  selectedOptionIds: string[];
+  optionRanks: Record<string, number>;
+  customInputs: Record<string, string>;
+  customGroups: CyoaGroup[];
+  entryOverrides?: Record<string, EntryOverride>;
+}
+
+export interface BuildMetrics {
+  startingBudget: number;
+  drawbackMultiplier: number;
+  scenarioMultiplier: number;
+  originDelta: number;
+  scenarioDelta: number;
+  spentCP: number;
+  gainedCP: number;
+  remainingCP: number;
+  selectedCount: number;
+  perkCount: number;
+  drawbackCount: number;
+}

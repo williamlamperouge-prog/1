@@ -1,0 +1,222 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Check, X } from 'lucide-react';
+
+interface InlineEditFieldProps {
+  value: string;
+  fieldLabel: string;
+  mode: 'text' | 'textarea' | 'tag-select';
+  selectOptions?: string[];
+  placeholder?: string;
+  allowEmpty?: boolean;
+  block?: boolean;
+  displayClassName?: string;
+  inputClassName?: string;
+  testId?: string;
+  renderDisplay?: () => React.ReactNode;
+  onCommit: (nextValue: string) => void;
+}
+
+export const InlineEditField: React.FC<InlineEditFieldProps> = ({
+  value,
+  fieldLabel,
+  mode,
+  selectOptions = [],
+  placeholder,
+  allowEmpty = false,
+  block = false,
+  displayClassName = '',
+  inputClassName = '',
+  testId,
+  renderDisplay,
+  onCommit,
+}) => {
+  const [isEditing, setIsEditing] = useState(false);
+  const [draft, setDraft] = useState(value);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(null);
+  const cancelledRef = useRef(false);
+
+  useEffect(() => {
+    if (!isEditing) {
+      setDraft(value);
+    }
+  }, [value, isEditing]);
+
+  useEffect(() => {
+    if (!isEditing) return;
+    const el = inputRef.current;
+    if (!el) return;
+    el.focus();
+    if ('select' in el && mode === 'text') {
+      el.select();
+    }
+  }, [isEditing, mode]);
+
+  const openEditor = () => {
+    cancelledRef.current = false;
+    setDraft(value);
+    setIsEditing(true);
+  };
+
+  const commit = () => {
+    if (cancelledRef.current) return;
+    const trimmed = draft.trim();
+    if (!allowEmpty && trimmed.length === 0) {
+      setDraft(value);
+      setIsEditing(false);
+      return;
+    }
+    const finalValue = allowEmpty ? trimmed : trimmed;
+    if (finalValue !== value.trim()) {
+      onCommit(finalValue);
+    }
+    setIsEditing(false);
+  };
+
+  const cancel = () => {
+    cancelledRef.current = true;
+    setDraft(value);
+    setIsEditing(false);
+  };
+
+  const handleContainerBlur = (e: React.FocusEvent<HTMLDivElement>) => {
+    const related = e.relatedTarget as Node | null;
+    if (related && containerRef.current?.contains(related)) {
+      return;
+    }
+    commit();
+  };
+
+  if (isEditing) {
+    const Wrapper = block ? 'div' : 'span';
+    const selectList =
+      mode === 'tag-select' && value && !selectOptions.includes(value)
+        ? [value, ...selectOptions]
+        : selectOptions;
+
+    return (
+      <Wrapper
+        ref={containerRef as React.RefObject<HTMLDivElement & HTMLSpanElement>}
+        onBlur={handleContainerBlur}
+        onClick={(e) => e.stopPropagation()}
+        onDoubleClick={(e) => e.stopPropagation()}
+        className={
+          block
+            ? 'mt-1 flex flex-col gap-1.5 rounded border border-[#FACC15] bg-[#0B0F19] p-2'
+            : 'inline-flex flex-wrap items-center gap-1 rounded border border-[#FACC15] bg-[#0B0F19] px-1.5 py-1 align-middle'
+        }
+      >
+        {mode === 'textarea' ? (
+          <textarea
+            ref={inputRef as React.RefObject<HTMLTextAreaElement>}
+            data-testid={testId ? `${testId}-input` : undefined}
+            aria-label={`Edit ${fieldLabel}`}
+            rows={3}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                cancel();
+              } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                e.preventDefault();
+                commit();
+              }
+            }}
+            placeholder={placeholder}
+            className={`w-full rounded border border-[#856414] bg-black px-2.5 py-1.5 text-sm leading-relaxed text-[#F3F4F6] placeholder:text-[#64748B] focus:border-[#FACC15] focus:outline-none ${inputClassName}`}
+          />
+        ) : mode === 'tag-select' ? (
+          <select
+            ref={inputRef as React.RefObject<HTMLSelectElement>}
+            data-testid={testId ? `${testId}-input` : undefined}
+            aria-label={`Edit ${fieldLabel}`}
+            value={draft}
+            onChange={(e) => {
+              const nextVal = e.target.value;
+              setDraft(nextVal);
+              onCommit(nextVal);
+              setIsEditing(false);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                cancel();
+              } else if (e.key === 'Enter') {
+                e.preventDefault();
+                commit();
+              }
+            }}
+            className={`rounded border border-[#856414] bg-black px-2 py-1 text-xs font-medium text-[#F3F4F6] focus:border-[#FACC15] focus:outline-none ${inputClassName}`}
+          >
+            {selectList.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <input
+            ref={inputRef as React.RefObject<HTMLInputElement>}
+            data-testid={testId ? `${testId}-input` : undefined}
+            type="text"
+            aria-label={`Edit ${fieldLabel}`}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                cancel();
+              } else if (e.key === 'Enter') {
+                e.preventDefault();
+                commit();
+              }
+            }}
+            placeholder={placeholder}
+            className={`min-w-[140px] flex-1 rounded border border-[#856414] bg-black px-2 py-1 text-xs text-[#F3F4F6] placeholder:text-[#64748B] focus:border-[#FACC15] focus:outline-none ${inputClassName}`}
+          />
+        )}
+
+        <span className="inline-flex items-center gap-1 self-end">
+          <button
+            type="button"
+            onClick={commit}
+            aria-label={`Save ${fieldLabel}`}
+            className="inline-flex items-center gap-1 rounded border border-[#FACC15] bg-[#1B2B5C] px-2 py-0.5 text-[11px] font-semibold text-[#FACC15] hover:bg-[#1E3A8A]"
+          >
+            <Check className="h-3 w-3" aria-hidden="true" />
+            <span>Save</span>
+          </button>
+          <button
+            type="button"
+            onMouseDown={() => {
+              cancelledRef.current = true;
+            }}
+            onClick={cancel}
+            aria-label={`Cancel editing ${fieldLabel}`}
+            className="inline-flex items-center gap-1 rounded border border-[#856414] bg-black px-2 py-0.5 text-[11px] font-medium text-[#CBD5E1] hover:border-[#FB923C] hover:text-[#FB923C]"
+          >
+            <X className="h-3 w-3" aria-hidden="true" />
+            <span>Cancel</span>
+          </button>
+        </span>
+      </Wrapper>
+    );
+  }
+
+  const DisplayTag = block ? 'div' : 'span';
+
+  return (
+    <DisplayTag
+      data-testid={testId}
+      onDoubleClick={(e) => {
+        e.stopPropagation();
+        openEditor();
+      }}
+      title={`Double-click to edit ${fieldLabel}`}
+      className={`cursor-text rounded-sm transition-colors hover:outline hover:outline-1 hover:outline-dashed hover:outline-[#CA8A04]/75 ${displayClassName}`}
+    >
+      {renderDisplay ? renderDisplay() : value}
+    </DisplayTag>
+  );
+};
