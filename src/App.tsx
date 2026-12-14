@@ -16,9 +16,12 @@ import {
   buildOptionIndex,
   calculateBuildMetrics,
   clearEntryOverride,
+  deleteCustomGroupOption,
   findDifficultyById,
   findOriginById,
   findSectionEntryById,
+  pruneOrphanedStateKeys,
+  removeCustomGroup,
   selectDifficulty,
   selectOrigin,
   selectPowersOrigin,
@@ -28,6 +31,7 @@ import {
   togglePowerSelection,
   toggleSectionEntry,
   toggleSettingModifierSelection,
+  updateCustomGroupOption,
   updateEntryOverride,
   type CompendiumFilters,
 } from './utils/cyoaEngine';
@@ -40,7 +44,8 @@ import {
 } from './components/SectionPanelView';
 import { CompendiumView } from './components/CompendiumView';
 import { PowersView } from './components/PowersView';
-import { ScenarioPanel, SettingPanel } from './components/ScenarioSettingView';
+import { ScenarioPanel } from './components/ScenarioView';
+import { SettingPanel } from './components/SettingView';
 import { FranchiseOriginsView } from './components/FranchiseOriginsView';
 import { CustomForgeView } from './components/CustomForgeView';
 import { BuildSummaryView } from './components/BuildSummaryView';
@@ -136,7 +141,9 @@ function loadInitialState(): BuildState {
 }
 
 export default function App() {
-  const [buildState, setBuildState] = useState<BuildState>(loadInitialState);
+  const [buildState, setBuildState] = useState<BuildState>(() =>
+    pruneOrphanedStateKeys(loadInitialState(), CYOA_GROUPS)
+  );
   const [activeWorkspace, setActiveWorkspace] = useState<WorkspaceTab>('deck');
   const [activeSection, setActiveSection] = useState<SectionId>('drawbacks');
   const [expandOriginsInAll, setExpandOriginsInAll] = useState(false);
@@ -451,17 +458,49 @@ export default function App() {
   };
 
   const handleRemoveCustomGroup = (groupId: string) => {
-    setBuildState((prev) => {
-      const target = prev.customGroups.find((g) => g.id === groupId);
-      const removedOptionIds = new Set(target?.options.map((o) => o.id) ?? []);
-      return {
-        ...prev,
-        customGroups: prev.customGroups.filter((g) => g.id !== groupId),
-        selectedOptionIds: prev.selectedOptionIds.filter(
-          (id) => !removedOptionIds.has(id)
-        ),
-      };
-    });
+    const result = removeCustomGroup(
+      buildState,
+      groupId,
+      CYOA_GROUPS,
+      FRANCHISE_ORIGINS
+    );
+    if (result.cascadedIds.length > 0) {
+      const removedNames = result.cascadedIds.map(getTitleById).join(', ');
+      setNotice(`Dependent selection removed: ${removedNames}`);
+    }
+    setBuildState(result.nextState);
+  };
+
+  const handleUpdateCustomOption = (groupId: string, option: CyoaOption) => {
+    const result = updateCustomGroupOption(
+      buildState,
+      groupId,
+      option,
+      CYOA_GROUPS,
+      FRANCHISE_ORIGINS
+    );
+    if (result.cascadedIds.length > 0) {
+      const removedNames = result.cascadedIds.map(getTitleById).join(', ');
+      setNotice(
+        `Prerequisite update cleared dependent selections: ${removedNames}`
+      );
+    }
+    setBuildState(result.nextState);
+  };
+
+  const handleDeleteCustomOption = (groupId: string, optionId: string) => {
+    const result = deleteCustomGroupOption(
+      buildState,
+      groupId,
+      optionId,
+      CYOA_GROUPS,
+      FRANCHISE_ORIGINS
+    );
+    if (result.cascadedIds.length > 0) {
+      const removedNames = result.cascadedIds.map(getTitleById).join(', ');
+      setNotice(`Dependent selection removed: ${removedNames}`);
+    }
+    setBuildState(result.nextState);
   };
 
   const isAll = activeSection === 'all';
@@ -770,6 +809,8 @@ export default function App() {
                 onAddCustomOption={handleAddCustomOption}
                 onAddCustomGroup={handleAddCustomGroup}
                 onRemoveCustomGroup={handleRemoveCustomGroup}
+                onUpdateCustomOption={handleUpdateCustomOption}
+                onDeleteCustomOption={handleDeleteCustomOption}
               />
             )}
 

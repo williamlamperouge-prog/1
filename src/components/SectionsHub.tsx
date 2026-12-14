@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import type { BuildState, SectionId } from '../types/cyoa';
 import { CYOA_SECTIONS } from '../data/sectionsCatalog';
+import { CYOA_GROUPS } from '../data/cyoaGroups';
+import { buildOptionIndex } from '../utils/cyoaEngine';
 
 interface SectionsHubProps {
   activeSection: SectionId;
@@ -13,6 +15,23 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
   state,
   onSelectSection,
 }) => {
+  const optionIndex = useMemo(
+    () => buildOptionIndex([...CYOA_GROUPS, ...state.customGroups]),
+    [state.customGroups]
+  );
+  const perkCount = useMemo(
+    () =>
+      state.selectedOptionIds.filter((id) => (optionIndex.get(id)?.cpDelta ?? 0) < 0)
+        .length,
+    [state.selectedOptionIds, optionIndex]
+  );
+  const drawbackCount = useMemo(
+    () =>
+      state.selectedOptionIds.filter((id) => (optionIndex.get(id)?.cpDelta ?? 0) > 0)
+        .length,
+    [state.selectedOptionIds, optionIndex]
+  );
+
   const getCountForSection = (id: Exclude<SectionId, 'all'>): number => {
     switch (id) {
       case 'meta':
@@ -24,8 +43,9 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
       case 'character':
         return state.selectedCharacterIds.length + (state.selectedOriginId ? 1 : 0);
       case 'perks':
+        return perkCount;
       case 'drawbacks':
-        return state.selectedOptionIds.length;
+        return drawbackCount;
       case 'powers-origin':
         return state.selectedPowersOriginId ? 1 : 0;
       case 'powers':
@@ -93,7 +113,7 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
             >
               <span className="font-display text-2xl font-semibold leading-tight text-[#EAB308]">
                 {sec.title}
-                {count > 0 && sec.id !== 'perks' && sec.id !== 'drawbacks' ? (
+                {count > 0 ? (
                   <span className="font-mono ml-2 text-xs font-normal text-[#FDE047]">
                     ({count})
                   </span>

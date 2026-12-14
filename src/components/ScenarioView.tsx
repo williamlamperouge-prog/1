@@ -1,0 +1,282 @@
+import React from 'react';
+import { Check, Lock, RotateCcw } from 'lucide-react';
+import type {
+  BuildState,
+  CyoaGroup,
+  EntryOverride,
+  FranchiseEntry,
+} from '../types/cyoa';
+import { SCENARIO_OPTIONS } from '../data/powersAndSetting';
+import {
+  applyScenarioOverride,
+  areRequirementsMet,
+  buildOptionIndex,
+  collectAllSelectedEntryIds,
+  findOriginById,
+  formatCpDelta,
+  parseCpInput,
+  parsePrerequisitesInput,
+} from '../utils/cyoaEngine';
+import { InlineEditField } from './InlineEditField';
+import { LoreText } from './LoreText';
+
+const SCENARIO_TAG_OPTIONS: string[] = [
+  'Scenario',
+  'System',
+  'Meta Perk',
+  'Social',
+  'Enemy',
+  'Movement',
+  'Behaviour',
+];
+
+
+interface ScenarioPanelProps {
+  state: BuildState;
+  groups?: CyoaGroup[];
+  franchises?: FranchiseEntry[];
+  onSelectScenario: (scenarioId: string) => void;
+  onUpdateOverride: (entryId: string, patch: Partial<EntryOverride>) => void;
+  onClearOverride: (entryId: string) => void;
+}
+
+export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
+  state,
+  groups = [],
+  franchises = [],
+  onSelectScenario,
+  onUpdateOverride,
+  onClearOverride,
+}) => {
+  const allGroups = [...groups, ...state.customGroups];
+  const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
+  const originHit = findOriginById(
+    state.selectedOriginId,
+    franchises,
+    state.entryOverrides
+  );
+  const activeOrigin = originHit?.origin ?? null;
+  const entryIds = collectAllSelectedEntryIds(state);
+
+  return (
+    <section
+      aria-labelledby="scenario-module-heading"
+      className="rounded-md border border-[#CA8A04] bg-[#060910] p-6"
+    >
+      <div className="border-b border-[#856414]/50 pb-4">
+        <p className="text-xs font-medium uppercase tracking-widest text-[#CA8A04]">
+          Scenario · Insertion Timing
+        </p>
+        <h2
+          id="scenario-module-heading"
+          className="font-display mt-1 text-3xl font-semibold text-[#FACC15]"
+        >
+          At what point will you arrive?
+        </h2>
+        <p className="mt-1 text-sm text-[#CBD5E1]">
+          Choose your temporal insertion point relative to canon events. Early arrival
+          provides preparation time; crisis insertion awards extra Choice Points.
+        </p>
+      </div>
+
+      <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+        {SCENARIO_OPTIONS.map((rawScenario) => {
+          const scenario = applyScenarioOverride(rawScenario, state.entryOverrides);
+          const isSelected = state.selectedScenarioId === scenario.id;
+          const hasOverride = Boolean(state.entryOverrides?.[scenario.id]);
+          const universeLabel = scenario.universe ?? 'Universal';
+          const primaryTag = scenario.primaryTag ?? 'Scenario';
+          const requiresValue = (scenario.requires ?? []).join(', ');
+          const reqCheck = areRequirementsMet(
+            scenario,
+            state.selectedOptionIds,
+            optionIndex,
+            activeOrigin,
+            state.selectedPowerIds,
+            entryIds,
+            state.entryOverrides,
+            state.selectedSettingModifierIds,
+            state.selectedScenarioId
+          );
+
+          const cpTone =
+            scenario.cpDelta < 0
+              ? 'text-[#93C5FD]'
+              : scenario.cpDelta > 0
+              ? 'text-[#FBBF24]'
+              : 'text-[#CBD5E1]';
+          return (
+            <article
+              key={scenario.id}
+              data-testid={`scenario-card-${scenario.id}`}
+              className={`flex flex-col justify-between rounded-md border p-5 transition-colors ${
+                isSelected
+                  ? 'border-[#FACC15] bg-[#1B2B5C]'
+                  : !reqCheck.met
+                  ? 'border-[#3F3518] bg-[#040507] opacity-75'
+                  : 'border-[#856414] bg-black hover:border-[#FACC15]'
+              }`}
+            >
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#CBD5E1]">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <InlineEditField
+                      testId={`edit-universe-${scenario.id}`}
+                      value={universeLabel}
+                      fieldLabel="Universe / Setting"
+                      mode="text"
+                      placeholder="e.g., Universal"
+                      onCommit={(nextVal) =>
+                        onUpdateOverride(scenario.id, { universe: nextVal })
+                      }
+                    />
+                    <span aria-hidden="true">·</span>
+                    <InlineEditField
+                      testId={`edit-tag-${scenario.id}`}
+                      value={primaryTag}
+                      fieldLabel="Primary Tag"
+                      mode="tag-select"
+                      selectOptions={SCENARIO_TAG_OPTIONS}
+                      onCommit={(nextVal) =>
+                        onUpdateOverride(scenario.id, { primaryTag: nextVal })
+                      }
+                    />
+                  </div>
+                  <span className={`font-mono font-semibold whitespace-nowrap ${cpTone}`}>
+                    <InlineEditField
+                      testId={`edit-cp-${scenario.id}`}
+                      value={String(scenario.cpDelta)}
+                      fieldLabel="Choice Points"
+                      mode="text"
+                      placeholder="-10 cost or 10 gain"
+                      inputClassName="w-24 font-mono text-xs text-[#FACC15]"
+                      renderDisplay={() => formatCpDelta(scenario.cpDelta)}
+                      onCommit={(nextVal) => {
+                        const parsed = parseCpInput(nextVal);
+                        if (parsed !== null) {
+                          onUpdateOverride(scenario.id, { cpDelta: parsed });
+                        }
+                      }}
+                    />
+                  </span>
+                </div>
+
+                <h3 className="font-display mt-1.5 text-2xl font-semibold text-[#FACC15]">
+                  <InlineEditField
+                    testId={`edit-title-${scenario.id}`}
+                    value={scenario.title}
+                    fieldLabel="Title"
+                    mode="text"
+                    displayClassName="block"
+                    inputClassName="font-display text-lg font-semibold text-[#FACC15]"
+                    onCommit={(nextVal) =>
+                      onUpdateOverride(scenario.id, { title: nextVal })
+                    }
+                  />
+                </h3>
+
+                <div className="mt-1 text-xs">
+                  <InlineEditField
+                    testId={`edit-prereq-${scenario.id}`}
+                    value={requiresValue}
+                    fieldLabel="Prerequisites"
+                    mode="text"
+                    allowEmpty
+                    placeholder="Comma-separated (empty = none)"
+                    displayClassName={
+                      requiresValue
+                        ? 'font-medium text-[#FB923C]'
+                        : 'text-[#94A3B8]'
+                    }
+                    renderDisplay={() =>
+                      requiresValue ? (
+                        <>
+                          Requires: {requiresValue}
+                          {!reqCheck.met
+                            ? ` (Locked — missing ${reqCheck.missing.join(', ')})`
+                            : ' (Unlocked)'}
+                        </>
+                      ) : (
+                        'Prerequisites: None'
+                      )
+                    }
+                    onCommit={(nextVal) =>
+                      onUpdateOverride(scenario.id, {
+                        requires: parsePrerequisitesInput(nextVal),
+                      })
+                    }
+                  />
+                </div>
+
+                <div className="mt-2 text-sm leading-relaxed text-[#E5E7EB]">
+                  <InlineEditField
+                    testId={`edit-description-${scenario.id}`}
+                    value={scenario.summary}
+                    fieldLabel="Description"
+                    mode="textarea"
+                    block
+                    renderDisplay={() => (
+                      <p>
+                        <LoreText text={scenario.summary} />
+                      </p>
+                    )}
+                    onCommit={(nextVal) =>
+                      onUpdateOverride(scenario.id, { description: nextVal })
+                    }
+                  />
+                </div>
+                <p className="mt-2 text-xs text-[#94A3B8]">{scenario.insertionNotes}</p>
+              </div>
+
+              <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#856414]/40 pt-3">
+                <div>
+                  {hasOverride && (
+                    <button
+                      type="button"
+                      onClick={() => onClearOverride(scenario.id)}
+                      aria-label={`Reset edits for ${scenario.title}`}
+                      className="inline-flex items-center gap-1 rounded border border-[#856414] px-2.5 py-1.5 text-[11px] font-medium text-[#CBD5E1] hover:border-[#FB923C] hover:text-[#FB923C]"
+                    >
+                      <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                      <span>Reset Edits</span>
+                    </button>
+                  )}
+                </div>
+                {!reqCheck.met ? (
+                  <button
+                    type="button"
+                    disabled
+                    aria-label={`${scenario.title} locked, requires ${reqCheck.missing.join(', ')}`}
+                    className="inline-flex items-center gap-1.5 rounded border border-[#3F3518] bg-[#090B10] px-3.5 py-1.5 text-xs font-medium text-[#94A3B8] cursor-not-allowed whitespace-nowrap"
+                  >
+                    <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Locked</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onSelectScenario(scenario.id)}
+                    aria-pressed={isSelected}
+                    aria-label={
+                      isSelected
+                        ? `Deselect ${scenario.title} scenario`
+                        : `Select ${scenario.title} scenario`
+                    }
+                    className={`inline-flex items-center gap-1.5 rounded border px-4 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                      isSelected
+                        ? 'border-[#FACC15] bg-[#0B1226] text-[#FACC15]'
+                        : 'border-[#CA8A04] text-[#FACC15] hover:bg-[#1B2B5C]'
+                    }`}
+                  >
+                    {isSelected && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
+                    <span>{isSelected ? 'Active Scenario' : 'Select Timing'}</span>
+                  </button>
+                )}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+};

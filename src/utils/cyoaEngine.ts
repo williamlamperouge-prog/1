@@ -39,6 +39,7 @@ export function applyOriginOverride(
   return {
     ...origin,
     title: ov.title !== undefined ? ov.title : origin.title,
+    originalTitle: origin.originalTitle ?? (ov.title !== undefined ? origin.title : undefined),
     universe: ov.universe !== undefined ? ov.universe : origin.universe,
     primaryTag: ov.primaryTag !== undefined ? ov.primaryTag : origin.primaryTag,
     requires:
@@ -61,6 +62,7 @@ export function applyDifficultyOverride(
   return {
     ...diff,
     title: ov.title !== undefined ? ov.title : diff.title,
+    originalTitle: diff.originalTitle ?? (ov.title !== undefined ? diff.title : undefined),
     universe: ov.universe !== undefined ? ov.universe : diff.universe,
     primaryTag: ov.primaryTag !== undefined ? ov.primaryTag : diff.primaryTag,
     requires:
@@ -164,6 +166,7 @@ export function applyOptionOverride(
   return {
     ...option,
     title: ov.title !== undefined ? ov.title : option.title,
+    originalTitle: option.originalTitle ?? (ov.title !== undefined ? option.title : undefined),
     universe: ov.universe !== undefined ? ov.universe : option.universe,
     tags: nextTags,
     requires: ov.requires !== undefined ? (ov.requires.length > 0 ? ov.requires : undefined) : option.requires,
@@ -192,6 +195,7 @@ export function applyPowerOverride(
   return {
     ...power,
     title: ov.title !== undefined ? ov.title : power.title,
+    originalTitle: power.originalTitle ?? (ov.title !== undefined ? power.title : undefined),
     universe: ov.universe !== undefined ? ov.universe : power.universe,
     primaryTag: ov.primaryTag !== undefined ? ov.primaryTag : power.primaryTag,
     requires: ov.requires !== undefined ? (ov.requires.length > 0 ? ov.requires : undefined) : power.requires,
@@ -209,6 +213,7 @@ export function applySectionEntryOverride(
   return {
     ...entry,
     title: ov.title !== undefined ? ov.title : entry.title,
+    originalTitle: entry.originalTitle ?? (ov.title !== undefined ? entry.title : undefined),
     universe: ov.universe !== undefined ? ov.universe : entry.universe,
     categoryLabel:
       ov.primaryTag !== undefined && ov.primaryTag.trim()
@@ -229,6 +234,7 @@ export function applySettingOverride(
   return {
     ...mod,
     title: ov.title !== undefined ? ov.title : mod.title,
+    originalTitle: mod.originalTitle ?? (ov.title !== undefined ? mod.title : undefined),
     universe: ov.universe !== undefined ? ov.universe : mod.universe,
     primaryTag: ov.primaryTag !== undefined ? ov.primaryTag : mod.primaryTag,
     requires: ov.requires !== undefined ? (ov.requires.length > 0 ? ov.requires : undefined) : mod.requires,
@@ -246,6 +252,7 @@ export function applyScenarioOverride(
   return {
     ...scenario,
     title: ov.title !== undefined ? ov.title : scenario.title,
+    originalTitle: scenario.originalTitle ?? (ov.title !== undefined ? scenario.title : undefined),
     universe: ov.universe !== undefined ? ov.universe : scenario.universe,
     primaryTag: ov.primaryTag !== undefined ? ov.primaryTag : scenario.primaryTag,
     requires: ov.requires !== undefined ? (ov.requires.length > 0 ? ov.requires : undefined) : scenario.requires,
@@ -328,6 +335,9 @@ export function collectGrantedTokens(
     const resolvedOrigin = applyOriginOverride(activeOrigin, overrides);
     tokens.add(normalizeToken(resolvedOrigin.id));
     tokens.add(normalizeToken(resolvedOrigin.title));
+    if (resolvedOrigin.originalTitle) {
+      tokens.add(normalizeToken(resolvedOrigin.originalTitle));
+    }
     for (const tag of resolvedOrigin.grantsTags ?? []) {
       tokens.add(normalizeToken(tag));
     }
@@ -338,6 +348,9 @@ export function collectGrantedTokens(
     if (!opt) continue;
     tokens.add(normalizeToken(opt.id));
     tokens.add(normalizeToken(opt.title));
+    if (opt.originalTitle) {
+      tokens.add(normalizeToken(opt.originalTitle));
+    }
     for (const tag of opt.grantsTags ?? []) {
       tokens.add(normalizeToken(tag));
     }
@@ -349,6 +362,9 @@ export function collectGrantedTokens(
     if (!pwr) continue;
     tokens.add(normalizeToken(pwr.id));
     tokens.add(normalizeToken(pwr.title));
+    if (pwr.originalTitle) {
+      tokens.add(normalizeToken(pwr.originalTitle));
+    }
   }
 
   const entryIndex = buildSectionEntryIndex(SECTION_ENTRIES, overrides);
@@ -357,6 +373,9 @@ export function collectGrantedTokens(
     if (!entry) continue;
     tokens.add(normalizeToken(entry.id));
     tokens.add(normalizeToken(entry.title));
+    if (entry.originalTitle) {
+      tokens.add(normalizeToken(entry.originalTitle));
+    }
     for (const tag of entry.grantsTags ?? []) {
       tokens.add(normalizeToken(tag));
     }
@@ -368,6 +387,9 @@ export function collectGrantedTokens(
     if (!mod) continue;
     tokens.add(normalizeToken(mod.id));
     tokens.add(normalizeToken(mod.title));
+    if (mod.originalTitle) {
+      tokens.add(normalizeToken(mod.originalTitle));
+    }
     if (mod.universe) {
       tokens.add(normalizeToken(mod.universe));
     }
@@ -378,6 +400,9 @@ export function collectGrantedTokens(
     if (scen) {
       tokens.add(normalizeToken(scen.id));
       tokens.add(normalizeToken(scen.title));
+      if (scen.originalTitle) {
+        tokens.add(normalizeToken(scen.originalTitle));
+      }
     }
   }
 
@@ -1357,6 +1382,163 @@ export function filterGroups(
       return { ...group, options: filteredOptions };
     })
     .filter((group) => group.options.length > 0);
+}
+
+export function pruneOrphanedStateKeys(
+  state: BuildState,
+  groups: CyoaGroup[]
+): BuildState {
+  const knownIds = new Set<string>();
+  for (const group of groups) {
+    for (const opt of group.options) knownIds.add(opt.id);
+  }
+  for (const pwr of POWER_OPTIONS) knownIds.add(pwr.id);
+  for (const mod of SETTING_MODIFIER_OPTIONS) knownIds.add(mod.id);
+  for (const entry of SECTION_ENTRIES) knownIds.add(entry.id);
+  for (const diff of DIFFICULTY_OPTIONS) knownIds.add(diff.id);
+  for (const scen of SCENARIO_OPTIONS) knownIds.add(scen.id);
+
+  const selectedOptionIds = new Set(state.selectedOptionIds);
+
+  const nextRanks: Record<string, number> = {};
+  let ranksChanged = false;
+  for (const [id, rank] of Object.entries(state.optionRanks)) {
+    if (selectedOptionIds.has(id)) {
+      nextRanks[id] = rank;
+    } else {
+      ranksChanged = true;
+    }
+  }
+
+  const nextCustomInputs: Record<string, string> = {};
+  let customInputsChanged = false;
+  for (const [id, value] of Object.entries(state.customInputs)) {
+    if (knownIds.has(id)) {
+      nextCustomInputs[id] = value;
+    } else {
+      customInputsChanged = true;
+    }
+  }
+
+  const nextOverrides: Record<string, EntryOverride> = {};
+  let overridesChanged = false;
+  for (const [id, override] of Object.entries(state.entryOverrides ?? {})) {
+    if (knownIds.has(id)) {
+      nextOverrides[id] = override;
+    } else {
+      overridesChanged = true;
+    }
+  }
+
+  if (!ranksChanged && !customInputsChanged && !overridesChanged) return state;
+  return {
+    ...state,
+    optionRanks: nextRanks,
+    customInputs: nextCustomInputs,
+    entryOverrides: nextOverrides,
+  };
+}
+
+function pruneAfterCustomChange(
+  state: BuildState,
+  groups: CyoaGroup[],
+  franchises: FranchiseEntry[]
+): { nextState: BuildState; cascadedIds: string[] } {
+  const allGroups = [...groups, ...state.customGroups];
+  const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
+  const originHit = findOriginById(state.selectedOriginId, franchises, state.entryOverrides);
+  const pruned = pruneInvalidSelections(
+    state.selectedOptionIds,
+    state.optionRanks,
+    optionIndex,
+    originHit?.origin ?? null,
+    state.selectedPowerIds,
+    collectAllSelectedEntryIds(state),
+    state.entryOverrides,
+    state.selectedSettingModifierIds,
+    state.selectedScenarioId
+  );
+  const nextState: BuildState = {
+    ...state,
+    selectedOptionIds: pruned.selectedOptionIds,
+    selectedPowerIds: pruned.selectedPowerIds,
+    selectedSettingModifierIds: pruned.selectedSettingModifierIds,
+    selectedScenarioId: pruned.selectedScenarioId,
+    optionRanks: pruned.optionRanks,
+  };
+  return {
+    nextState: pruneOrphanedStateKeys(nextState, allGroups),
+    cascadedIds: pruned.removedIds,
+  };
+}
+
+export function updateCustomGroupOption(
+  state: BuildState,
+  groupId: string,
+  option: CyoaOption,
+  groups: CyoaGroup[],
+  franchises: FranchiseEntry[]
+): { nextState: BuildState; cascadedIds: string[] } {
+  const target = state.customGroups.find((g) => g.id === groupId);
+  const existing = target?.options.find((o) => o.id === option.id);
+  if (!target || !existing) {
+    return { nextState: state, cascadedIds: [] };
+  }
+  const mergedOption: CyoaOption =
+    option.title !== existing.title
+      ? { ...option, originalTitle: existing.originalTitle ?? existing.title }
+      : option;
+  const nextGroups = state.customGroups.map((g) =>
+    g.id === groupId
+      ? { ...g, options: g.options.map((o) => (o.id === option.id ? mergedOption : o)) }
+      : g
+  );
+  return pruneAfterCustomChange(
+    { ...state, customGroups: nextGroups },
+    groups,
+    franchises
+  );
+}
+
+export function deleteCustomGroupOption(
+  state: BuildState,
+  groupId: string,
+  optionId: string,
+  groups: CyoaGroup[],
+  franchises: FranchiseEntry[]
+): { nextState: BuildState; cascadedIds: string[] } {
+  const target = state.customGroups.find((g) => g.id === groupId);
+  if (!target || !target.options.some((o) => o.id === optionId)) {
+    return { nextState: state, cascadedIds: [] };
+  }
+  const nextGroups = state.customGroups.map((g) =>
+    g.id === groupId ? { ...g, options: g.options.filter((o) => o.id !== optionId) } : g
+  );
+  const preState: BuildState = {
+    ...state,
+    customGroups: nextGroups,
+    selectedOptionIds: state.selectedOptionIds.filter((id) => id !== optionId),
+  };
+  return pruneAfterCustomChange(preState, groups, franchises);
+}
+
+export function removeCustomGroup(
+  state: BuildState,
+  groupId: string,
+  groups: CyoaGroup[],
+  franchises: FranchiseEntry[]
+): { nextState: BuildState; cascadedIds: string[] } {
+  const target = state.customGroups.find((g) => g.id === groupId);
+  if (!target) return { nextState: state, cascadedIds: [] };
+  const removedOptionIds = new Set(target.options.map((o) => o.id));
+  const preState: BuildState = {
+    ...state,
+    customGroups: state.customGroups.filter((g) => g.id !== groupId),
+    selectedOptionIds: state.selectedOptionIds.filter(
+      (id) => !removedOptionIds.has(id)
+    ),
+  };
+  return pruneAfterCustomChange(preState, groups, franchises);
 }
 
 export function formatCpDelta(cpDelta: number): string {
