@@ -7,6 +7,8 @@ import type {
   CyoaGroup,
   CyoaOption,
   EntryOverride,
+  EntrySectionType,
+  SectionEntryOption,
   SectionId,
 } from './types/cyoa';
 import {
@@ -33,8 +35,15 @@ import {
   toggleSettingModifierSelection,
   updateCustomGroupOption,
   updateEntryOverride,
+  addCustomSectionEntry,
+  updateCustomSectionEntry,
+  deleteCustomSectionEntry,
+  renameCustomSectionEntry,
+  renameCustomOption,
   type CompendiumFilters,
 } from './utils/cyoaEngine';
+import { UiPreferencesProvider } from './components/UiPreferences';
+import { IdRegistryModal } from './components/IdRegistryModal';
 import { Header, type WorkspaceTab } from './components/Header';
 import { HeroSection } from './components/HeroSection';
 import { SectionsHub } from './components/SectionsHub';
@@ -73,8 +82,35 @@ const DEFAULT_STATE: BuildState = {
   optionRanks: {},
   customInputs: {},
   customGroups: [],
+  customSectionEntries: [],
   entryOverrides: {},
 };
+
+const VALID_ENTRY_SECTIONS: EntrySectionType[] = [
+  'meta',
+  'character',
+  'powers-origin',
+  'skills',
+  'items',
+  'companions',
+  'missions',
+  'difficulty',
+  'scenario',
+  'powers',
+  'setting',
+];
+
+function customSectionEntriesOrEmpty(val: unknown): SectionEntryOption[] {
+  if (!Array.isArray(val)) return [];
+  return val.filter(
+    (item): item is SectionEntryOption =>
+      Boolean(item) &&
+      typeof item === 'object' &&
+      typeof (item as SectionEntryOption).id === 'string' &&
+      typeof (item as SectionEntryOption).title === 'string' &&
+      VALID_ENTRY_SECTIONS.includes((item as SectionEntryOption).section)
+  );
+}
 
 function stringArrayOrEmpty(val: unknown): string[] {
   return Array.isArray(val) ? val.filter((x): x is string => typeof x === 'string') : [];
@@ -130,6 +166,7 @@ function loadInitialState(): BuildState {
       customGroups: Array.isArray(parsed.customGroups)
         ? parsed.customGroups
         : [],
+      customSectionEntries: customSectionEntriesOrEmpty(parsed.customSectionEntries),
       entryOverrides:
         parsed.entryOverrides && typeof parsed.entryOverrides === 'object'
           ? parsed.entryOverrides
@@ -140,7 +177,7 @@ function loadInitialState(): BuildState {
   }
 }
 
-export default function App() {
+function AppShell() {
   const [buildState, setBuildState] = useState<BuildState>(() =>
     pruneOrphanedStateKeys(loadInitialState(), CYOA_GROUPS)
   );
@@ -148,6 +185,7 @@ export default function App() {
   const [activeSection, setActiveSection] = useState<SectionId>('drawbacks');
   const [expandOriginsInAll, setExpandOriginsInAll] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [idModalMode, setIdModalMode] = useState<'list' | 'editor' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [filters, setFilters] = useState<CompendiumFilters>({
     searchQuery: '',
@@ -488,6 +526,50 @@ export default function App() {
     setBuildState(result.nextState);
   };
 
+  const handleCreateCustomSectionEntry = (entry: SectionEntryOption) => {
+    setBuildState((prev) => addCustomSectionEntry(prev, entry));
+  };
+
+  const handleUpdateCustomSectionEntry = (entry: SectionEntryOption) => {
+    const result = updateCustomSectionEntry(
+      buildState,
+      entry,
+      CYOA_GROUPS,
+      FRANCHISE_ORIGINS
+    );
+    if (result.cascadedIds.length > 0) {
+      const removedNames = result.cascadedIds.map(getTitleById).join(', ');
+      setNotice(
+        `Entry update cleared dependent selections: ${removedNames}`
+      );
+    }
+    setBuildState(result.nextState);
+  };
+
+  const handleDeleteCustomSectionEntry = (entryId: string) => {
+    const result = deleteCustomSectionEntry(
+      buildState,
+      entryId,
+      CYOA_GROUPS,
+      FRANCHISE_ORIGINS
+    );
+    if (result.cascadedIds.length > 0) {
+      const removedNames = result.cascadedIds.map(getTitleById).join(', ');
+      setNotice(`Dependent selection removed: ${removedNames}`);
+    }
+    setBuildState(result.nextState);
+  };
+
+  const handleRenameCustomSectionEntry = (entryId: string, newId: string) => {
+    setBuildState((prev) => renameCustomSectionEntry(prev, entryId, newId));
+    setNotice(`Renamed entry ID to "${newId.trim()}".`);
+  };
+
+  const handleRenameCustomOption = (optionId: string, newId: string) => {
+    setBuildState((prev) => renameCustomOption(prev, optionId, newId));
+    setNotice(`Renamed entry ID to "${newId.trim()}".`);
+  };
+
   const handleDeleteCustomOption = (groupId: string, optionId: string) => {
     const result = deleteCustomGroupOption(
       buildState,
@@ -511,6 +593,8 @@ export default function App() {
         activeWorkspace={activeWorkspace}
         onSelectWorkspace={setActiveWorkspace}
         onOpenExport={() => setExportOpen(true)}
+        onOpenIdList={() => setIdModalMode('list')}
+        onOpenIdEditor={() => setIdModalMode('editor')}
       />
 
       {activeWorkspace === 'deck' && (
@@ -571,6 +655,8 @@ export default function App() {
                     groups={CYOA_GROUPS}
                     franchises={FRANCHISE_ORIGINS}
                     onToggleEntry={handleToggleSectionEntry}
+                    onToggleCustomEntry={handleToggleSectionEntry}
+                    onDeleteCustomEntry={handleDeleteCustomSectionEntry}
                     onChangeCustomInput={handleChangeCustomInput}
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
@@ -583,6 +669,8 @@ export default function App() {
                     groups={CYOA_GROUPS}
                     franchises={FRANCHISE_ORIGINS}
                     onSelectDifficulty={handleSelectDifficulty}
+                    onToggleCustomEntry={handleToggleSectionEntry}
+                    onDeleteCustomEntry={handleDeleteCustomSectionEntry}
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
                   />
@@ -594,6 +682,8 @@ export default function App() {
                     groups={CYOA_GROUPS}
                     franchises={FRANCHISE_ORIGINS}
                     onSelectScenario={handleSelectScenario}
+                    onToggleCustomEntry={handleToggleSectionEntry}
+                    onDeleteCustomEntry={handleDeleteCustomSectionEntry}
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
                   />
@@ -610,6 +700,8 @@ export default function App() {
                       groups={CYOA_GROUPS}
                       franchises={FRANCHISE_ORIGINS}
                       onToggleEntry={handleToggleSectionEntry}
+                      onToggleCustomEntry={handleToggleSectionEntry}
+                      onDeleteCustomEntry={handleDeleteCustomSectionEntry}
                       onChangeCustomInput={handleChangeCustomInput}
                       onUpdateOverride={handleUpdateEntryOverride}
                       onClearOverride={handleClearEntryOverride}
@@ -702,6 +794,8 @@ export default function App() {
                     groups={CYOA_GROUPS}
                     franchises={FRANCHISE_ORIGINS}
                     onToggleEntry={handleToggleSectionEntry}
+                    onToggleCustomEntry={handleToggleSectionEntry}
+                    onDeleteCustomEntry={handleDeleteCustomSectionEntry}
                     onChangeCustomInput={handleChangeCustomInput}
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
@@ -714,6 +808,8 @@ export default function App() {
                     franchises={FRANCHISE_ORIGINS}
                     state={buildState}
                     onTogglePower={handleTogglePower}
+                    onToggleCustomEntry={handleToggleSectionEntry}
+                    onDeleteCustomEntry={handleDeleteCustomSectionEntry}
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
                   />
@@ -729,6 +825,8 @@ export default function App() {
                     groups={CYOA_GROUPS}
                     franchises={FRANCHISE_ORIGINS}
                     onToggleEntry={handleToggleSectionEntry}
+                    onToggleCustomEntry={handleToggleSectionEntry}
+                    onDeleteCustomEntry={handleDeleteCustomSectionEntry}
                     onChangeCustomInput={handleChangeCustomInput}
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
@@ -745,6 +843,8 @@ export default function App() {
                     groups={CYOA_GROUPS}
                     franchises={FRANCHISE_ORIGINS}
                     onToggleEntry={handleToggleSectionEntry}
+                    onToggleCustomEntry={handleToggleSectionEntry}
+                    onDeleteCustomEntry={handleDeleteCustomSectionEntry}
                     onChangeCustomInput={handleChangeCustomInput}
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
@@ -761,6 +861,8 @@ export default function App() {
                     groups={CYOA_GROUPS}
                     franchises={FRANCHISE_ORIGINS}
                     onToggleEntry={handleToggleSectionEntry}
+                    onToggleCustomEntry={handleToggleSectionEntry}
+                    onDeleteCustomEntry={handleDeleteCustomSectionEntry}
                     onChangeCustomInput={handleChangeCustomInput}
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
@@ -777,6 +879,8 @@ export default function App() {
                     groups={CYOA_GROUPS}
                     franchises={FRANCHISE_ORIGINS}
                     onToggleEntry={handleToggleSectionEntry}
+                    onToggleCustomEntry={handleToggleSectionEntry}
+                    onDeleteCustomEntry={handleDeleteCustomSectionEntry}
                     onChangeCustomInput={handleChangeCustomInput}
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
@@ -794,6 +898,8 @@ export default function App() {
                         : null
                     }
                     onToggleSettingModifier={handleToggleSettingModifier}
+                    onToggleCustomEntry={handleToggleSectionEntry}
+                    onDeleteCustomEntry={handleDeleteCustomSectionEntry}
                     onOpenCharacterOrigins={() => handleSelectSection('character')}
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
@@ -806,11 +912,15 @@ export default function App() {
               <CustomForgeView
                 baseGroups={CYOA_GROUPS}
                 customGroups={buildState.customGroups}
+                customSectionEntries={buildState.customSectionEntries}
                 onAddCustomOption={handleAddCustomOption}
                 onAddCustomGroup={handleAddCustomGroup}
                 onRemoveCustomGroup={handleRemoveCustomGroup}
                 onUpdateCustomOption={handleUpdateCustomOption}
                 onDeleteCustomOption={handleDeleteCustomOption}
+                onCreateCustomSectionEntry={handleCreateCustomSectionEntry}
+                onUpdateCustomSectionEntry={handleUpdateCustomSectionEntry}
+                onDeleteCustomSectionEntry={handleDeleteCustomSectionEntry}
               />
             )}
 
@@ -906,6 +1016,25 @@ export default function App() {
           setNotice('Imported character build from JSON.');
         }}
       />
+
+      <IdRegistryModal
+        isOpen={idModalMode !== null}
+        mode={idModalMode ?? 'list'}
+        state={buildState}
+        groups={CYOA_GROUPS}
+        onClose={() => setIdModalMode(null)}
+        onUpdateEntryOverride={handleUpdateEntryOverride}
+        onRenameCustomSectionEntry={handleRenameCustomSectionEntry}
+        onRenameCustomOption={handleRenameCustomOption}
+      />
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <UiPreferencesProvider>
+      <AppShell />
+    </UiPreferencesProvider>
   );
 }

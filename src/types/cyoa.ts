@@ -92,7 +92,11 @@ export type EntrySectionType =
   | 'skills'
   | 'items'
   | 'companions'
-  | 'missions';
+  | 'missions'
+  | 'difficulty'
+  | 'scenario'
+  | 'powers'
+  | 'setting';
 
 export interface SectionEntryOption {
   id: string;
@@ -102,6 +106,8 @@ export interface SectionEntryOption {
   originalTitle?: string;
   universe?: string;
   categoryLabel: string;
+  /** Domain label for forged Powers (PowerCategory) or Setting (SettingCategory) entries. */
+  category?: string;
   cpDelta: number;
   rating: ContentRating;
   requires?: string[];
@@ -109,6 +115,7 @@ export interface SectionEntryOption {
   customInputLabel?: string;
   customInputPlaceholder?: string;
   description: string;
+  isCustom?: boolean;
 }
 
 export interface ScenarioOption {
@@ -154,6 +161,7 @@ export interface SettingModifierOption {
 }
 
 export interface EntryOverride {
+  id?: string;
   title?: string;
   universe?: string;
   primaryTag?: string;
@@ -243,6 +251,7 @@ export interface BuildState {
   optionRanks: Record<string, number>;
   customInputs: Record<string, string>;
   customGroups: CyoaGroup[];
+  customSectionEntries: SectionEntryOption[];
   entryOverrides?: Record<string, EntryOverride>;
 }
 

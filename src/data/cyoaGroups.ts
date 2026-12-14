@@ -1476,6 +1476,39 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         description:
           'Grants a 30-day transition buffer upon arrival where sudden physiological or behavioral drawbacks ease in gradually instead of striking mid-ambush.',
       },
+      {
+        id: 'meta-item-fusion',
+        title: 'Item Fusion',
+        universe: 'Universal',
+        tags: ['Meta Perk'],
+        cpDelta: 0,
+        rating: 'sfw',
+        description:
+          'When selecting any Objects of Power of the same type, the resulting fused OoP inherits the combined attributes, strengths, and abilities of its constituent OoPs.',
+      },
+      {
+        id: 'meta-hybrid',
+        title: 'Hybrid',
+        universe: 'Universal',
+        tags: ['Meta Perk'],
+        cpDelta: -6,
+        rating: 'sfw',
+        grantsTags: ['Hybrid'],
+        description:
+          'You are now able to become a hybrid of two Races, taking on aspects of both in your appearance. This will emphasise both strengths and, if possible, mask or eliminate their weaknesses. You will be considered even more of an oddity with this.',
+      },
+      {
+        id: 'meta-trybrid-wait-more',
+        title: 'Trybrid Wait More',
+        universe: 'Universal',
+        tags: ['Meta Perk'],
+        cpDelta: -6,
+        rating: 'sfw',
+        requires: ['Hybrid'],
+        maxRank: 8,
+        description:
+          'Each time you take this, you can select one more Race.',
+      },
     ],
   },
 ];

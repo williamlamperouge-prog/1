@@ -411,7 +411,8 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
                     entryIds,
                     state.entryOverrides,
                     state.selectedSettingModifierIds,
-                    state.selectedScenarioId
+                    state.selectedScenarioId,
+                    state.customSectionEntries
                   );
                   return (
                     <OptionCard

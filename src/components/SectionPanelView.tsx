@@ -24,6 +24,7 @@ import {
   parsePrerequisitesInput,
   parseStartingCpInput,
 } from '../utils/cyoaEngine';
+import { CustomSectionEntryCard } from './CustomSectionEntryCard';
 import { InlineEditField } from './InlineEditField';
 import { LoreText } from './LoreText';
 
@@ -47,6 +48,8 @@ interface DifficultySectionProps {
   groups?: CyoaGroup[];
   franchises?: FranchiseEntry[];
   onSelectDifficulty: (difficultyId: string) => void;
+  onToggleCustomEntry: (entryId: string) => void;
+  onDeleteCustomEntry: (entryId: string) => void;
   onUpdateOverride: (entryId: string, patch: Partial<EntryOverride>) => void;
   onClearOverride: (entryId: string) => void;
 }
@@ -64,6 +67,8 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
   groups = [],
   franchises = [],
   onSelectDifficulty,
+  onToggleCustomEntry,
+  onDeleteCustomEntry,
   onUpdateOverride,
   onClearOverride,
 }) => {
@@ -115,7 +120,8 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
             selectedAllEntries,
             state.entryOverrides,
             state.selectedSettingModifierIds,
-            state.selectedScenarioId
+            state.selectedScenarioId,
+            state.customSectionEntries,
           );
 
           return (
@@ -286,6 +292,33 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
             </article>
           );
         })}
+
+        {state.customSectionEntries
+          .filter((e) => e.section === 'difficulty')
+          .map((entry) => {
+            const reqCheck = areRequirementsMet(
+              entry,
+              state.selectedOptionIds,
+              optionIndex,
+              activeOrigin,
+              state.selectedPowerIds,
+              selectedAllEntries,
+              state.entryOverrides,
+              state.selectedSettingModifierIds,
+              state.selectedScenarioId,
+              state.customSectionEntries
+            );
+            return (
+              <CustomSectionEntryCard
+                key={entry.id}
+                entry={entry}
+                isSelected={state.selectedDifficultyId === entry.id}
+                missingRequirements={reqCheck.met ? [] : reqCheck.missing}
+                onToggle={onToggleCustomEntry}
+                onDelete={onDeleteCustomEntry}
+              />
+            );
+          })}
       </div>
     </section>
   );
@@ -300,6 +333,8 @@ interface GenericEntrySectionProps {
   groups: CyoaGroup[];
   franchises: FranchiseEntry[];
   onToggleEntry: (entryId: string) => void;
+  onToggleCustomEntry: (entryId: string) => void;
+  onDeleteCustomEntry: (entryId: string) => void;
   onChangeCustomInput: (entryId: string, value: string) => void;
   onUpdateOverride: (entryId: string, patch: Partial<EntryOverride>) => void;
   onClearOverride: (entryId: string) => void;
@@ -314,6 +349,8 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
   groups,
   franchises,
   onToggleEntry,
+  onToggleCustomEntry,
+  onDeleteCustomEntry,
   onChangeCustomInput,
   onUpdateOverride,
   onClearOverride,
@@ -347,6 +384,8 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
         return state.selectedCompanionIds.includes(id);
       case 'missions':
         return state.selectedMissionIds.includes(id);
+      default:
+        return false;
     }
   };
 
@@ -388,7 +427,8 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
             selectedAllEntries,
             state.entryOverrides,
             state.selectedSettingModifierIds,
-            state.selectedScenarioId
+            state.selectedScenarioId,
+            state.customSectionEntries,
           );
 
           const cpTone =
@@ -601,6 +641,33 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
             </article>
           );
         })}
+
+        {state.customSectionEntries
+          .filter((e) => e.section === section)
+          .map((entry) => {
+            const reqCheck = areRequirementsMet(
+              entry,
+              state.selectedOptionIds,
+              optionIndex,
+              activeOrigin,
+              state.selectedPowerIds,
+              selectedAllEntries,
+              state.entryOverrides,
+              state.selectedSettingModifierIds,
+              state.selectedScenarioId,
+              state.customSectionEntries
+            );
+            return (
+              <CustomSectionEntryCard
+                key={entry.id}
+                entry={entry}
+                isSelected={isEntrySelected(entry.id)}
+                missingRequirements={reqCheck.met ? [] : reqCheck.missing}
+                onToggle={onToggleCustomEntry}
+                onDelete={onDeleteCustomEntry}
+              />
+            );
+          })}
       </div>
     </section>
   );

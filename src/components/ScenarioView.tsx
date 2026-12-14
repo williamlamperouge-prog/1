@@ -17,6 +17,7 @@ import {
   parseCpInput,
   parsePrerequisitesInput,
 } from '../utils/cyoaEngine';
+import { CustomSectionEntryCard } from './CustomSectionEntryCard';
 import { InlineEditField } from './InlineEditField';
 import { LoreText } from './LoreText';
 
@@ -36,6 +37,8 @@ interface ScenarioPanelProps {
   groups?: CyoaGroup[];
   franchises?: FranchiseEntry[];
   onSelectScenario: (scenarioId: string) => void;
+  onToggleCustomEntry: (entryId: string) => void;
+  onDeleteCustomEntry: (entryId: string) => void;
   onUpdateOverride: (entryId: string, patch: Partial<EntryOverride>) => void;
   onClearOverride: (entryId: string) => void;
 }
@@ -45,6 +48,8 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
   groups = [],
   franchises = [],
   onSelectScenario,
+  onToggleCustomEntry,
+  onDeleteCustomEntry,
   onUpdateOverride,
   onClearOverride,
 }) => {
@@ -96,7 +101,8 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
             entryIds,
             state.entryOverrides,
             state.selectedSettingModifierIds,
-            state.selectedScenarioId
+            state.selectedScenarioId,
+            state.customSectionEntries,
           );
 
           const cpTone =
@@ -276,6 +282,33 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
             </article>
           );
         })}
+
+        {state.customSectionEntries
+          .filter((e) => e.section === 'scenario')
+          .map((entry) => {
+            const reqCheck = areRequirementsMet(
+              entry,
+              state.selectedOptionIds,
+              optionIndex,
+              activeOrigin,
+              state.selectedPowerIds,
+              entryIds,
+              state.entryOverrides,
+              state.selectedSettingModifierIds,
+              state.selectedScenarioId,
+              state.customSectionEntries
+            );
+            return (
+              <CustomSectionEntryCard
+                key={entry.id}
+                entry={entry}
+                isSelected={state.selectedScenarioId === entry.id}
+                missingRequirements={reqCheck.met ? [] : reqCheck.missing}
+                onToggle={onToggleCustomEntry}
+                onDelete={onDeleteCustomEntry}
+              />
+            );
+          })}
       </div>
     </section>
   );

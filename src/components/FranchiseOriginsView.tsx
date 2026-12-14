@@ -102,7 +102,8 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
       entryIds,
       state.entryOverrides,
       state.selectedSettingModifierIds,
-      state.selectedScenarioId
+      state.selectedScenarioId,
+      state.customSectionEntries,
     );
 
     const cpTone =

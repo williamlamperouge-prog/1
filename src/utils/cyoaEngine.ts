@@ -10,6 +10,7 @@ import type {
   FranchiseEntry,
   FranchiseOrigin,
   PowerOption,
+  EntrySectionType,
   ScenarioOption,
   SectionEntryOption,
   SettingModifierOption,
@@ -30,6 +31,11 @@ export function normalizeToken(value: string): string {
   return value.trim().toLowerCase();
 }
 
+function resolveOverrideId(originalId: string, overrides?: Record<string, EntryOverride>): string {
+  const custom = overrides?.[originalId]?.id;
+  return custom && custom.trim() ? custom.trim() : originalId;
+}
+
 export function applyOriginOverride(
   origin: FranchiseOrigin,
   overrides?: Record<string, EntryOverride>
@@ -38,6 +44,7 @@ export function applyOriginOverride(
   if (!ov) return origin;
   return {
     ...origin,
+    id: resolveOverrideId(origin.id, overrides),
     title: ov.title !== undefined ? ov.title : origin.title,
     originalTitle: origin.originalTitle ?? (ov.title !== undefined ? origin.title : undefined),
     universe: ov.universe !== undefined ? ov.universe : origin.universe,
@@ -61,6 +68,7 @@ export function applyDifficultyOverride(
   if (!ov) return diff;
   return {
     ...diff,
+    id: resolveOverrideId(diff.id, overrides),
     title: ov.title !== undefined ? ov.title : diff.title,
     originalTitle: diff.originalTitle ?? (ov.title !== undefined ? diff.title : undefined),
     universe: ov.universe !== undefined ? ov.universe : diff.universe,
@@ -84,7 +92,7 @@ export function findOriginById(
   if (!originId) return null;
   for (const franchise of franchises) {
     const all = [...franchise.sfwOrigins, ...franchise.matureOrigins];
-    const match = all.find((o) => o.id === originId);
+    const match = all.find((o) => resolveOverrideId(o.id, overrides) === originId);
     if (match) {
       return { franchise, origin: applyOriginOverride(match, overrides) };
     }
@@ -97,7 +105,8 @@ export function findScenarioById(
   overrides?: Record<string, EntryOverride>
 ): ScenarioOption | null {
   if (!scenarioId) return null;
-  const found = SCENARIO_OPTIONS.find((s) => s.id === scenarioId) ?? null;
+  const found =
+    SCENARIO_OPTIONS.find((s) => resolveOverrideId(s.id, overrides) === scenarioId) ?? null;
   return found ? applyScenarioOverride(found, overrides) : null;
 }
 
@@ -106,7 +115,8 @@ export function findDifficultyById(
   overrides?: Record<string, EntryOverride>
 ): DifficultyOption | null {
   if (!difficultyId) return null;
-  const found = DIFFICULTY_OPTIONS.find((d) => d.id === difficultyId) ?? null;
+  const found =
+    DIFFICULTY_OPTIONS.find((d) => resolveOverrideId(d.id, overrides) === difficultyId) ?? null;
   return found ? applyDifficultyOverride(found, overrides) : null;
 }
 
@@ -115,7 +125,8 @@ export function findSectionEntryById(
   overrides?: Record<string, EntryOverride>
 ): SectionEntryOption | null {
   if (!entryId) return null;
-  const found = SECTION_ENTRIES.find((e) => e.id === entryId) ?? null;
+  const found =
+    SECTION_ENTRIES.find((e) => resolveOverrideId(e.id, overrides) === entryId) ?? null;
   return found ? applySectionEntryOverride(found, overrides) : null;
 }
 
@@ -165,6 +176,7 @@ export function applyOptionOverride(
   }
   return {
     ...option,
+    id: resolveOverrideId(option.id, overrides),
     title: ov.title !== undefined ? ov.title : option.title,
     originalTitle: option.originalTitle ?? (ov.title !== undefined ? option.title : undefined),
     universe: ov.universe !== undefined ? ov.universe : option.universe,
@@ -186,6 +198,13 @@ export function applyOverridesToGroups(
   }));
 }
 
+export function applyIdOverrideToId(
+  originalId: string,
+  overrides?: Record<string, EntryOverride>
+): string {
+  return resolveOverrideId(originalId, overrides);
+}
+
 export function applyPowerOverride(
   power: PowerOption,
   overrides?: Record<string, EntryOverride>
@@ -194,6 +213,7 @@ export function applyPowerOverride(
   if (!ov) return power;
   return {
     ...power,
+    id: resolveOverrideId(power.id, overrides),
     title: ov.title !== undefined ? ov.title : power.title,
     originalTitle: power.originalTitle ?? (ov.title !== undefined ? power.title : undefined),
     universe: ov.universe !== undefined ? ov.universe : power.universe,
@@ -212,6 +232,7 @@ export function applySectionEntryOverride(
   if (!ov) return entry;
   return {
     ...entry,
+    id: resolveOverrideId(entry.id, overrides),
     title: ov.title !== undefined ? ov.title : entry.title,
     originalTitle: entry.originalTitle ?? (ov.title !== undefined ? entry.title : undefined),
     universe: ov.universe !== undefined ? ov.universe : entry.universe,
@@ -233,6 +254,7 @@ export function applySettingOverride(
   if (!ov) return mod;
   return {
     ...mod,
+    id: resolveOverrideId(mod.id, overrides),
     title: ov.title !== undefined ? ov.title : mod.title,
     originalTitle: mod.originalTitle ?? (ov.title !== undefined ? mod.title : undefined),
     universe: ov.universe !== undefined ? ov.universe : mod.universe,
@@ -251,6 +273,7 @@ export function applyScenarioOverride(
   if (!ov) return scenario;
   return {
     ...scenario,
+    id: resolveOverrideId(scenario.id, overrides),
     title: ov.title !== undefined ? ov.title : scenario.title,
     originalTitle: scenario.originalTitle ?? (ov.title !== undefined ? scenario.title : undefined),
     universe: ov.universe !== undefined ? ov.universe : scenario.universe,
@@ -268,7 +291,11 @@ export function buildOptionIndex(
   const map = new Map<string, CyoaOption>();
   for (const group of groups) {
     for (const option of group.options) {
-      map.set(option.id, applyOptionOverride(option, overrides));
+      const applied = applyOptionOverride(option, overrides);
+      map.set(option.id, applied);
+      if (applied.id !== option.id) {
+        map.set(applied.id, applied);
+      }
     }
   }
   return map;
@@ -280,7 +307,11 @@ export function buildPowerIndex(
 ): Map<string, PowerOption> {
   const map = new Map<string, PowerOption>();
   for (const p of powers) {
-    map.set(p.id, applyPowerOverride(p, overrides));
+    const applied = applyPowerOverride(p, overrides);
+    map.set(p.id, applied);
+    if (applied.id !== p.id) {
+      map.set(applied.id, applied);
+    }
   }
   return map;
 }
@@ -291,7 +322,11 @@ export function buildSettingIndex(
 ): Map<string, SettingModifierOption> {
   const map = new Map<string, SettingModifierOption>();
   for (const m of modifiers) {
-    map.set(m.id, applySettingOverride(m, overrides));
+    const applied = applySettingOverride(m, overrides);
+    map.set(m.id, applied);
+    if (applied.id !== m.id) {
+      map.set(applied.id, applied);
+    }
   }
   return map;
 }
@@ -302,7 +337,11 @@ export function buildSectionEntryIndex(
 ): Map<string, SectionEntryOption> {
   const map = new Map<string, SectionEntryOption>();
   for (const entry of entries) {
-    map.set(entry.id, applySectionEntryOverride(entry, overrides));
+    const applied = applySectionEntryOverride(entry, overrides);
+    map.set(entry.id, applied);
+    if (applied.id !== entry.id) {
+      map.set(applied.id, applied);
+    }
   }
   return map;
 }
@@ -327,7 +366,8 @@ export function collectGrantedTokens(
   selectedEntryIds: string[] = [],
   overrides?: Record<string, EntryOverride>,
   selectedSettingModifierIds: string[] = [],
-  selectedScenarioId: string | null = null
+  selectedScenarioId: string | null = null,
+  customEntries: SectionEntryOption[] = []
 ): Set<string> {
   const tokens = new Set<string>();
 
@@ -406,6 +446,40 @@ export function collectGrantedTokens(
     }
   }
 
+  const customIndex = buildSectionEntryIndex(customEntries, overrides);
+  if (customIndex.size > 0) {
+    const grantCustom = (id: string) => {
+      const entry = customIndex.get(id);
+      if (!entry) return;
+      tokens.add(normalizeToken(entry.id));
+      tokens.add(normalizeToken(entry.title));
+      if (entry.originalTitle) {
+        tokens.add(normalizeToken(entry.originalTitle));
+      }
+      if (entry.category) {
+        tokens.add(normalizeToken(entry.category));
+      }
+      for (const tag of entry.grantsTags ?? []) {
+        tokens.add(normalizeToken(tag));
+      }
+    };
+    for (const id of selectedOptionIds) {
+      if (!optionIndex.has(id)) grantCustom(id);
+    }
+    for (const id of selectedPowerIds) {
+      if (!powerIndex.has(id)) grantCustom(id);
+    }
+    for (const id of selectedEntryIds) {
+      if (!entryIndex.has(id)) grantCustom(id);
+    }
+    for (const id of selectedSettingModifierIds) {
+      if (!settingIndex.has(id)) grantCustom(id);
+    }
+    if (selectedScenarioId && !findScenarioById(selectedScenarioId, overrides)) {
+      grantCustom(selectedScenarioId);
+    }
+  }
+
   return tokens;
 }
 
@@ -418,7 +492,8 @@ export function areRequirementsMet(
   selectedEntryIds: string[] = [],
   overrides?: Record<string, EntryOverride>,
   selectedSettingModifierIds: string[] = [],
-  selectedScenarioId: string | null = null
+  selectedScenarioId: string | null = null,
+  customEntries: SectionEntryOption[] = []
 ): RequirementCheck {
   const reqs = option.requires ?? [];
   if (reqs.length === 0) {
@@ -432,7 +507,8 @@ export function areRequirementsMet(
     selectedEntryIds,
     overrides,
     selectedSettingModifierIds,
-    selectedScenarioId
+    selectedScenarioId,
+    customEntries
   );
   const missing = reqs.filter((req) => !tokens.has(normalizeToken(req)));
   return {
@@ -450,7 +526,8 @@ export function pruneInvalidSelections(
   selectedEntryIds: string[] = [],
   overrides?: Record<string, EntryOverride>,
   selectedSettingModifierIds: string[] = [],
-  selectedScenarioId: string | null = null
+  selectedScenarioId: string | null = null,
+  customEntries: SectionEntryOption[] = []
 ): {
   selectedOptionIds: string[];
   selectedPowerIds: string[];
@@ -483,8 +560,7 @@ export function pruneInvalidSelections(
         selectedEntryIds,
         overrides,
         currentSettingIds,
-        currentScenarioId
-      );
+        currentScenarioId, customEntries);
       if (check.met) {
         nextIds.push(id);
       } else {
@@ -507,8 +583,7 @@ export function pruneInvalidSelections(
         selectedEntryIds,
         overrides,
         currentSettingIds,
-        currentScenarioId
-      );
+        currentScenarioId, customEntries);
       if (check.met) {
         nextPowerIds.push(id);
       } else {
@@ -531,8 +606,7 @@ export function pruneInvalidSelections(
         selectedEntryIds,
         overrides,
         currentSettingIds,
-        currentScenarioId
-      );
+        currentScenarioId, customEntries);
       if (check.met) {
         nextSettingIds.push(id);
       } else {
@@ -554,8 +628,7 @@ export function pruneInvalidSelections(
           selectedEntryIds,
           overrides,
           currentSettingIds,
-          currentScenarioId
-        );
+          currentScenarioId, customEntries);
         if (!check.met) {
           removedIds.push(currentScenarioId);
           currentScenarioId = null;
@@ -610,8 +683,7 @@ export function toggleOptionSelection(
       entryIds,
       state.entryOverrides,
       state.selectedSettingModifierIds,
-      state.selectedScenarioId
-    );
+      state.selectedScenarioId, state.customSectionEntries);
     if (!check.met) {
       return {
         nextState: state,
@@ -645,8 +717,7 @@ export function toggleOptionSelection(
     entryIds,
     state.entryOverrides,
     state.selectedSettingModifierIds,
-    state.selectedScenarioId
-  );
+    state.selectedScenarioId, state.customSectionEntries);
 
   return {
     nextState: {
@@ -690,8 +761,7 @@ export function togglePowerSelection(
       entryIds,
       state.entryOverrides,
       state.selectedSettingModifierIds,
-      state.selectedScenarioId
-    );
+      state.selectedScenarioId, state.customSectionEntries);
     if (!check.met) {
       return {
         nextState: state,
@@ -718,8 +788,7 @@ export function togglePowerSelection(
     entryIds,
     state.entryOverrides,
     state.selectedSettingModifierIds,
-    state.selectedScenarioId
-  );
+    state.selectedScenarioId, state.customSectionEntries);
 
   return {
     nextState: {
@@ -734,12 +803,342 @@ export function togglePowerSelection(
   };
 }
 
+type ListKey =
+  | 'selectedMetaIds'
+  | 'selectedCharacterIds'
+  | 'selectedSkillIds'
+  | 'selectedItemIds'
+  | 'selectedCompanionIds'
+  | 'selectedMissionIds'
+  | 'selectedPowerIds'
+  | 'selectedSettingModifierIds';
+
+export function findCustomSectionEntry(
+  state: BuildState,
+  entryId: string | null
+): SectionEntryOption | null {
+  if (!entryId) return null;
+  return state.customSectionEntries.find((e) => e.id === entryId) ?? null;
+}
+
+function toggleCustomSectionEntry(
+  state: BuildState,
+  entry: SectionEntryOption,
+  groups: CyoaGroup[],
+  franchises: FranchiseEntry[]
+): { nextState: BuildState; blockedReason?: string; cascadedIds: string[] } {
+  const allGroups = [...groups, ...state.customGroups];
+  const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
+  const originHit = findOriginById(state.selectedOriginId, franchises, state.entryOverrides);
+  const activeOrigin = originHit?.origin ?? null;
+
+  const requirementCheck = () =>
+    areRequirementsMet(
+      entry,
+      state.selectedOptionIds,
+      optionIndex,
+      activeOrigin,
+      state.selectedPowerIds,
+      collectAllSelectedEntryIds(state),
+      state.entryOverrides,
+      state.selectedSettingModifierIds,
+      state.selectedScenarioId,
+      state.customSectionEntries
+    );
+
+  if (entry.section === 'difficulty') {
+    if (state.selectedDifficultyId === entry.id) {
+      return { nextState: { ...state, selectedDifficultyId: null }, cascadedIds: [] };
+    }
+    const check = requirementCheck();
+    if (!check.met) {
+      return {
+        nextState: state,
+        blockedReason: `Requires ${check.missing.join(', ')}`,
+        cascadedIds: [],
+      };
+    }
+    return {
+      nextState: {
+        ...state,
+        selectedDifficultyId: entry.id,
+        startingBudget: Math.max(0, entry.cpDelta),
+      },
+      cascadedIds: [],
+    };
+  }
+
+  if (entry.section === 'scenario') {
+    if (state.selectedScenarioId === entry.id) {
+      return { nextState: { ...state, selectedScenarioId: null }, cascadedIds: [] };
+    }
+    const check = requirementCheck();
+    if (!check.met) {
+      return {
+        nextState: state,
+        blockedReason: `Requires ${check.missing.join(', ')}`,
+        cascadedIds: [],
+      };
+    }
+    return { nextState: { ...state, selectedScenarioId: entry.id }, cascadedIds: [] };
+  }
+
+  if (entry.section === 'powers-origin') {
+    return selectPowersOrigin(state, entry.id, groups, franchises);
+  }
+
+  const listKeyMap: Partial<Record<EntrySectionType, ListKey>> = {
+    meta: 'selectedMetaIds',
+    character: 'selectedCharacterIds',
+    skills: 'selectedSkillIds',
+    items: 'selectedItemIds',
+    companions: 'selectedCompanionIds',
+    missions: 'selectedMissionIds',
+    powers: 'selectedPowerIds',
+    setting: 'selectedSettingModifierIds',
+  } as const;
+
+  const listKey = listKeyMap[entry.section];
+  if (!listKey) return { nextState: state, cascadedIds: [] };
+  const currentList = state[listKey];
+  const exists = currentList.includes(entry.id);
+
+  if (!exists) {
+    const check = requirementCheck();
+    if (!check.met) {
+      return {
+        nextState: state,
+        blockedReason: `Requires ${check.missing.join(', ')}`,
+        cascadedIds: [],
+      };
+    }
+    return {
+      nextState: {
+        ...state,
+        [listKey]: [...currentList, entry.id],
+      },
+      cascadedIds: [],
+    };
+  }
+
+  const nextStatePrePrune: BuildState = {
+    ...state,
+    [listKey]: currentList.filter((id) => id !== entry.id),
+  };
+  const pruned = pruneInvalidSelections(
+    nextStatePrePrune.selectedOptionIds,
+    nextStatePrePrune.optionRanks,
+    optionIndex,
+    activeOrigin,
+    nextStatePrePrune.selectedPowerIds,
+    collectAllSelectedEntryIds(nextStatePrePrune),
+    state.entryOverrides,
+    nextStatePrePrune.selectedSettingModifierIds,
+    state.selectedScenarioId,
+    state.customSectionEntries
+  );
+
+  let current: BuildState = {
+    ...nextStatePrePrune,
+    selectedOptionIds: pruned.selectedOptionIds,
+    selectedPowerIds: pruned.selectedPowerIds,
+    selectedSettingModifierIds: pruned.selectedSettingModifierIds,
+    selectedScenarioId: pruned.selectedScenarioId,
+    optionRanks: pruned.optionRanks,
+  };
+  const cascadedIds = [...pruned.removedIds];
+
+  const customEntryLists: ListKey[] = [
+    'selectedMetaIds',
+    'selectedCharacterIds',
+    'selectedSkillIds',
+    'selectedItemIds',
+    'selectedCompanionIds',
+    'selectedMissionIds',
+    'selectedPowerIds',
+    'selectedSettingModifierIds',
+  ];
+  let changed = true;
+  while (changed) {
+    changed = false;
+    const customIndex = buildSectionEntryIndex(
+      current.customSectionEntries,
+      current.entryOverrides
+    );
+    for (const key of customEntryLists) {
+      const nextIds: string[] = [];
+      for (const id of current[key]) {
+        const custom = customIndex.get(id);
+        if (!custom) {
+          nextIds.push(id);
+          continue;
+        }
+        const check = areRequirementsMet(
+          custom,
+          current.selectedOptionIds,
+          optionIndex,
+          activeOrigin,
+          current.selectedPowerIds,
+          collectAllSelectedEntryIds(current),
+          current.entryOverrides,
+          current.selectedSettingModifierIds,
+          current.selectedScenarioId,
+          current.customSectionEntries
+        );
+        if (check.met) {
+          nextIds.push(id);
+        } else {
+          cascadedIds.push(id);
+          changed = true;
+        }
+      }
+      if (nextIds.length !== current[key].length) {
+        current = { ...current, [key]: nextIds };
+      }
+    }
+  }
+
+  return {
+    nextState: current,
+    cascadedIds,
+  };
+}
+
+export function addCustomSectionEntry(state: BuildState, entry: SectionEntryOption): BuildState {
+  return {
+    ...state,
+    customSectionEntries: [...state.customSectionEntries, entry],
+  };
+}
+
+export function updateCustomSectionEntry(
+  state: BuildState,
+  entry: SectionEntryOption,
+  groups: CyoaGroup[],
+  franchises: FranchiseEntry[]
+): { nextState: BuildState; cascadedIds: string[] } {
+  const existing = state.customSectionEntries.find((e) => e.id === entry.id);
+  if (!existing) return { nextState: state, cascadedIds: [] };
+  const merged: SectionEntryOption =
+    entry.title !== existing.title
+      ? { ...entry, originalTitle: existing.originalTitle ?? existing.title }
+      : entry;
+  const nextState: BuildState = {
+    ...state,
+    customSectionEntries: state.customSectionEntries.map((e) =>
+      e.id === entry.id ? merged : e
+    ),
+  };
+  return pruneAfterCustomChange(nextState, groups, franchises);
+}
+
+export function deleteCustomSectionEntry(
+  state: BuildState,
+  entryId: string,
+  groups: CyoaGroup[],
+  franchises: FranchiseEntry[]
+): { nextState: BuildState; cascadedIds: string[] } {
+  if (!state.customSectionEntries.some((e) => e.id === entryId)) {
+    return { nextState: state, cascadedIds: [] };
+  }
+  const preState: BuildState = {
+    ...state,
+    customSectionEntries: state.customSectionEntries.filter((e) => e.id !== entryId),
+    selectedMetaIds: state.selectedMetaIds.filter((id) => id !== entryId),
+    selectedCharacterIds: state.selectedCharacterIds.filter((id) => id !== entryId),
+    selectedSkillIds: state.selectedSkillIds.filter((id) => id !== entryId),
+    selectedItemIds: state.selectedItemIds.filter((id) => id !== entryId),
+    selectedCompanionIds: state.selectedCompanionIds.filter((id) => id !== entryId),
+    selectedMissionIds: state.selectedMissionIds.filter((id) => id !== entryId),
+    selectedPowerIds: state.selectedPowerIds.filter((id) => id !== entryId),
+    selectedSettingModifierIds: state.selectedSettingModifierIds.filter((id) => id !== entryId),
+    selectedScenarioId: state.selectedScenarioId === entryId ? null : state.selectedScenarioId,
+    selectedPowersOriginId:
+      state.selectedPowersOriginId === entryId ? null : state.selectedPowersOriginId,
+    selectedDifficultyId:
+      state.selectedDifficultyId === entryId ? null : state.selectedDifficultyId,
+  };
+  return pruneAfterCustomChange(preState, groups, franchises);
+}
+
+function renameRecordKey<T>(
+  record: Record<string, T>,
+  from: string,
+  to: string
+): Record<string, T> {
+  if (!(from in record)) return record;
+  const next: Record<string, T> = {};
+  for (const [key, value] of Object.entries(record)) {
+    next[key === from ? to : key] = value;
+  }
+  return next;
+}
+
+export function renameCustomSectionEntry(
+  state: BuildState,
+  entryId: string,
+  newId: string
+): BuildState {
+  const trimmed = newId.trim();
+  if (!trimmed || trimmed === entryId) return state;
+  if (state.customSectionEntries.some((e) => e.id === trimmed)) return state;
+  const swap = (ids: string[]) => ids.map((id) => (id === entryId ? trimmed : id));
+  return {
+    ...state,
+    customSectionEntries: state.customSectionEntries.map((e) =>
+      e.id === entryId ? { ...e, id: trimmed } : e
+    ),
+    selectedMetaIds: swap(state.selectedMetaIds),
+    selectedCharacterIds: swap(state.selectedCharacterIds),
+    selectedSkillIds: swap(state.selectedSkillIds),
+    selectedItemIds: swap(state.selectedItemIds),
+    selectedCompanionIds: swap(state.selectedCompanionIds),
+    selectedMissionIds: swap(state.selectedMissionIds),
+    selectedPowerIds: swap(state.selectedPowerIds),
+    selectedSettingModifierIds: swap(state.selectedSettingModifierIds),
+    selectedScenarioId:
+      state.selectedScenarioId === entryId ? trimmed : state.selectedScenarioId,
+    selectedPowersOriginId:
+      state.selectedPowersOriginId === entryId ? trimmed : state.selectedPowersOriginId,
+    selectedDifficultyId:
+      state.selectedDifficultyId === entryId ? trimmed : state.selectedDifficultyId,
+    customInputs: renameRecordKey(state.customInputs, entryId, trimmed),
+  };
+}
+
+export function renameCustomOption(
+  state: BuildState,
+  optionId: string,
+  newId: string
+): BuildState {
+  const trimmed = newId.trim();
+  if (!trimmed || trimmed === optionId) return state;
+  if (state.customGroups.some((g) => g.options.some((o) => o.id === trimmed))) return state;
+  return {
+    ...state,
+    customGroups: state.customGroups.map((g) => ({
+      ...g,
+      options: g.options.map((o) => (o.id === optionId ? { ...o, id: trimmed } : o)),
+    })),
+    selectedOptionIds: state.selectedOptionIds.map((id) =>
+      id === optionId ? trimmed : id
+    ),
+    optionRanks: renameRecordKey(state.optionRanks, optionId, trimmed),
+    customInputs: renameRecordKey(state.customInputs, optionId, trimmed),
+  };
+}
+
 export function toggleSectionEntry(
   state: BuildState,
   entryId: string,
   groups: CyoaGroup[],
   franchises: FranchiseEntry[]
 ): { nextState: BuildState; blockedReason?: string; cascadedIds: string[] } {
+  const customEntry = state.customSectionEntries.find((e) => e.id === entryId);
+  if (customEntry) {
+    return toggleCustomSectionEntry(state, customEntry, groups, franchises);
+  }
+
   const entry = findSectionEntryById(entryId, state.entryOverrides);
   if (!entry) return { nextState: state, cascadedIds: [] };
 
@@ -752,7 +1151,7 @@ export function toggleSectionEntry(
     return selectPowersOrigin(state, entry.id, groups, franchises);
   }
 
-  const listKeyMap = {
+  const listKeyMap: Partial<Record<EntrySectionType, ListKey>> = {
     meta: 'selectedMetaIds',
     character: 'selectedCharacterIds',
     skills: 'selectedSkillIds',
@@ -762,6 +1161,7 @@ export function toggleSectionEntry(
   } as const;
 
   const listKey = listKeyMap[entry.section];
+  if (!listKey) return { nextState: state, cascadedIds: [] };
   const currentList = state[listKey];
   const exists = currentList.includes(entryId);
 
@@ -775,8 +1175,7 @@ export function toggleSectionEntry(
       collectAllSelectedEntryIds(state),
       state.entryOverrides,
       state.selectedSettingModifierIds,
-      state.selectedScenarioId
-    );
+      state.selectedScenarioId, state.customSectionEntries);
     if (!check.met) {
       return {
         nextState: state,
@@ -806,8 +1205,7 @@ export function toggleSectionEntry(
     collectAllSelectedEntryIds(nextStatePrePrune),
     state.entryOverrides,
     state.selectedSettingModifierIds,
-    state.selectedScenarioId
-  );
+    state.selectedScenarioId, state.customSectionEntries);
 
   return {
     nextState: {
@@ -848,8 +1246,7 @@ export function selectPowersOrigin(
     collectAllSelectedEntryIds(nextStatePrePrune),
     state.entryOverrides,
     state.selectedSettingModifierIds,
-    state.selectedScenarioId
-  );
+    state.selectedScenarioId, state.customSectionEntries);
 
   return {
     nextState: {
@@ -906,8 +1303,7 @@ export function updateEntryOverride(
     collectAllSelectedEntryIds(nextStatePrePrune),
     nextOverrides,
     nextStatePrePrune.selectedSettingModifierIds,
-    nextStatePrePrune.selectedScenarioId
-  );
+    nextStatePrePrune.selectedScenarioId, state.customSectionEntries);
 
   return {
     nextState: {
@@ -957,8 +1353,7 @@ export function clearEntryOverride(
     collectAllSelectedEntryIds(nextStatePrePrune),
     nextOverrides,
     nextStatePrePrune.selectedSettingModifierIds,
-    nextStatePrePrune.selectedScenarioId
-  );
+    nextStatePrePrune.selectedScenarioId, state.customSectionEntries);
 
   return {
     nextState: {
@@ -1012,8 +1407,7 @@ export function toggleSettingModifierSelection(
         entryIds,
         state.entryOverrides,
         state.selectedSettingModifierIds,
-        state.selectedScenarioId
-      );
+        state.selectedScenarioId, state.customSectionEntries);
       if (!check.met) return state;
     }
     return {
@@ -1032,8 +1426,7 @@ export function toggleSettingModifierSelection(
     entryIds,
     state.entryOverrides,
     nextSettingIds,
-    state.selectedScenarioId
-  );
+    state.selectedScenarioId, state.customSectionEntries);
   return {
     ...state,
     selectedSettingModifierIds: pruned.selectedSettingModifierIds,
@@ -1066,8 +1459,7 @@ export function selectScenario(
         collectAllSelectedEntryIds(state),
         state.entryOverrides,
         state.selectedSettingModifierIds,
-        state.selectedScenarioId
-      );
+        state.selectedScenarioId, state.customSectionEntries);
       if (!check.met) return state;
     }
   }
@@ -1106,8 +1498,7 @@ export function setOptionRank(
       entryIds,
       state.entryOverrides,
       state.selectedSettingModifierIds,
-      state.selectedScenarioId
-    );
+      state.selectedScenarioId, state.customSectionEntries);
     return {
       ...state,
       selectedOptionIds: pruned.selectedOptionIds,
@@ -1127,8 +1518,7 @@ export function setOptionRank(
     entryIds,
     state.entryOverrides,
     state.selectedSettingModifierIds,
-    state.selectedScenarioId
-  );
+    state.selectedScenarioId, state.customSectionEntries);
   if (!check.met) return state;
 
   const nextSelected = state.selectedOptionIds.includes(optionId)
@@ -1169,8 +1559,7 @@ export function selectOrigin(
       entryIds,
       state.entryOverrides,
       state.selectedSettingModifierIds,
-      state.selectedScenarioId
-    );
+      state.selectedScenarioId, state.customSectionEntries);
     if (!check.met) {
       return {
         nextState: state,
@@ -1189,8 +1578,7 @@ export function selectOrigin(
     entryIds,
     state.entryOverrides,
     state.selectedSettingModifierIds,
-    state.selectedScenarioId
-  );
+    state.selectedScenarioId, state.customSectionEntries);
 
   return {
     nextState: {
@@ -1215,7 +1603,10 @@ export function calculateBuildMetrics(
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
   const powerIndex = buildPowerIndex(POWER_OPTIONS, state.entryOverrides);
   const settingIndex = buildSettingIndex(SETTING_MODIFIER_OPTIONS, state.entryOverrides);
-  const entryIndex = buildSectionEntryIndex(SECTION_ENTRIES, state.entryOverrides);
+  const entryIndex = buildSectionEntryIndex(
+    [...SECTION_ENTRIES, ...state.customSectionEntries],
+    state.entryOverrides
+  );
 
   const difficulty = findDifficultyById(state.selectedDifficultyId, state.entryOverrides);
   const drawbackMultiplier = difficulty?.drawbackMultiplier ?? 1.0;
@@ -1225,7 +1616,13 @@ export function calculateBuildMetrics(
   const originDelta = originHit?.origin.cpDelta ?? 0;
 
   const scenario = findScenarioById(state.selectedScenarioId, state.entryOverrides);
-  const rawScenarioDelta = scenario?.cpDelta ?? 0;
+  let rawScenarioDelta = scenario?.cpDelta ?? 0;
+  if (!scenario && state.selectedScenarioId) {
+    const customScenario = state.customSectionEntries.find(
+      (e) => e.id === state.selectedScenarioId && e.section === 'scenario'
+    );
+    if (customScenario) rawScenarioDelta = customScenario.cpDelta;
+  }
   const scenarioDelta =
     rawScenarioDelta > 0
       ? Math.round(rawScenarioDelta * scenarioMultiplier)
@@ -1274,8 +1671,31 @@ export function calculateBuildMetrics(
   for (const id of allEntryIds) {
     const entry = entryIndex.get(id);
     if (!entry) continue;
-    const mult = entry.section === 'powers-origin' ? 1.0 : drawbackMultiplier;
+    const mult =
+      entry.section === 'powers-origin'
+        ? 1.0
+        : entry.section === 'scenario' && entry.cpDelta > 0
+        ? scenarioMultiplier
+        : drawbackMultiplier;
     tallyDelta(entry.cpDelta, true, mult);
+  }
+
+  for (const id of state.selectedPowerIds) {
+    if (powerIndex.has(id)) continue;
+    const customPower = state.customSectionEntries.find(
+      (e) => e.id === id && e.section === 'powers'
+    );
+    if (!customPower) continue;
+    tallyDelta(customPower.cpDelta, true, drawbackMultiplier);
+  }
+
+  for (const id of state.selectedSettingModifierIds) {
+    if (settingIndex.has(id)) continue;
+    const customSetting = state.customSectionEntries.find(
+      (e) => e.id === id && e.section === 'setting'
+    );
+    if (!customSetting) continue;
+    tallyDelta(customSetting.cpDelta, true, drawbackMultiplier);
   }
 
   const remainingCP = state.startingBudget + gainedCP - spentCP;
@@ -1360,8 +1780,7 @@ export function filterGroups(
             entryIds,
             state.entryOverrides,
             state.selectedSettingModifierIds,
-            state.selectedScenarioId
-          );
+            state.selectedScenarioId, state.customSectionEntries);
           if (!check.met) return false;
         }
         if (query) {
@@ -1386,9 +1805,10 @@ export function filterGroups(
 
 export function pruneOrphanedStateKeys(
   state: BuildState,
-  groups: CyoaGroup[]
+  groups: CyoaGroup[],
+  extraKnownIds: Iterable<string> = []
 ): BuildState {
-  const knownIds = new Set<string>();
+  const knownIds = new Set<string>(extraKnownIds);
   for (const group of groups) {
     for (const opt of group.options) knownIds.add(opt.id);
   }
@@ -1397,6 +1817,11 @@ export function pruneOrphanedStateKeys(
   for (const entry of SECTION_ENTRIES) knownIds.add(entry.id);
   for (const diff of DIFFICULTY_OPTIONS) knownIds.add(diff.id);
   for (const scen of SCENARIO_OPTIONS) knownIds.add(scen.id);
+  for (const entry of state.customSectionEntries) knownIds.add(entry.id);
+  for (const id of Object.keys(state.entryOverrides ?? {})) {
+    const overrideId = state.entryOverrides?.[id]?.id;
+    if (overrideId && overrideId.trim()) knownIds.add(overrideId.trim());
+  }
 
   const selectedOptionIds = new Set(state.selectedOptionIds);
 
@@ -1456,8 +1881,7 @@ function pruneAfterCustomChange(
     collectAllSelectedEntryIds(state),
     state.entryOverrides,
     state.selectedSettingModifierIds,
-    state.selectedScenarioId
-  );
+    state.selectedScenarioId, state.customSectionEntries);
   const nextState: BuildState = {
     ...state,
     selectedOptionIds: pruned.selectedOptionIds,
@@ -1558,15 +1982,30 @@ export function exportBuildMarkdown(
   );
   const powerIndex = buildPowerIndex(POWER_OPTIONS, state.entryOverrides);
   const settingIndex = buildSettingIndex(SETTING_MODIFIER_OPTIONS, state.entryOverrides);
-  const entryIndex = buildSectionEntryIndex(SECTION_ENTRIES, state.entryOverrides);
+  const entryIndex = buildSectionEntryIndex(
+    [...SECTION_ENTRIES, ...state.customSectionEntries],
+    state.entryOverrides
+  );
   const metrics = calculateBuildMetrics(state, groups, franchises);
   const originHit = findOriginById(state.selectedOriginId, franchises, state.entryOverrides);
   const scenario = findScenarioById(state.selectedScenarioId, state.entryOverrides);
+  const customScenario = scenario
+    ? null
+    : state.customSectionEntries.find(
+        (e) => e.id === state.selectedScenarioId && e.section === 'scenario'
+      ) ?? null;
   const difficulty = findDifficultyById(state.selectedDifficultyId, state.entryOverrides);
-  const powersOrigin = findSectionEntryById(
-    state.selectedPowersOriginId,
-    state.entryOverrides
-  );
+  const customDifficulty = difficulty
+    ? null
+    : state.customSectionEntries.find(
+        (e) => e.id === state.selectedDifficultyId && e.section === 'difficulty'
+      ) ?? null;
+  const powersOrigin =
+    findSectionEntryById(state.selectedPowersOriginId, state.entryOverrides) ??
+    state.customSectionEntries.find(
+      (e) => e.id === state.selectedPowersOriginId && e.section === 'powers-origin'
+    ) ??
+    null;
 
   const lines: string[] = [];
   lines.push(`# ${state.characterName.trim() || 'Unnamed Character'} — Multiverse Codex Build`);
@@ -1575,6 +2014,8 @@ export function exportBuildMarkdown(
     lines.push(
       `- **Difficulty:** ${difficulty.title} (${difficulty.drawbackMultiplier}× Drawbacks / ${difficulty.scenarioMultiplier}× Scenario)`
     );
+  } else if (customDifficulty) {
+    lines.push(`- **Difficulty:** ${customDifficulty.title} (custom)`);
   }
   lines.push(`- **Starting Budget:** ${metrics.startingBudget} CP`);
   lines.push(`- **Gained from Drawbacks, Scenario & Origin:** +${metrics.gainedCP} CP`);
@@ -1585,6 +2026,10 @@ export function exportBuildMarkdown(
   if (scenario) {
     lines.push(`## Scenario: ${scenario.title} · ${formatCpDelta(metrics.scenarioDelta)}`);
     lines.push(scenario.summary);
+    lines.push('');
+  } else if (customScenario) {
+    lines.push(`## Scenario: ${customScenario.title} · ${formatCpDelta(metrics.scenarioDelta)}`);
+    lines.push(customScenario.description);
     lines.push('');
   }
 
@@ -1634,9 +2079,19 @@ export function exportBuildMarkdown(
     lines.push('## Setting & Franchise Universes');
     for (const id of state.selectedSettingModifierIds) {
       const mod = settingIndex.get(id);
-      if (!mod) continue;
-      const tagNote = mod.primaryTag ? ` · ${mod.primaryTag}` : '';
-      lines.push(`- **${mod.title}** (${mod.category}${tagNote}) · ${formatCpDelta(mod.cpDelta)}`);
+      if (mod) {
+        const tagNote = mod.primaryTag ? ` · ${mod.primaryTag}` : '';
+        lines.push(`- **${mod.title}** (${mod.category}${tagNote}) · ${formatCpDelta(mod.cpDelta)}`);
+        continue;
+      }
+      const customMod = state.customSectionEntries.find(
+        (e) => e.id === id && e.section === 'setting'
+      );
+      if (customMod) {
+        lines.push(
+          `- **${customMod.title}** (${customMod.category ?? 'Custom'} · custom) · ${formatCpDelta(customMod.cpDelta)}`
+        );
+      }
     }
     lines.push('');
   }
@@ -1645,8 +2100,18 @@ export function exportBuildMarkdown(
     lines.push('## Powers');
     for (const id of state.selectedPowerIds) {
       const pwr = powerIndex.get(id);
-      if (!pwr) continue;
-      lines.push(`- **${pwr.title}** (${pwr.category}) · ${formatCpDelta(pwr.cpDelta)}`);
+      if (pwr) {
+        lines.push(`- **${pwr.title}** (${pwr.category}) · ${formatCpDelta(pwr.cpDelta)}`);
+        continue;
+      }
+      const customPower = state.customSectionEntries.find(
+        (e) => e.id === id && e.section === 'powers'
+      );
+      if (customPower) {
+        lines.push(
+          `- **${customPower.title}** (${customPower.category ?? 'Custom'} · custom) · ${formatCpDelta(customPower.cpDelta)}`
+        );
+      }
     }
     lines.push('');
   }

@@ -1,4 +1,5 @@
 import React from 'react';
+import { SettingsMenu } from './SettingsMenu';
 
 export type WorkspaceTab = 'deck' | 'forge' | 'summary';
 
@@ -6,12 +7,16 @@ interface HeaderProps {
   activeWorkspace: WorkspaceTab;
   onSelectWorkspace: (tab: WorkspaceTab) => void;
   onOpenExport: () => void;
+  onOpenIdList: () => void;
+  onOpenIdEditor: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   activeWorkspace,
   onSelectWorkspace,
   onOpenExport,
+  onOpenIdList,
+  onOpenIdEditor,
 }) => {
   const navItems: { id: WorkspaceTab; label: string; shortLabel: string }[] = [
     { id: 'deck', label: 'CYOA Sections', shortLabel: 'Sections' },
@@ -22,13 +27,16 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="border-b border-[#856414]/60 bg-[#05070C]">
       <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-8 px-4 py-3.5 sm:px-8">
-        <button
-          type="button"
-          onClick={() => onSelectWorkspace('deck')}
+        <div className="flex shrink-0 items-center gap-3">
+          <SettingsMenu onOpenIdList={onOpenIdList} onOpenIdEditor={onOpenIdEditor} />
+          <button
+            type="button"
+            onClick={() => onSelectWorkspace('deck')}
           className="font-display text-2xl font-semibold tracking-wide text-[#FACC15] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FACC15]"
         >
-          Multiverse Codex
-        </button>
+            Multiverse Codex
+          </button>
+        </div>
 
         <nav
           aria-label="Primary navigation"

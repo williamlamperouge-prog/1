@@ -84,16 +84,56 @@ entries that tie the build to a specific world. See
 
 Author custom content without touching the built-in catalogs:
 
+- **Forge into any CYOA section** — besides chapter groups, entries can be
+  forged directly into Meta, Difficulty, Scenario, Character, Powers Origin,
+  Powers (across all 15 power domains), Skills, Items, Companions, Missions,
+  and Setting. Forged entries are stored as `customSectionEntries` in the
+  build state, render inside their section panels, integrate with the CP
+  ledger, prerequisite engine, and Markdown export, and support edit/delete
+  from the Forge. Forged Difficulty entries use their CP value as the
+  starting budget; forged Scenario entries are single-select and their gains
+  scale with the scenario multiplier.
 - **Custom chapters** — create groups (`customGroups` in the build state) and
   add options with cost/gain polarity, tag, rating, and prerequisites
   (`CustomForgeView`). Suggestions for prerequisites are drawn from all
   selected entities; unresolved prerequisite tokens are flagged.
-- **Entry overrides** — inline-edit any catalog entry (title, universe, tag,
-  prerequisites, description, CP) via `updateEntryOverride`
+- **Entry overrides** — inline-edit any catalog entry (id, title, universe,
+  tag, prerequisites, description, CP) via `updateEntryOverride`
   (`src/utils/cyoaEngine.ts:867`). Overrides are stored per option id in
   `entryOverrides` and applied on read by the `apply*Override` helpers; the
   original data is never mutated. `clearEntryOverride`
-  (`src/utils/cyoaEngine.ts:925`) reverts an entry.
+  (`src/utils/cyoaEngine.ts:925`) reverts an entry. An `id` override renames
+  the effective ID of a built-in entry (old IDs keep resolving as aliases);
+  custom entries and custom options can be renamed directly via
+  `renameCustomSectionEntry` / `renameCustomOption`.
+
+## Settings menu & ID tools
+
+- **Settings menu** — a gear button at the top-left of the header opens a
+  menu (`SettingsMenu`) with:
+  - **Id / Name List** — a searchable modal (`IdRegistryModal`) listing every
+    entry ID with its display name and source across all catalogs, custom
+    chapters, and forged entries.
+  - **ID Editor** — the same modal in edit mode: rename any entry ID (built-ins
+    via id overrides, custom content via direct rename) with uniqueness checks.
+  - **Text Scaling** — a 75–150% slider that scales the root font size.
+  - **Show/Hide Editor** — disables the double-click inline editing affordance
+    on every card while keeping values readable.
+  - **Show/Hide Prerequisites** — hides the prerequisite rows on all cards.
+  Preferences persist to `localStorage` under `multiverse_codex_ui_prefs_v1`
+  via the `UiPreferencesProvider` context.
+
+## Meta Perks (Drawbacks Meta)
+
+`group-31` in `src/data/cyoaGroups.ts` includes:
+
+- **Item Fusion** (Universal) — Objects of Power of the same type fuse into a
+  combined OoP that inherits the attributes, strengths, and abilities of its
+  constituents.
+- **Hybrid** (Universal, Cost 6) — become a hybrid of two Races; grants the
+  `Hybrid` prerequisite tag.
+- **Trybrid Wait More** (Universal, Cost 6, requires Hybrid) — repeatable
+  (`maxRank`) perk that adds one more selectable Race per rank.
 
 ## Build summary, ledger & export
 

@@ -15,6 +15,7 @@ import {
   DIFFICULTY_OPTIONS,
   SECTION_ENTRIES,
 } from '../data/sectionsCatalog';
+import type { SectionEntryOption } from '../types/cyoa';
 import type { BuildState, CyoaGroup } from '../types/cyoa';
 import {
   applyDifficultyOverride,
@@ -48,6 +49,11 @@ import {
   deleteCustomGroupOption,
   removeCustomGroup,
   updateEntryOverride,
+  addCustomSectionEntry,
+  updateCustomSectionEntry,
+  deleteCustomSectionEntry,
+  renameCustomSectionEntry,
+  applyIdOverrideToId,
 } from './cyoaEngine';
 
 function createEmptyState(budget = 50): BuildState {
@@ -70,6 +76,7 @@ function createEmptyState(budget = 50): BuildState {
     optionRanks: {},
     customInputs: {},
     customGroups: [],
+    customSectionEntries: [],
   };
 }
 
@@ -714,4 +721,186 @@ test('custom group option lifecycle: update, delete with cascade, and group remo
   assert.deepEqual(removed.nextState.customGroups, []);
   assert.deepEqual(removed.nextState.optionRanks, {});
   assert.deepEqual(removed.nextState.customInputs, {});
+});
+
+function makeCustomEntry(
+  overrides: Partial<SectionEntryOption> = {}
+): SectionEntryOption {
+  return {
+    id: 'custom-sec-test',
+    section: 'meta',
+    title: 'Forged Meta Rule',
+    universe: 'Universal',
+    categoryLabel: 'Meta Perk',
+    cpDelta: -5,
+    rating: 'sfw',
+    description: 'A forged entry.',
+    isCustom: true,
+    ...overrides,
+  };
+}
+
+test('forged section entries toggle into Meta and grant prerequisite tokens across sections', () => {
+  let state = createEmptyState();
+  const entry = makeCustomEntry();
+  state = addCustomSectionEntry(state, entry);
+
+  const metaToggle = toggleSectionEntry(state, entry.id, CYOA_GROUPS, FRANCHISE_ORIGINS);
+  assert.equal(metaToggle.blockedReason, undefined);
+  state = metaToggle.nextState;
+  assert.ok(state.selectedMetaIds.includes(entry.id));
+
+  const metrics = calculateBuildMetrics(state, CYOA_GROUPS, FRANCHISE_ORIGINS);
+  assert.equal(metrics.spentCP, 5);
+  assert.equal(metrics.selectedCount, 1);
+
+  const markdown = exportBuildMarkdown(state, CYOA_GROUPS, FRANCHISE_ORIGINS);
+  assert.ok(markdown.includes('Forged Meta Rule'));
+
+  const dependent = makeCustomEntry({
+    id: 'custom-sec-dependent',
+    section: 'skills',
+    title: 'Forged Dependent Skill',
+    requires: ['Forged Meta Rule'],
+  });
+  state = addCustomSectionEntry(state, dependent);
+  const skillToggle = toggleSectionEntry(state, dependent.id, CYOA_GROUPS, FRANCHISE_ORIGINS);
+  assert.equal(skillToggle.blockedReason, undefined);
+  assert.ok(skillToggle.nextState.selectedSkillIds.includes(dependent.id));
+
+  const removal = toggleSectionEntry(
+    skillToggle.nextState,
+    entry.id,
+    CYOA_GROUPS,
+    FRANCHISE_ORIGINS
+  );
+  assert.equal(removal.nextState.selectedMetaIds.includes(entry.id), false);
+  assert.equal(removal.nextState.selectedSkillIds.includes(dependent.id), false);
+  assert.ok(removal.cascadedIds.includes(dependent.id));
+});
+
+test('forged powers entries land in a domain list and forged difficulty/scenario set budgets', () => {
+  let state = createEmptyState();
+  const power = makeCustomEntry({
+    id: 'custom-sec-power',
+    section: 'powers',
+    title: 'Forged OoP',
+    category: 'Objects of Power',
+    categoryLabel: 'Device',
+    cpDelta: -12,
+  });
+  state = addCustomSectionEntry(state, power);
+  const powerToggle = toggleSectionEntry(state, power.id, CYOA_GROUPS, FRANCHISE_ORIGINS);
+  assert.ok(powerToggle.nextState.selectedPowerIds.includes(power.id));
+  assert.equal(calculateBuildMetrics(powerToggle.nextState, CYOA_GROUPS, FRANCHISE_ORIGINS).spentCP, 12);
+
+  const difficulty = makeCustomEntry({
+    id: 'custom-sec-diff',
+    section: 'difficulty',
+    title: 'Forged Tier',
+    cpDelta: 120,
+    categoryLabel: 'Difficulty',
+  });
+  const diffToggle = toggleSectionEntry(
+    addCustomSectionEntry(state, difficulty),
+    difficulty.id,
+    CYOA_GROUPS,
+    FRANCHISE_ORIGINS
+  );
+  assert.equal(diffToggle.nextState.selectedDifficultyId, difficulty.id);
+  assert.equal(diffToggle.nextState.startingBudget, 120);
+
+  const scenario = makeCustomEntry({
+    id: 'custom-sec-scenario',
+    section: 'scenario',
+    title: 'Forged Arrival',
+    cpDelta: 10,
+    categoryLabel: 'Scenario',
+  });
+  const scenarioToggle = toggleSectionEntry(
+    addCustomSectionEntry(state, scenario),
+    scenario.id,
+    CYOA_GROUPS,
+    FRANCHISE_ORIGINS
+  );
+  assert.equal(scenarioToggle.nextState.selectedScenarioId, scenario.id);
+  const metrics = calculateBuildMetrics(scenarioToggle.nextState, CYOA_GROUPS, FRANCHISE_ORIGINS);
+  assert.equal(metrics.scenarioDelta, 10);
+});
+
+test('custom section entry lifecycle: update, rename, delete with deselection', () => {
+  let state = addCustomSectionEntry(createEmptyState(), makeCustomEntry());
+  state = toggleSectionEntry(state, 'custom-sec-test', CYOA_GROUPS, FRANCHISE_ORIGINS).nextState;
+
+  const updated = updateCustomSectionEntry(
+    state,
+    { ...makeCustomEntry(), title: 'Renamed Forged Rule', cpDelta: -9 },
+    CYOA_GROUPS,
+    FRANCHISE_ORIGINS
+  );
+  assert.equal(updated.nextState.customSectionEntries[0].title, 'Renamed Forged Rule');
+  assert.equal(
+    calculateBuildMetrics(updated.nextState, CYOA_GROUPS, FRANCHISE_ORIGINS).spentCP,
+    9
+  );
+
+  const renamed = renameCustomSectionEntry(updated.nextState, 'custom-sec-test', 'forged-rule');
+  assert.equal(renamed.customSectionEntries[0].id, 'forged-rule');
+  assert.deepEqual(renamed.selectedMetaIds, ['forged-rule']);
+
+  const deleted = deleteCustomSectionEntry(renamed, 'forged-rule', CYOA_GROUPS, FRANCHISE_ORIGINS);
+  assert.deepEqual(deleted.nextState.customSectionEntries, []);
+  assert.deepEqual(deleted.nextState.selectedMetaIds, []);
+});
+
+test('ID overrides rename effective ids, keep alias lookups, and survive orphan pruning', () => {
+  let state = createEmptyState();
+  const overrideResult = updateEntryOverride(
+    state,
+    'mind-palace',
+    { id: 'mental-fortress' },
+    CYOA_GROUPS,
+    FRANCHISE_ORIGINS
+  );
+  state = overrideResult.nextState;
+  assert.equal(applyIdOverrideToId('mind-palace', state.entryOverrides), 'mental-fortress');
+
+  const renamed = state.customGroups.length === 0 ? state : state;
+  assert.equal(renamed.entryOverrides?.['mind-palace']?.id, 'mental-fortress');
+
+  const pruned = pruneOrphanedStateKeys(
+    { ...state, selectedOptionIds: ['mental-fortress'], customInputs: { 'mental-fortress': 'x' } },
+    CYOA_GROUPS
+  );
+  assert.deepEqual(pruned.selectedOptionIds, ['mental-fortress']);
+  assert.equal(pruned.customInputs['mental-fortress'], 'x');
+});
+
+test('Meta Perks: Item Fusion, Hybrid, and Trybrid Wait More gate correctly', () => {
+  const group = CYOA_GROUPS.find((g) => g.id === 'group-31');
+  assert.ok(group);
+  const fusion = group!.options.find((o) => o.id === 'meta-item-fusion');
+  const hybrid = group!.options.find((o) => o.id === 'meta-hybrid');
+  const trybrid = group!.options.find((o) => o.id === 'meta-trybrid-wait-more');
+  assert.ok(fusion && hybrid && trybrid);
+  assert.deepEqual(fusion.tags, ['Meta Perk']);
+  assert.equal(hybrid.cpDelta, -6);
+  assert.deepEqual(hybrid.grantsTags, ['Hybrid']);
+  assert.deepEqual(trybrid.requires, ['Hybrid']);
+  assert.equal(trybrid.cpDelta, -6);
+  assert.ok((trybrid.maxRank ?? 1) > 1);
+
+  let state = createEmptyState();
+  const locked = toggleOptionSelection(state, 'meta-trybrid-wait-more', CYOA_GROUPS, FRANCHISE_ORIGINS);
+  assert.ok(locked.blockedReason);
+  assert.deepEqual(locked.nextState.selectedOptionIds, []);
+
+  state = toggleOptionSelection(state, 'meta-hybrid', CYOA_GROUPS, FRANCHISE_ORIGINS).nextState;
+  const unlocked = toggleOptionSelection(state, 'meta-trybrid-wait-more', CYOA_GROUPS, FRANCHISE_ORIGINS);
+  assert.equal(unlocked.blockedReason, undefined);
+  assert.ok(unlocked.nextState.selectedOptionIds.includes('meta-trybrid-wait-more'));
+
+  const cascaded = toggleOptionSelection(unlocked.nextState, 'meta-hybrid', CYOA_GROUPS, FRANCHISE_ORIGINS);
+  assert.equal(cascaded.nextState.selectedOptionIds.includes('meta-trybrid-wait-more'), false);
+  assert.ok(cascaded.cascadedIds.includes('meta-trybrid-wait-more'));
 });

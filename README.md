@@ -24,9 +24,16 @@ setting modifiers, entry overrides, and a 32-franchise origins compendium with
 - **Franchise origins compendium** — 32 franchises (`src/data/franchiseOrigins.ts`)
   with SFW and mature origin lists; origin selection overrides the CP baseline.
 - **Custom Forge** — author custom chapters (options, powers, entries) that are
-  stored in the build state as `customGroups`, plus inline edits to any catalog
+  stored in the build state as `customGroups`, forge entries directly into any
+  CYOA section (Meta, Difficulty, Scenario, Character, Powers Origin, Powers
+  across all 15 domains, Skills, Items, Companions, Missions, Setting) as
+  `customSectionEntries`, plus inline edits to any catalog
   entry as `entryOverrides` (`CustomForgeView`, `InlineEditField`,
   `updateEntryOverride`/`clearEntryOverride`).
+- **Settings menu** — top-left header menu with an Id / Name List, an ID Editor
+  (rename any entry ID, including built-ins via id overrides), text scaling
+  (75–150%), and Show/Hide toggles for the inline card editor and prerequisite
+  rows (`SettingsMenu`, `IdRegistryModal`, `UiPreferences`).
 - **Build summary & export** — ledger sidebar, summary view, and an export
   sheet that copies a Markdown character sheet (`exportBuildMarkdown`) to the
   clipboard and downloads/imports the full build state as JSON
