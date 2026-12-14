@@ -11,6 +11,7 @@ import type {
 import {
   applyOriginOverride,
   areRequirementsMet,
+  buildCustomCatalog,
   buildOptionIndex,
   collectAllSelectedEntryIds,
   formatCpDelta,
@@ -102,7 +103,8 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
       entryIds,
       state.entryOverrides,
       state.selectedSettingModifierIds,
-      state.selectedScenarioId
+      state.selectedScenarioId,
+      buildCustomCatalog(state)
     );
 
     const cpTone =

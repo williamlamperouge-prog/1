@@ -1,4 +1,6 @@
 import React from 'react';
+import { SettingsMenu } from './SettingsMenu';
+import type { UiPrefs } from './UiPrefsContext';
 
 export type WorkspaceTab = 'deck' | 'forge' | 'summary';
 
@@ -6,12 +8,18 @@ interface HeaderProps {
   activeWorkspace: WorkspaceTab;
   onSelectWorkspace: (tab: WorkspaceTab) => void;
   onOpenExport: () => void;
+  uiPrefs: UiPrefs;
+  onChangeUiPrefs: (patch: Partial<UiPrefs>) => void;
+  onOpenIdList: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   activeWorkspace,
   onSelectWorkspace,
   onOpenExport,
+  uiPrefs,
+  onChangeUiPrefs,
+  onOpenIdList,
 }) => {
   const navItems: { id: WorkspaceTab; label: string; shortLabel: string }[] = [
     { id: 'deck', label: 'CYOA Sections', shortLabel: 'Sections' },
@@ -21,14 +29,21 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="border-b border-[#856414]/60 bg-[#05070C]">
-      <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-8 px-4 py-3.5 sm:px-8">
-        <button
-          type="button"
-          onClick={() => onSelectWorkspace('deck')}
-          className="font-display text-2xl font-semibold tracking-wide text-[#FACC15] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FACC15]"
-        >
-          Multiverse Codex
-        </button>
+      <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-3.5 sm:px-8">
+        <div className="flex min-w-0 items-center gap-3">
+          <SettingsMenu
+            uiPrefs={uiPrefs}
+            onChangeUiPrefs={onChangeUiPrefs}
+            onOpenIdList={onOpenIdList}
+          />
+          <button
+            type="button"
+            onClick={() => onSelectWorkspace('deck')}
+            className="font-display truncate text-2xl font-semibold tracking-wide text-[#FACC15] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FACC15]"
+          >
+            Multiverse Codex
+          </button>
+        </div>
 
         <nav
           aria-label="Primary navigation"

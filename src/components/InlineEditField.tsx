@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, X } from 'lucide-react';
+import { useUiPrefs } from './UiPrefsContext';
 
 interface InlineEditFieldProps {
   value: string;
@@ -30,6 +31,8 @@ export const InlineEditField: React.FC<InlineEditFieldProps> = ({
   renderDisplay,
   onCommit,
 }) => {
+  const { editorVisible, prereqsVisible } = useUiPrefs();
+  const isPrereqField = fieldLabel === 'Prerequisites';
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(value);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -87,7 +90,11 @@ export const InlineEditField: React.FC<InlineEditFieldProps> = ({
     commit();
   };
 
-  if (isEditing) {
+  if (isPrereqField && !prereqsVisible) {
+    return null;
+  }
+
+  if (isEditing && editorVisible) {
     const Wrapper = block ? 'div' : 'span';
     const selectList =
       mode === 'tag-select' && value && !selectOptions.includes(value)
@@ -205,6 +212,14 @@ export const InlineEditField: React.FC<InlineEditFieldProps> = ({
   }
 
   const DisplayTag = block ? 'div' : 'span';
+
+  if (!editorVisible) {
+    return (
+      <DisplayTag data-testid={testId} className={displayClassName}>
+        {renderDisplay ? renderDisplay() : value}
+      </DisplayTag>
+    );
+  }
 
   return (
     <DisplayTag

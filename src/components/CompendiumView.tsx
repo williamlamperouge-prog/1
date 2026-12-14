@@ -10,6 +10,7 @@ import type {
 } from '../types/cyoa';
 import {
   areRequirementsMet,
+  buildCustomCatalog,
   buildOptionIndex,
   collectAllSelectedEntryIds,
   filterGroups,
@@ -411,7 +412,8 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
                     entryIds,
                     state.entryOverrides,
                     state.selectedSettingModifierIds,
-                    state.selectedScenarioId
+                    state.selectedScenarioId,
+                    buildCustomCatalog(state)
                   );
                   return (
                     <OptionCard

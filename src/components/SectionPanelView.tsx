@@ -16,6 +16,7 @@ import {
   applyDifficultyOverride,
   applySectionEntryOverride,
   areRequirementsMet,
+  buildCustomCatalog,
   buildOptionIndex,
   collectAllSelectedEntryIds,
   findOriginById,
@@ -26,6 +27,9 @@ import {
 } from '../utils/cyoaEngine';
 import { InlineEditField } from './InlineEditField';
 import { LoreText } from './LoreText';
+import { useUiPrefs } from './UiPrefsContext';
+import { SpeciesFusionPanel } from './SpeciesFusionPanel';
+import { ItemFusionPanel } from './ItemFusionPanel';
 
 const PRIMARY_TAG_OPTIONS: CyoaTag[] = [
   'System',
@@ -76,6 +80,8 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
   );
   const activeOrigin = originHit?.origin ?? null;
   const selectedAllEntries = collectAllSelectedEntryIds(state);
+  const customCatalog = buildCustomCatalog(state);
+  const { editorVisible } = useUiPrefs();
 
   return (
     <section
@@ -99,7 +105,7 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
       </div>
 
       <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
-        {DIFFICULTY_OPTIONS.map((rawDiff) => {
+        {[...DIFFICULTY_OPTIONS, ...(state.customDifficulties ?? [])].map((rawDiff) => {
           const diff = applyDifficultyOverride(rawDiff, state.entryOverrides);
           const isSelected = state.selectedDifficultyId === diff.id;
           const hasOverride = Boolean(state.entryOverrides?.[diff.id]);
@@ -115,7 +121,8 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
             selectedAllEntries,
             state.entryOverrides,
             state.selectedSettingModifierIds,
-            state.selectedScenarioId
+            state.selectedScenarioId,
+            customCatalog
           );
 
           return (
@@ -244,7 +251,7 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
 
               <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#856414]/40 pt-3">
                 <div>
-                  {hasOverride && (
+                  {hasOverride && editorVisible && (
                     <button
                       type="button"
                       onClick={() => onClearOverride(diff.id)}
@@ -303,6 +310,13 @@ interface GenericEntrySectionProps {
   onChangeCustomInput: (entryId: string, value: string) => void;
   onUpdateOverride: (entryId: string, patch: Partial<EntryOverride>) => void;
   onClearOverride: (entryId: string) => void;
+  onSetFusionPicks?: (key: string, picks: string[]) => void;
+  onAddFusedItem?: (
+    name: string,
+    sourceIds: string[],
+    notes?: string
+  ) => string | null;
+  onRemoveFusedItem?: (fusedItemId: string) => void;
 }
 
 export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
@@ -317,10 +331,13 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
   onChangeCustomInput,
   onUpdateOverride,
   onClearOverride,
+  onSetFusionPicks,
+  onAddFusedItem,
+  onRemoveFusedItem,
 }) => {
-  const entries = SECTION_ENTRIES.filter((e) => e.section === section).map((e) =>
-    applySectionEntryOverride(e, state.entryOverrides)
-  );
+  const entries = [...SECTION_ENTRIES, ...(state.customSectionEntries ?? [])]
+    .filter((e) => e.section === section)
+    .map((e) => applySectionEntryOverride(e, state.entryOverrides));
   const allGroups = [...groups, ...state.customGroups];
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
   const originHit = findOriginById(
@@ -330,6 +347,8 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
   );
   const activeOrigin = originHit?.origin ?? null;
   const selectedAllEntries = collectAllSelectedEntryIds(state);
+  const customCatalog = buildCustomCatalog(state);
+  const { editorVisible } = useUiPrefs();
 
   const isEntrySelected = (id: string): boolean => {
     switch (section) {
@@ -373,6 +392,17 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
         </span>
       </div>
 
+      {section === 'character' &&
+        state.selectedMetaIds.includes('meta-hybrid') &&
+        onSetFusionPicks && (
+          <SpeciesFusionPanel
+            state={state}
+            groups={groups}
+            onSetFusionPicks={onSetFusionPicks}
+            onChangeCustomInput={onChangeCustomInput}
+          />
+        )}
+
       <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
         {entries.map((entry) => {
           const isSelected = isEntrySelected(entry.id);
@@ -388,7 +418,8 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
             selectedAllEntries,
             state.entryOverrides,
             state.selectedSettingModifierIds,
-            state.selectedScenarioId
+            state.selectedScenarioId,
+            customCatalog
           );
 
           const cpTone =
@@ -551,7 +582,7 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
 
               <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#856414]/40 pt-3">
                 <div>
-                  {hasOverride && (
+                  {hasOverride && editorVisible && (
                     <button
                       type="button"
                       onClick={() => onClearOverride(entry.id)}
@@ -602,6 +633,17 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
           );
         })}
       </div>
+
+      {section === 'items' &&
+        state.selectedMetaIds.includes('meta-item-fusion') &&
+        onAddFusedItem &&
+        onRemoveFusedItem && (
+          <ItemFusionPanel
+            state={state}
+            onAddFusedItem={onAddFusedItem}
+            onRemoveFusedItem={onRemoveFusedItem}
+          />
+        )}
     </section>
   );
 };

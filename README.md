@@ -26,7 +26,21 @@ setting modifiers, entry overrides, and a 32-franchise origins compendium with
 - **Custom Forge** — author custom chapters (options, powers, entries) that are
   stored in the build state as `customGroups`, plus inline edits to any catalog
   entry as `entryOverrides` (`CustomForgeView`, `InlineEditField`,
-  `updateEntryOverride`/`clearEntryOverride`).
+  `updateEntryOverride`/`clearEntryOverride`). Entries can also be forged
+  directly into any CYOA section — Meta, Difficulty, Scenario, Character,
+  Powers Origin, Powers (all 15 domains), Skills, Items, Companions, Missions,
+  and Setting — stored in `customSectionEntries`, `customDifficulties`,
+  `customScenarios`, `customPowers`, and `customSettingModifiers`.
+- **Settings menu** — top-left gear menu with an ID/Name list (search every
+  catalog and forged entry, rename forged entry IDs with full remapping of
+  selections, ranks, inputs, overrides, and prerequisites), text scaling
+  (80–140%), and show/hide toggles for the editor and prerequisites. UI
+  preferences persist under `multiverse_codex_ui_prefs_v1`.
+- **Hybrid & Item Fusion meta perks** — selecting `meta-hybrid` unlocks the
+  Species Fusion Matrix in the Character panel (two species slots plus a fused
+  form name), and `meta-item-fusion` unlocks the Item Fusion Forge in the
+  Items panel (combine two selected items into a fused item); both persist via
+  `fusionPicks` and `fusedItems` and appear in the exported sheet.
 - **Build summary & export** — ledger sidebar, summary view, and an export
   sheet that copies a Markdown character sheet (`exportBuildMarkdown`) to the
   clipboard and downloads/imports the full build state as JSON

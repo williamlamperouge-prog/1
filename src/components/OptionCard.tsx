@@ -4,6 +4,7 @@ import type { CyoaOption, CyoaTag, EntryOverride } from '../types/cyoa';
 import { formatCpDelta, parseCpInput, parsePrerequisitesInput } from '../utils/cyoaEngine';
 import { InlineEditField } from './InlineEditField';
 import { LoreText } from './LoreText';
+import { useUiPrefs } from './UiPrefsContext';
 
 const PRIMARY_TAG_OPTIONS: CyoaTag[] = [
   'Mental',
@@ -49,6 +50,7 @@ export const OptionCard: React.FC<OptionCardProps> = ({
   onUpdateOverride,
   onClearOverride,
 }) => {
+  const { editorVisible, prereqsVisible } = useUiPrefs();
   const isMultiRank = Boolean(option.maxRank && option.maxRank > 1);
   const effectiveDelta = option.cpDelta * (isSelected && isMultiRank ? rank : 1);
   const primaryTag = option.tags[0] ?? 'System';
@@ -195,6 +197,7 @@ export const OptionCard: React.FC<OptionCardProps> = ({
               }
             />
           ) : (
+            prereqsVisible &&
             option.requires &&
             option.requires.length > 0 && (
               <p className="font-medium text-[#FB923C]">
@@ -286,7 +289,7 @@ export const OptionCard: React.FC<OptionCardProps> = ({
 
       <div className="mt-5 flex items-center justify-between gap-2 border-t border-[#856414]/40 pt-3">
         <div>
-          {hasOverride && onClearOverride && (
+          {hasOverride && onClearOverride && editorVisible && (
             <button
               type="button"
               onClick={() => onClearOverride(option.id)}

@@ -103,6 +103,24 @@ export const ExportSheetModal: React.FC<ExportSheetModalProps> = ({
         optionRanks: parsed.optionRanks ?? {},
         customInputs: parsed.customInputs ?? {},
         customGroups: Array.isArray(parsed.customGroups) ? parsed.customGroups : [],
+        customSectionEntries: Array.isArray(parsed.customSectionEntries)
+          ? parsed.customSectionEntries
+          : [],
+        customDifficulties: Array.isArray(parsed.customDifficulties)
+          ? parsed.customDifficulties
+          : [],
+        customScenarios: Array.isArray(parsed.customScenarios)
+          ? parsed.customScenarios
+          : [],
+        customPowers: Array.isArray(parsed.customPowers) ? parsed.customPowers : [],
+        customSettingModifiers: Array.isArray(parsed.customSettingModifiers)
+          ? parsed.customSettingModifiers
+          : [],
+        fusionPicks:
+          parsed.fusionPicks && typeof parsed.fusionPicks === 'object'
+            ? parsed.fusionPicks
+            : {},
+        fusedItems: Array.isArray(parsed.fusedItems) ? parsed.fusedItems : [],
         entryOverrides:
           parsed.entryOverrides && typeof parsed.entryOverrides === 'object'
             ? parsed.entryOverrides

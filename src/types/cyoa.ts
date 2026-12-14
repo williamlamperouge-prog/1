@@ -153,6 +153,13 @@ export interface SettingModifierOption {
   description: string;
 }
 
+export interface FusedItem {
+  id: string;
+  name: string;
+  sourceIds: string[];
+  notes?: string;
+}
+
 export interface EntryOverride {
   title?: string;
   universe?: string;
@@ -243,6 +250,13 @@ export interface BuildState {
   optionRanks: Record<string, number>;
   customInputs: Record<string, string>;
   customGroups: CyoaGroup[];
+  customSectionEntries: SectionEntryOption[];
+  customDifficulties: DifficultyOption[];
+  customScenarios: ScenarioOption[];
+  customPowers: PowerOption[];
+  customSettingModifiers: SettingModifierOption[];
+  fusionPicks: Record<string, string[]>;
+  fusedItems: FusedItem[];
   entryOverrides?: Record<string, EntryOverride>;
 }
 

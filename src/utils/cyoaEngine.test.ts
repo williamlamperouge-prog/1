@@ -17,6 +17,8 @@ import {
 } from '../data/sectionsCatalog';
 import type { BuildState, CyoaGroup } from '../types/cyoa';
 import {
+  addForgedEntry,
+  addFusedItem,
   applyDifficultyOverride,
   applyOriginOverride,
   applyScenarioOverride,
@@ -25,6 +27,7 @@ import {
   buildOptionIndex,
   calculateBuildMetrics,
   clearEntryOverride,
+  deleteForgedEntry,
   exportBuildMarkdown,
   filterGroups,
   findDifficultyById,
@@ -39,6 +42,7 @@ import {
   selectOrigin,
   selectPowersOrigin,
   selectScenario,
+  setFusionPicks,
   setOptionRank,
   toggleOptionSelection,
   togglePowerSelection,
@@ -47,6 +51,8 @@ import {
   updateCustomGroupOption,
   deleteCustomGroupOption,
   removeCustomGroup,
+  removeFusedItem,
+  renameCustomEntryId,
   updateEntryOverride,
 } from './cyoaEngine';
 
@@ -70,6 +76,13 @@ function createEmptyState(budget = 50): BuildState {
     optionRanks: {},
     customInputs: {},
     customGroups: [],
+    customSectionEntries: [],
+    customDifficulties: [],
+    customScenarios: [],
+    customPowers: [],
+    customSettingModifiers: [],
+    fusionPicks: {},
+    fusedItems: [],
   };
 }
 
@@ -714,4 +727,273 @@ test('custom group option lifecycle: update, delete with cascade, and group remo
   assert.deepEqual(removed.nextState.customGroups, []);
   assert.deepEqual(removed.nextState.optionRanks, {});
   assert.deepEqual(removed.nextState.customInputs, {});
+});
+
+test('forged entries can target any CYOA section, integrate with selection, metrics, and prerequisites', () => {
+  let state = createEmptyState(50);
+
+  const addResult = addForgedEntry(state, {
+    kind: 'section-entry',
+    entry: {
+      id: 'custom-meta-forge-test',
+      section: 'meta',
+      title: 'Forged Meta Rule',
+      categoryLabel: 'Meta · Custom',
+      cpDelta: -3,
+      rating: 'sfw',
+      description: 'A forged meta rule used by tests.',
+    },
+  });
+  assert.equal(addResult.error, undefined);
+  state = addResult.nextState;
+  assert.equal(state.customSectionEntries.length, 1);
+
+  state = toggleSectionEntry(state, 'custom-meta-forge-test', CYOA_GROUPS, FRANCHISE_ORIGINS).nextState;
+  assert.ok(state.selectedMetaIds.includes('custom-meta-forge-test'));
+
+  const metrics = calculateBuildMetrics(state, CYOA_GROUPS, FRANCHISE_ORIGINS);
+  assert.equal(metrics.spentCP, 3);
+  assert.equal(metrics.remainingCP, 47);
+
+  const dependent = addForgedEntry(state, {
+    kind: 'section-entry',
+    entry: {
+      id: 'custom-meta-dependent',
+      section: 'meta',
+      title: 'Forged Dependent Rule',
+      categoryLabel: 'Meta · Custom',
+      cpDelta: 0,
+      rating: 'sfw',
+      requires: ['custom-meta-forge-test'],
+      description: 'Requires the forged meta rule by ID.',
+    },
+  });
+  assert.equal(dependent.error, undefined);
+  state = dependent.nextState;
+
+  state = toggleSectionEntry(state, 'custom-meta-dependent', CYOA_GROUPS, FRANCHISE_ORIGINS).nextState;
+  assert.ok(state.selectedMetaIds.includes('custom-meta-dependent'));
+
+  const deselected = toggleSectionEntry(state, 'custom-meta-forge-test', CYOA_GROUPS, FRANCHISE_ORIGINS);
+  state = deselected.nextState;
+  assert.ok(deselected.cascadedIds.includes('custom-meta-dependent'));
+  assert.ok(!state.selectedMetaIds.includes('custom-meta-forge-test'));
+  assert.ok(!state.selectedMetaIds.includes('custom-meta-dependent'));
+
+  const blocked = toggleSectionEntry(state, 'custom-meta-dependent', CYOA_GROUPS, FRANCHISE_ORIGINS);
+  assert.equal(blocked.nextState, state);
+  assert.ok(!state.selectedMetaIds.includes('custom-meta-dependent'));
+
+  state = toggleSectionEntry(state, 'custom-meta-forge-test', CYOA_GROUPS, FRANCHISE_ORIGINS).nextState;
+  state = toggleSectionEntry(state, 'custom-meta-dependent', CYOA_GROUPS, FRANCHISE_ORIGINS).nextState;
+  assert.ok(state.selectedMetaIds.includes('custom-meta-dependent'));
+
+  const duplicateId = addForgedEntry(state, {
+    kind: 'power',
+    entry: {
+      id: 'custom-meta-forge-test',
+      title: 'Duplicate ID Power',
+      category: 'Lesser Powers',
+      universe: 'Universal',
+      cpDelta: -5,
+      rating: 'sfw',
+      description: 'Should be rejected.',
+    },
+  });
+  assert.match(duplicateId.error ?? '', /already used/);
+});
+
+test('forged powers, difficulties, scenarios, and setting modifiers work end-to-end', () => {
+  let state = createEmptyState(50);
+
+  const forgedPower = addForgedEntry(state, {
+    kind: 'power',
+    entry: {
+      id: 'custom-power-test',
+      title: 'Forged Power',
+      category: 'Fusions & Upgrades',
+      universe: 'Universal',
+      cpDelta: -7,
+      rating: 'sfw',
+      description: 'A forged power in the 15th domain.',
+    },
+  });
+  assert.equal(forgedPower.error, undefined);
+  state = forgedPower.nextState;
+
+  state = togglePowerSelection(state, 'custom-power-test', CYOA_GROUPS, FRANCHISE_ORIGINS).nextState;
+  assert.ok(state.selectedPowerIds.includes('custom-power-test'));
+  assert.equal(calculateBuildMetrics(state, CYOA_GROUPS, FRANCHISE_ORIGINS).spentCP, 7);
+
+  const forgedDifficulty = addForgedEntry(state, {
+    kind: 'difficulty',
+    entry: {
+      id: 'custom-difficulty-test',
+      title: 'Forged Trial',
+      startingCP: 77,
+      drawbackMultiplier: 2.0,
+      scenarioMultiplier: 2.0,
+      summary: 'A forged difficulty tier.',
+      notes: 'test',
+    },
+  });
+  assert.equal(forgedDifficulty.error, undefined);
+  state = forgedDifficulty.nextState;
+
+  state = selectDifficulty(state, 'custom-difficulty-test');
+  assert.equal(state.startingBudget, 77);
+  assert.equal(findDifficultyById('custom-difficulty-test', state.entryOverrides, state.customDifficulties)?.drawbackMultiplier, 2.0);
+
+  const forgedSetting = addForgedEntry(state, {
+    kind: 'setting',
+    entry: {
+      id: 'custom-setting-test',
+      title: 'Forged Modifier',
+      category: 'World & Reality Modifiers',
+      universe: 'Universal',
+      cpDelta: 4,
+      rating: 'sfw',
+      description: 'A forged setting modifier.',
+    },
+  });
+  state = forgedSetting.nextState;
+  state = toggleSettingModifierSelection(state, 'custom-setting-test', CYOA_GROUPS, FRANCHISE_ORIGINS);
+  assert.ok(state.selectedSettingModifierIds.includes('custom-setting-test'));
+
+  const forgedScenario = addForgedEntry(state, {
+    kind: 'scenario',
+    entry: {
+      id: 'custom-scenario-test',
+      title: 'Forged Scenario',
+      universe: 'Universal',
+      timing: 'Pre-Canon',
+      cpDelta: 9,
+      summary: 'A forged scenario.',
+      insertionNotes: 'test',
+    },
+  });
+  state = forgedScenario.nextState;
+  state = selectScenario(state, 'custom-scenario-test');
+  assert.equal(state.selectedScenarioId, 'custom-scenario-test');
+  assert.equal(calculateBuildMetrics(state, CYOA_GROUPS, FRANCHISE_ORIGINS).scenarioDelta, 18);
+
+  const md = exportBuildMarkdown(state, CYOA_GROUPS, FRANCHISE_ORIGINS);
+  assert.match(md, /Forged Trial/);
+  assert.match(md, /Forged Scenario/);
+  assert.match(md, /Forged Modifier/);
+  assert.match(md, /Forged Power/);
+});
+
+test('Hybrid meta perk gates species fusion picks and Item Fusion records fused items', () => {
+  let state = createEmptyState(50);
+  const index = buildOptionIndex(CYOA_GROUPS);
+  const speciesOption = [...index.values()].find((o) => o.tags.includes('Species'))!;
+  assert.ok(speciesOption, 'expected at least one Species-tagged option');
+
+  state = toggleOptionSelection(state, speciesOption.id, CYOA_GROUPS, FRANCHISE_ORIGINS).nextState;
+  state = toggleSectionEntry(state, 'meta-hybrid', CYOA_GROUPS, FRANCHISE_ORIGINS).nextState;
+  assert.ok(state.selectedMetaIds.includes('meta-hybrid'));
+
+  state = setFusionPicks(state, 'meta-hybrid', [speciesOption.id, speciesOption.id]);
+  assert.deepEqual(state.fusionPicks['meta-hybrid'], [speciesOption.id, speciesOption.id]);
+
+  state = toggleSectionEntry(state, 'meta-item-fusion', CYOA_GROUPS, FRANCHISE_ORIGINS).nextState;
+  assert.ok(state.selectedMetaIds.includes('meta-item-fusion'));
+
+  const fused = addFusedItem(state, 'God-Blade', ['item-a', 'item-b'], 'sharp and heavy');
+  assert.equal(fused.error, undefined);
+  state = fused.nextState;
+  assert.equal(state.fusedItems.length, 1);
+
+  const badFuse = addFusedItem(state, 'Half Blade', ['item-a']);
+  assert.match(badFuse.error ?? '', /exactly two/);
+
+  state = removeFusedItem(state, state.fusedItems[0].id);
+  assert.equal(state.fusedItems.length, 0);
+
+  const md = exportBuildMarkdown(state, CYOA_GROUPS, FRANCHISE_ORIGINS);
+  assert.match(md, /Hybrid/);
+});
+
+test('custom entry IDs can be renamed with selections, inputs, ranks, and prerequisites remapped', () => {
+  let state = createEmptyState(50);
+
+  state = addForgedEntry(state, {
+    kind: 'section-entry',
+    entry: {
+      id: 'custom-rename-old',
+      section: 'skills',
+      title: 'Renamable Skill',
+      categoryLabel: 'Skills · Custom',
+      cpDelta: -2,
+      rating: 'sfw',
+      description: 'A skill used to test renaming.',
+    },
+  }).nextState;
+
+  state = addForgedEntry(state, {
+    kind: 'section-entry',
+    entry: {
+      id: 'custom-rename-dependent',
+      section: 'skills',
+      title: 'Dependent Skill',
+      categoryLabel: 'Skills · Custom',
+      cpDelta: 0,
+      rating: 'sfw',
+      requires: ['custom-rename-old'],
+      description: 'References the old ID in requires.',
+    },
+  }).nextState;
+
+  state = toggleSectionEntry(state, 'custom-rename-old', CYOA_GROUPS, FRANCHISE_ORIGINS).nextState;
+  state = toggleSectionEntry(state, 'custom-rename-dependent', CYOA_GROUPS, FRANCHISE_ORIGINS).nextState;
+  state = {
+    ...state,
+    optionRanks: { ...state.optionRanks, 'custom-rename-old': 1 },
+    customInputs: { ...state.customInputs, 'custom-rename-old': 'note' },
+  };
+
+  const rename = renameCustomEntryId(state, 'custom-rename-old', 'custom-rename-new');
+  assert.equal(rename.error, undefined);
+  state = rename.nextState;
+
+  assert.ok(state.customSectionEntries.some((e) => e.id === 'custom-rename-new'));
+  assert.ok(!state.customSectionEntries.some((e) => e.id === 'custom-rename-old'));
+  assert.ok(state.selectedSkillIds.includes('custom-rename-new'));
+  assert.equal(state.optionRanks['custom-rename-new'], 1);
+  assert.equal(state.customInputs['custom-rename-new'], 'note');
+
+  const dependent = state.customSectionEntries.find((e) => e.id === 'custom-rename-dependent')!;
+  assert.deepEqual(dependent.requires, ['custom-rename-new']);
+  assert.ok(state.selectedSkillIds.includes('custom-rename-dependent'));
+
+  const catalogIdRename = renameCustomEntryId(state, 'mind-palace', 'mind-palace-2');
+  assert.match(catalogIdRename.error ?? '', /Only custom/);
+
+  const invalidRename = renameCustomEntryId(state, 'custom-rename-new', 'not valid!');
+  assert.match(invalidRename.error ?? '', /letters, numbers/);
+});
+
+test('deleting a forged entry prunes its selections and cascades', () => {
+  let state = createEmptyState(50);
+
+  state = addForgedEntry(state, {
+    kind: 'power',
+    entry: {
+      id: 'custom-delete-power',
+      title: 'Deletable Power',
+      category: 'Lesser Powers',
+      universe: 'Universal',
+      cpDelta: -5,
+      rating: 'sfw',
+      description: 'Deleted at the end of this test.',
+    },
+  }).nextState;
+
+  state = togglePowerSelection(state, 'custom-delete-power', CYOA_GROUPS, FRANCHISE_ORIGINS).nextState;
+  assert.ok(state.selectedPowerIds.includes('custom-delete-power'));
+
+  const removed = deleteForgedEntry(state, 'power', 'custom-delete-power', CYOA_GROUPS, FRANCHISE_ORIGINS);
+  assert.ok(!removed.nextState.selectedPowerIds.includes('custom-delete-power'));
+  assert.equal(removed.nextState.customPowers.length, 0);
 });

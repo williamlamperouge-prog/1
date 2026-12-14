@@ -10,6 +10,8 @@ import type {
   SectionId,
 } from './types/cyoa';
 import {
+  addForgedEntry,
+  addFusedItem,
   applyPowerOverride,
   applyScenarioOverride,
   applySettingOverride,
@@ -17,15 +19,19 @@ import {
   calculateBuildMetrics,
   clearEntryOverride,
   deleteCustomGroupOption,
+  deleteForgedEntry,
   findDifficultyById,
   findOriginById,
   findSectionEntryById,
   pruneOrphanedStateKeys,
   removeCustomGroup,
+  removeFusedItem,
+  renameCustomEntryId,
   selectDifficulty,
   selectOrigin,
   selectPowersOrigin,
   selectScenario,
+  setFusionPicks,
   setOptionRank,
   toggleOptionSelection,
   togglePowerSelection,
@@ -34,8 +40,12 @@ import {
   updateCustomGroupOption,
   updateEntryOverride,
   type CompendiumFilters,
+  type ForgedEntry,
+  type ForgedEntryKind,
 } from './utils/cyoaEngine';
 import { Header, type WorkspaceTab } from './components/Header';
+import { UiPrefsProvider, type UiPrefs } from './components/UiPrefsContext';
+import { IdNameListModal } from './components/IdNameListModal';
 import { HeroSection } from './components/HeroSection';
 import { SectionsHub } from './components/SectionsHub';
 import {
@@ -53,6 +63,37 @@ import { BuildLedgerSidebar } from './components/BuildLedgerSidebar';
 import { ExportSheetModal } from './components/ExportSheetModal';
 
 const STORAGE_KEY = 'multiverse_codex_build_v1';
+const UI_PREFS_KEY = 'multiverse_codex_ui_prefs_v1';
+
+export const DEFAULT_UI_PREFS: UiPrefs = {
+  textScale: 100,
+  editorVisible: true,
+  prereqsVisible: true,
+};
+
+function loadUiPrefs(): UiPrefs {
+  try {
+    const raw = localStorage.getItem(UI_PREFS_KEY);
+    if (!raw) return DEFAULT_UI_PREFS;
+    const parsed = JSON.parse(raw) as Partial<UiPrefs>;
+    return {
+      textScale:
+        typeof parsed.textScale === 'number'
+          ? Math.max(80, Math.min(140, parsed.textScale))
+          : DEFAULT_UI_PREFS.textScale,
+      editorVisible:
+        typeof parsed.editorVisible === 'boolean'
+          ? parsed.editorVisible
+          : DEFAULT_UI_PREFS.editorVisible,
+      prereqsVisible:
+        typeof parsed.prereqsVisible === 'boolean'
+          ? parsed.prereqsVisible
+          : DEFAULT_UI_PREFS.prereqsVisible,
+    };
+  } catch {
+    return DEFAULT_UI_PREFS;
+  }
+}
 
 const DEFAULT_STATE: BuildState = {
   characterName: 'Aurelia Vance',
@@ -73,6 +114,13 @@ const DEFAULT_STATE: BuildState = {
   optionRanks: {},
   customInputs: {},
   customGroups: [],
+  customSectionEntries: [],
+  customDifficulties: [],
+  customScenarios: [],
+  customPowers: [],
+  customSettingModifiers: [],
+  fusionPicks: {},
+  fusedItems: [],
   entryOverrides: {},
 };
 
@@ -130,6 +178,24 @@ function loadInitialState(): BuildState {
       customGroups: Array.isArray(parsed.customGroups)
         ? parsed.customGroups
         : [],
+      customSectionEntries: Array.isArray(parsed.customSectionEntries)
+        ? parsed.customSectionEntries
+        : [],
+      customDifficulties: Array.isArray(parsed.customDifficulties)
+        ? parsed.customDifficulties
+        : [],
+      customScenarios: Array.isArray(parsed.customScenarios)
+        ? parsed.customScenarios
+        : [],
+      customPowers: Array.isArray(parsed.customPowers) ? parsed.customPowers : [],
+      customSettingModifiers: Array.isArray(parsed.customSettingModifiers)
+        ? parsed.customSettingModifiers
+        : [],
+      fusionPicks:
+        parsed.fusionPicks && typeof parsed.fusionPicks === 'object'
+          ? parsed.fusionPicks
+          : {},
+      fusedItems: Array.isArray(parsed.fusedItems) ? parsed.fusedItems : [],
       entryOverrides:
         parsed.entryOverrides && typeof parsed.entryOverrides === 'object'
           ? parsed.entryOverrides
@@ -148,6 +214,8 @@ export default function App() {
   const [activeSection, setActiveSection] = useState<SectionId>('drawbacks');
   const [expandOriginsInAll, setExpandOriginsInAll] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [idListOpen, setIdListOpen] = useState(false);
+  const [uiPrefs, setUiPrefs] = useState<UiPrefs>(loadUiPrefs);
   const [notice, setNotice] = useState<string | null>(null);
   const [filters, setFilters] = useState<CompendiumFilters>({
     searchQuery: '',
@@ -165,6 +233,15 @@ export default function App() {
       // Ignore storage quota errors
     }
   }, [buildState]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(UI_PREFS_KEY, JSON.stringify(uiPrefs));
+    } catch {
+      // Ignore storage quota errors
+    }
+    document.documentElement.style.fontSize = `${uiPrefs.textScale}%`;
+  }, [uiPrefs]);
 
   useEffect(() => {
     if (!notice) return;
@@ -218,7 +295,10 @@ export default function App() {
     }
     const originFound = findOriginById(id, FRANCHISE_ORIGINS, buildState.entryOverrides);
     if (originFound) return originFound.origin.title;
-    return findSectionEntryById(id, buildState.entryOverrides)?.title ?? id;
+    return (
+      findSectionEntryById(id, buildState.entryOverrides, buildState.customSectionEntries)
+        ?.title ?? id
+    );
   };
 
   const handleSelectSection = (section: SectionId) => {
@@ -503,14 +583,73 @@ export default function App() {
     setBuildState(result.nextState);
   };
 
+  const handleAddForgedEntry = (forged: ForgedEntry): string | null => {
+    const result = addForgedEntry(buildState, forged);
+    if (result.error) return result.error;
+    setBuildState(result.nextState);
+    return null;
+  };
+
+  const handleDeleteForgedEntry = (kind: ForgedEntryKind, entryId: string) => {
+    const result = deleteForgedEntry(
+      buildState,
+      kind,
+      entryId,
+      CYOA_GROUPS,
+      FRANCHISE_ORIGINS
+    );
+    if (result.cascadedIds.length > 0) {
+      const removedNames = result.cascadedIds.map(getTitleById).join(', ');
+      setNotice(`Dependent selection removed: ${removedNames}`);
+    }
+    setBuildState(result.nextState);
+  };
+
+  const handleRenameCustomEntryId = (oldId: string, newId: string): string | null => {
+    const result = renameCustomEntryId(buildState, oldId, newId);
+    if (result.error) return result.error;
+    if (result.nextState !== buildState) {
+      setBuildState(result.nextState);
+      setNotice(`Renamed entry ID "${oldId}" → "${newId.trim()}".`);
+    }
+    return null;
+  };
+
+  const handleSetFusionPicks = (key: string, picks: string[]) => {
+    setBuildState((prev) => setFusionPicks(prev, key, picks));
+  };
+
+  const handleAddFusedItem = (
+    name: string,
+    sourceIds: string[],
+    notes?: string
+  ): string | null => {
+    const result = addFusedItem(buildState, name, sourceIds, notes);
+    if (result.error) return result.error;
+    setBuildState(result.nextState);
+    return null;
+  };
+
+  const handleRemoveFusedItem = (fusedItemId: string) => {
+    setBuildState((prev) => removeFusedItem(prev, fusedItemId));
+  };
+
+  const handleChangeUiPrefs = (patch: Partial<UiPrefs>) => {
+    setUiPrefs((prev) => ({ ...prev, ...patch }));
+  };
+
   const isAll = activeSection === 'all';
 
   return (
+    <UiPrefsProvider value={uiPrefs}>
     <div className="min-h-screen bg-black text-[#F3F4F6] pb-16 lg:pb-0">
       <Header
         activeWorkspace={activeWorkspace}
         onSelectWorkspace={setActiveWorkspace}
         onOpenExport={() => setExportOpen(true)}
+        uiPrefs={uiPrefs}
+        onChangeUiPrefs={handleChangeUiPrefs}
+        onOpenIdList={() => setIdListOpen(true)}
       />
 
       {activeWorkspace === 'deck' && (
@@ -613,6 +752,7 @@ export default function App() {
                       onChangeCustomInput={handleChangeCustomInput}
                       onUpdateOverride={handleUpdateEntryOverride}
                       onClearOverride={handleClearEntryOverride}
+                      onSetFusionPicks={handleSetFusionPicks}
                     />
 
                     {isAll && !expandOriginsInAll ? (
@@ -748,6 +888,8 @@ export default function App() {
                     onChangeCustomInput={handleChangeCustomInput}
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
+                    onAddFusedItem={handleAddFusedItem}
+                    onRemoveFusedItem={handleRemoveFusedItem}
                   />
                 )}
 
@@ -804,6 +946,7 @@ export default function App() {
 
             {activeWorkspace === 'forge' && (
               <CustomForgeView
+                state={buildState}
                 baseGroups={CYOA_GROUPS}
                 customGroups={buildState.customGroups}
                 onAddCustomOption={handleAddCustomOption}
@@ -811,6 +954,8 @@ export default function App() {
                 onRemoveCustomGroup={handleRemoveCustomGroup}
                 onUpdateCustomOption={handleUpdateCustomOption}
                 onDeleteCustomOption={handleDeleteCustomOption}
+                onAddForgedEntry={handleAddForgedEntry}
+                onDeleteForgedEntry={handleDeleteForgedEntry}
               />
             )}
 
@@ -906,6 +1051,16 @@ export default function App() {
           setNotice('Imported character build from JSON.');
         }}
       />
+
+      <IdNameListModal
+        isOpen={idListOpen}
+        state={buildState}
+        groups={CYOA_GROUPS}
+        franchises={FRANCHISE_ORIGINS}
+        onClose={() => setIdListOpen(false)}
+        onRenameCustomEntryId={handleRenameCustomEntryId}
+      />
     </div>
+    </UiPrefsProvider>
   );
 }

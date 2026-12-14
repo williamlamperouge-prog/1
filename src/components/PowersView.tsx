@@ -12,6 +12,7 @@ import { POWER_CATEGORIES, POWER_OPTIONS } from '../data/powersAndSetting';
 import {
   applyPowerOverride,
   areRequirementsMet,
+  buildCustomCatalog,
   buildOptionIndex,
   collectAllSelectedEntryIds,
   findOriginById,
@@ -67,13 +68,18 @@ export const PowersView: React.FC<PowersViewProps> = ({
   const activeOrigin = originHit?.origin ?? null;
   const entryIds = collectAllSelectedEntryIds(state);
 
+  const allPowers = useMemo(
+    () => [...POWER_OPTIONS, ...(state.customPowers ?? [])],
+    [state.customPowers]
+  );
+
   const groupedPowers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return POWER_CATEGORIES.filter(
       (cat) => selectedCategory === 'ALL' || cat.id === selectedCategory
     )
       .map((cat) => {
-        const items = POWER_OPTIONS.filter((p) => p.category === cat.id)
+        const items = allPowers.filter((p) => p.category === cat.id)
           .map((p) => applyPowerOverride(p, state.entryOverrides))
           .filter((p) => {
             if (!q) return true;
@@ -84,7 +90,7 @@ export const PowersView: React.FC<PowersViewProps> = ({
         return { category: cat, items };
       })
       .filter((entry) => entry.items.length > 0);
-  }, [selectedCategory, searchQuery, state.entryOverrides]);
+  }, [selectedCategory, searchQuery, state.entryOverrides, allPowers]);
 
   return (
     <div className="space-y-8">
@@ -139,13 +145,13 @@ export const PowersView: React.FC<PowersViewProps> = ({
                 : 'border-[#CA8A04] bg-black text-[#EAB308] hover:border-[#FACC15]'
             }`}
           >
-            ALL ({POWER_OPTIONS.length})
+            ALL ({allPowers.length})
           </button>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {POWER_CATEGORIES.map((cat) => {
               const isSelected = selectedCategory === cat.id;
-              const selectedInCat = POWER_OPTIONS.filter(
+              const selectedInCat = allPowers.filter(
                 (p) => p.category === cat.id && state.selectedPowerIds.includes(p.id)
               ).length;
               return (
@@ -216,7 +222,8 @@ export const PowersView: React.FC<PowersViewProps> = ({
                     entryIds,
                     state.entryOverrides,
                     state.selectedSettingModifierIds,
-                    state.selectedScenarioId
+                    state.selectedScenarioId,
+                    buildCustomCatalog(state)
                   );
                   return (
                     <article

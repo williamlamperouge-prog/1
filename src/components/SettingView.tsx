@@ -17,6 +17,7 @@ import {
   areRequirementsMet,
   buildOptionIndex,
   collectAllSelectedEntryIds,
+  buildCustomCatalog,
   findOriginById,
   formatCpDelta,
   parseCpInput,
@@ -101,10 +102,10 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
 
   const allOverriddenModifiers = useMemo(
     () =>
-      SETTING_MODIFIER_OPTIONS.map((m) =>
-        applySettingOverride(m, state.entryOverrides)
+      [...SETTING_MODIFIER_OPTIONS, ...(state.customSettingModifiers ?? [])].map(
+        (m) => applySettingOverride(m, state.entryOverrides)
       ),
-    [state.entryOverrides]
+    [state.entryOverrides, state.customSettingModifiers]
   );
 
   const franchiseUniverseAll = useMemo(
@@ -203,18 +204,18 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
                 : 'border-[#CA8A04] bg-black text-[#EAB308] hover:border-[#FACC15]'
             }`}
           >
-            ALL ({SETTING_MODIFIER_OPTIONS.length})
+            ALL ({allOverriddenModifiers.length})
           </button>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {SETTING_CATEGORIES.map((cat) => {
               const isSelected = selectedSettingCat === cat.id;
-              const selectedInCat = SETTING_MODIFIER_OPTIONS.filter(
+              const selectedInCat = allOverriddenModifiers.filter(
                 (m) =>
                   m.category === cat.id &&
                   state.selectedSettingModifierIds.includes(m.id)
               ).length;
-              const totalInCat = SETTING_MODIFIER_OPTIONS.filter(
+              const totalInCat = allOverriddenModifiers.filter(
                 (m) => m.category === cat.id
               ).length;
               return (
@@ -360,7 +361,8 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
                     entryIds,
                     state.entryOverrides,
                     state.selectedSettingModifierIds,
-                    state.selectedScenarioId
+                    state.selectedScenarioId,
+                    buildCustomCatalog(state)
                   );
 
                   const cpTone =

@@ -12,6 +12,7 @@ import { SECTION_ENTRIES } from '../data/sectionsCatalog';
 import {
   applyOverridesToGroups,
   buildOptionIndex,
+  buildCustomCatalog,
   buildPowerIndex,
   buildSectionEntryIndex,
   buildSettingIndex,
@@ -59,20 +60,39 @@ export const BuildSummaryView: React.FC<BuildSummaryViewProps> = ({
     state.entryOverrides
   );
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
-  const powerIndex = buildPowerIndex(POWER_OPTIONS, state.entryOverrides);
-  const settingIndex = buildSettingIndex(SETTING_MODIFIER_OPTIONS, state.entryOverrides);
-  const entryIndex = buildSectionEntryIndex(SECTION_ENTRIES, state.entryOverrides);
+  const customCatalog = buildCustomCatalog(state);
+  const powerIndex = buildPowerIndex(
+    [...POWER_OPTIONS, ...customCatalog.powers],
+    state.entryOverrides
+  );
+  const settingIndex = buildSettingIndex(
+    [...SETTING_MODIFIER_OPTIONS, ...customCatalog.settingModifiers],
+    state.entryOverrides
+  );
+  const entryIndex = buildSectionEntryIndex(
+    [...SECTION_ENTRIES, ...customCatalog.sectionEntries],
+    state.entryOverrides
+  );
 
-  const difficulty = findDifficultyById(state.selectedDifficultyId, state.entryOverrides);
+  const difficulty = findDifficultyById(
+    state.selectedDifficultyId,
+    state.entryOverrides,
+    customCatalog.difficulties
+  );
   const originHit = findOriginById(
     state.selectedOriginId,
     franchises,
     state.entryOverrides
   );
-  const scenario = findScenarioById(state.selectedScenarioId, state.entryOverrides);
+  const scenario = findScenarioById(
+    state.selectedScenarioId,
+    state.entryOverrides,
+    customCatalog.scenarios
+  );
   const powersOrigin = findSectionEntryById(
     state.selectedPowersOriginId,
-    state.entryOverrides
+    state.entryOverrides,
+    customCatalog.sectionEntries
   );
 
   const selectedGroups = allGroups

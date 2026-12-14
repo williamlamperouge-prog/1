@@ -12,6 +12,7 @@ import {
   areRequirementsMet,
   buildOptionIndex,
   collectAllSelectedEntryIds,
+  buildCustomCatalog,
   findOriginById,
   formatCpDelta,
   parseCpInput,
@@ -80,7 +81,7 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
       </div>
 
       <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
-        {SCENARIO_OPTIONS.map((rawScenario) => {
+        {[...SCENARIO_OPTIONS, ...(state.customScenarios ?? [])].map((rawScenario) => {
           const scenario = applyScenarioOverride(rawScenario, state.entryOverrides);
           const isSelected = state.selectedScenarioId === scenario.id;
           const hasOverride = Boolean(state.entryOverrides?.[scenario.id]);
@@ -96,7 +97,8 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
             entryIds,
             state.entryOverrides,
             state.selectedSettingModifierIds,
-            state.selectedScenarioId
+            state.selectedScenarioId,
+            buildCustomCatalog(state)
           );
 
           const cpTone =

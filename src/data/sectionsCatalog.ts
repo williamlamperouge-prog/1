@@ -159,6 +159,28 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     description:
       'An unseen cosmic curator tracks your choices for entertainment, subtly nudging dramatic encounters and rival arrivals.',
   },
+  {
+    id: 'meta-hybrid',
+    section: 'meta',
+    title: 'Hybrid',
+    categoryLabel: 'Meta Perk',
+    cpDelta: -8,
+    rating: 'sfw',
+    grantsTags: ['Hybrid'],
+    description:
+      'Unlocks a second Species slot and a fusion matrix in the Character panel: pick two of your selected species and fuse them into a single hybrid form whose traits, instincts, and biology blend both lineages.',
+  },
+  {
+    id: 'meta-item-fusion',
+    section: 'meta',
+    title: 'Item Fusion',
+    categoryLabel: 'Meta Perk',
+    cpDelta: -8,
+    rating: 'sfw',
+    grantsTags: ['Item Fusion'],
+    description:
+      'Unlocks the fusion forge in the Items panel: combine any two of your selected items into one merged device that retains the powers, enchantments, and qualities of both parents.',
+  },
 
   // CHARACTER
   {
