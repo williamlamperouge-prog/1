@@ -1,4 +1,4 @@
-import type { CyoaGroup } from '../types/cyoa';
+import type { CyoaGroup, PersistedEdits } from '../types/cyoa';
 
 export const CYOA_GROUPS: CyoaGroup[] = [
   {
@@ -1512,3 +1512,11 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     ],
   },
 ];
+
+/* PERSISTED_EDITS_START -- Auto-written by the dev server when in-app edits change. Do not edit manually. */
+export const PERSISTED_EDITS: PersistedEdits = {
+  "entryOverrides": {},
+  "customGroups": [],
+  "customSectionEntries": []
+};
+/* PERSISTED_EDITS_END */

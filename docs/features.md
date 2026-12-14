@@ -152,3 +152,15 @@ The build autosaves to `localStorage` under `multiverse_codex_build_v1`
 (`src/App.tsx`, `STORAGE_KEY`) on every state change. On load,
 `loadInitialState` field-validates the parsed JSON so corrupt or older saves
 fall back to defaults instead of crashing.
+
+Editable codex state — double-click edits (`entryOverrides`), forged custom
+chapters (`customGroups`), and forged section entries (`customSectionEntries`)
+— is additionally written back to the source data. While `npm run dev` is
+running, a debounced effect in `App.tsx` POSTs those three slices to the
+dev-server middleware `persist-codex-edits` (`/__codex-save` in
+`vite.config.ts`), which sanitizes the payload and rewrites the managed
+`PERSISTED_EDITS` block in `src/data/cyoaGroups.ts` (skipped when unchanged).
+On load, `PERSISTED_EDITS` seeds `DEFAULT_STATE` for any slice that is absent
+from `localStorage`, so edits survive cache clears, other browsers, and
+redeploys once the block is committed. Production/offline builds (no dev
+server) keep `localStorage` as the only persistence layer.

@@ -170,6 +170,12 @@ export interface EntryOverride {
   cpDelta?: number;
 }
 
+export interface PersistedEdits {
+  entryOverrides: Record<string, EntryOverride>;
+  customGroups: CyoaGroup[];
+  customSectionEntries: SectionEntryOption[];
+}
+
 export interface CyoaOption {
   id: string;
   title: string;
