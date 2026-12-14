@@ -4,7 +4,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
   {
     id: 'group-1',
     number: '01',
-    title: 'Psychic Vulnerability',
+    title: 'Psychic',
     subtitle: 'Mental fortresses, cognitive discipline, and involuntary telepathic leaks',
     chapter: 'Mind & Psyche',
     plateImage: '/src/assets/images/plate_mind_palace_1797141549766.jpg',
