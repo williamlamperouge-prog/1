@@ -34,6 +34,14 @@ setting modifiers, entry overrides, and a 32-franchise origins compendium with
 - **Persistence** — the build autosaves to `localStorage` under the key
   `multiverse_codex_build_v1` (`src/App.tsx`) and is validated on load.
 
+## Documentation
+
+- [Features](docs/features.md) — CP economy, sections, compendium, origins, Custom Forge, export, persistence
+- [Engine](docs/engine.md) — selection, prerequisites, pruning, overrides, metrics, tests
+- [UI](docs/ui.md) — workspaces, section panels, ledger sidebar, shared primitives
+- [Settings menu](docs/setting-section.md) — the Setting & World Modifiers panel
+- [Docs index](docs/README.md)
+
 ## Getting started
 
 Requires Node.js (with npm). Install dependencies:
