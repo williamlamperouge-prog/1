@@ -39,7 +39,11 @@ setting modifiers, entry overrides, and a 32-franchise origins compendium with
   clipboard and downloads/imports the full build state as JSON
   (`src/components/ExportSheetModal.tsx`).
 - **Persistence** — the build autosaves to `localStorage` under the key
-  `multiverse_codex_build_v1` (`src/App.tsx`) and is validated on load.
+  `multiverse_codex_build_v1` (`src/App.tsx`) and is validated on load. In dev,
+  double-click edits, forged chapters, and forged section entries are also
+  written back to the `PERSISTED_EDITS` block in `src/data/cyoaGroups.ts`
+  (via the `/__codex-save` middleware in `vite.config.ts`) so they survive
+  cache clears, other browsers, and redeploys.
 
 ## Documentation
 

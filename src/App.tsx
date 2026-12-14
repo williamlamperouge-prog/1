@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CYOA_GROUPS } from './data/cyoaGroups';
+import { CYOA_GROUPS, PERSISTED_EDITS } from './data/cyoaGroups';
 import { FRANCHISE_ORIGINS } from './data/franchiseOrigins';
 import { POWER_OPTIONS, SCENARIO_OPTIONS, SETTING_MODIFIER_OPTIONS } from './data/powersAndSetting';
 import type {
   BuildState,
+  ContentRating,
   CyoaGroup,
   CyoaOption,
+  CyoaTag,
   EntryOverride,
   EntrySectionType,
   SectionEntryOption,
@@ -63,6 +65,134 @@ import { ExportSheetModal } from './components/ExportSheetModal';
 
 const STORAGE_KEY = 'multiverse_codex_build_v1';
 
+const CYOA_TAG_VALUES: CyoaTag[] = [
+  'Mental',
+  'Physical',
+  'Wardrobe',
+  'Enemy',
+  'Movement',
+  'Social',
+  'Behaviour',
+  'Species',
+  'Power',
+  'Device',
+  'System',
+  'Meta Perk',
+];
+
+const CYOA_CHAPTER_VALUES: CyoaGroup['chapter'][] = [
+  'Mind & Psyche',
+  'Form & Species',
+  'Wardrobe & Restraint',
+  'Fate & Systems',
+  'Drawbacks Meta',
+];
+
+const RATING_VALUES: ContentRating[] = ['sfw', 'mature'];
+
+function isRecord(val: unknown): val is Record<string, unknown> {
+  return typeof val === 'object' && val !== null && !Array.isArray(val);
+}
+
+function entryOverrideOrEmpty(val: unknown): EntryOverride {
+  if (!isRecord(val)) return {};
+  const override: EntryOverride = {};
+  if (typeof val.id === 'string') override.id = val.id;
+  if (typeof val.title === 'string') override.title = val.title;
+  if (typeof val.universe === 'string') override.universe = val.universe;
+  if (typeof val.primaryTag === 'string') override.primaryTag = val.primaryTag;
+  if (Array.isArray(val.requires)) override.requires = stringArrayOrEmpty(val.requires);
+  if (typeof val.description === 'string') override.description = val.description;
+  if (typeof val.cpDelta === 'number') override.cpDelta = val.cpDelta;
+  return override;
+}
+
+function entryOverrideMapOrEmpty(val: unknown): Record<string, EntryOverride> {
+  if (!isRecord(val)) return {};
+  const map: Record<string, EntryOverride> = {};
+  for (const [key, value] of Object.entries(val)) {
+    map[key] = entryOverrideOrEmpty(value);
+  }
+  return map;
+}
+
+function cyoaOptionsOrEmpty(val: unknown): CyoaOption[] {
+  if (!Array.isArray(val)) return [];
+  const options: CyoaOption[] = [];
+  for (const item of val) {
+    if (!isRecord(item)) continue;
+    if (
+      typeof item.id !== 'string' ||
+      typeof item.title !== 'string' ||
+      typeof item.universe !== 'string' ||
+      typeof item.description !== 'string' ||
+      typeof item.cpDelta !== 'number' ||
+      !RATING_VALUES.includes(item.rating as ContentRating)
+    ) {
+      continue;
+    }
+    const option: CyoaOption = {
+      id: item.id,
+      title: item.title,
+      universe: item.universe,
+      tags: Array.isArray(item.tags)
+        ? item.tags.filter(
+            (tag): tag is CyoaTag => typeof tag === 'string' && CYOA_TAG_VALUES.includes(tag as CyoaTag)
+          )
+        : [],
+      cpDelta: item.cpDelta,
+      rating: item.rating as ContentRating,
+      description: item.description,
+    };
+    if (typeof item.originalTitle === 'string') option.originalTitle = item.originalTitle;
+    if (Array.isArray(item.requires)) option.requires = stringArrayOrEmpty(item.requires);
+    if (Array.isArray(item.grantsTags)) option.grantsTags = stringArrayOrEmpty(item.grantsTags);
+    if (typeof item.maxRank === 'number') option.maxRank = item.maxRank;
+    if (Array.isArray(item.rankLabels)) option.rankLabels = stringArrayOrEmpty(item.rankLabels);
+    if (typeof item.customInputLabel === 'string') option.customInputLabel = item.customInputLabel;
+    if (typeof item.customInputPlaceholder === 'string') {
+      option.customInputPlaceholder = item.customInputPlaceholder;
+    }
+    if (item.isCustom === true) option.isCustom = true;
+    options.push(option);
+  }
+  return options;
+}
+
+function customGroupsOrEmpty(val: unknown): CyoaGroup[] {
+  if (!Array.isArray(val)) return [];
+  const groups: CyoaGroup[] = [];
+  for (const item of val) {
+    if (!isRecord(item)) continue;
+    if (
+      typeof item.id !== 'string' ||
+      typeof item.number !== 'string' ||
+      typeof item.title !== 'string' ||
+      typeof item.subtitle !== 'string' ||
+      !CYOA_CHAPTER_VALUES.includes(item.chapter as CyoaGroup['chapter']) ||
+      !Array.isArray(item.options)
+    ) {
+      continue;
+    }
+    const group: CyoaGroup = {
+      id: item.id,
+      number: item.number,
+      title: item.title,
+      subtitle: item.subtitle,
+      chapter: item.chapter as CyoaGroup['chapter'],
+      options: cyoaOptionsOrEmpty(item.options),
+    };
+    if (item.polarity === 'perk' || item.polarity === 'drawback' || item.polarity === 'mixed') {
+      group.polarity = item.polarity;
+    }
+    if (typeof item.plateImage === 'string') group.plateImage = item.plateImage;
+    if (typeof item.plateCaption === 'string') group.plateCaption = item.plateCaption;
+    if (item.isCustom === true) group.isCustom = true;
+    groups.push(group);
+  }
+  return groups;
+}
+
 const DEFAULT_STATE: BuildState = {
   characterName: 'Aurelia Vance',
   startingBudget: 50,
@@ -81,9 +211,9 @@ const DEFAULT_STATE: BuildState = {
   selectedOptionIds: [],
   optionRanks: {},
   customInputs: {},
-  customGroups: [],
-  customSectionEntries: [],
-  entryOverrides: {},
+  customGroups: customGroupsOrEmpty(PERSISTED_EDITS.customGroups),
+  customSectionEntries: customSectionEntriesOrEmpty(PERSISTED_EDITS.customSectionEntries),
+  entryOverrides: entryOverrideMapOrEmpty(PERSISTED_EDITS.entryOverrides),
 };
 
 const VALID_ENTRY_SECTIONS: EntrySectionType[] = [
@@ -164,13 +294,15 @@ function loadInitialState(): BuildState {
           ? parsed.customInputs
           : {},
       customGroups: Array.isArray(parsed.customGroups)
-        ? parsed.customGroups
-        : [],
-      customSectionEntries: customSectionEntriesOrEmpty(parsed.customSectionEntries),
+        ? customGroupsOrEmpty(parsed.customGroups)
+        : DEFAULT_STATE.customGroups,
+      customSectionEntries: Array.isArray(parsed.customSectionEntries)
+        ? customSectionEntriesOrEmpty(parsed.customSectionEntries)
+        : DEFAULT_STATE.customSectionEntries,
       entryOverrides:
-        parsed.entryOverrides && typeof parsed.entryOverrides === 'object'
-          ? parsed.entryOverrides
-          : {},
+        parsed.entryOverrides !== undefined && parsed.entryOverrides !== null
+          ? entryOverrideMapOrEmpty(parsed.entryOverrides)
+          : DEFAULT_STATE.entryOverrides,
     };
   } catch {
     return DEFAULT_STATE;
@@ -203,6 +335,25 @@ function AppShell() {
       // Ignore storage quota errors
     }
   }, [buildState]);
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const payload = JSON.stringify({
+      entryOverrides: buildState.entryOverrides ?? {},
+      customGroups: buildState.customGroups,
+      customSectionEntries: buildState.customSectionEntries,
+    });
+    const timer = setTimeout(() => {
+      fetch('__codex-save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: payload,
+      }).catch(() => {
+        // Ignore write-back failures; localStorage still holds the edits
+      });
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [buildState.entryOverrides, buildState.customGroups, buildState.customSectionEntries]);
 
   useEffect(() => {
     if (!notice) return;
