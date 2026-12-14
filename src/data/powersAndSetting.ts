@@ -229,28 +229,28 @@ You may even generate abilities unique to yourself through enough experience and
   },
   // Magic and Mystic Powers
   {
-    id: 'pwr-runic-atelier',
-    title: 'Runic Enchanter',
+    id: 'pwr-Magic-Mystic-1',
+    title: 'Arcane Magic (D&D/Pathfinder)',
     category: 'Magic and Mystic Powers',
     universe: 'Universal',
-    cpDelta: -14,
+    cpDelta: -10,
     rating: 'sfw',
     description:
-      'Inscribe self-sustaining geometric wards, spatial pouches, and elemental enchantments onto mundane materials.',
+      'You are proficient in using Arcane magic. You begin as a novice, capable of casting 1st-level spells; you will gradually gain more spells and unlock higher levels of magic as your mastery of arcane energy improves. This power can behave like any of the arcane magic-based classes available, such as Wizard, Sorcerer, Arcanist, and even hybrid classes like Magus. The classes are merely guidelines for the inexperienced to follow; you are not locked into any particular one, and can instead develop any class features available to them. Outside of the Forgotten Realms or Golarion, you can cast spells of the 10th level and higher, as the gods cannot reach you there.',
   },
   {
-    id: 'pwr-astral-sorcery',
-    title: 'Arcane Polymath',
+    id: 'pwr-Magic-Mystic-2',
+    title: 'The One Power (The Wheel of Time)',
     category: 'Magic and Mystic Powers',
-    universe: 'Universal',
-    cpDelta: -18,
+    universe: 'The Wheel of Time',
+    cpDelta: -15,
     rating: 'sfw',
     description:
-      'Intuitively translate and cast spells across divergent magical traditions without catastrophic backlash.',
+      'You can now Channel the One Power, the force that drives the Wheel of Time in its weaving of existence. Your potential is comparable to that of the strongest Aes Sadai during the third age. Ordinarily one has to be careful when channeling, as not only is the sensation of channeling considered addictive, but also there normally would be the risk of burning out and becoming unable to channel. Fortunately in your case, such a circumstance will be only temporary, and your ability to channel will slowly return. The power is split between feminine Saidar and masculine Saidin. There are certain differences in their usage, though generally they can achieve the same effects. Saidar is channeled through opening up and letting it in. Saidin is channeled through a fight for control against a raging force. You may choose which one you can channel when you select this power. If you select Saidar you have more fine control, and for Saidin you have more direct strength. Because of its nature as the source of existence there is very little that the One Power cannot be used for. Weather alternation, long distance teleportation, and existence erasure are some of the higher end examples. The only things the One Power can’t be used for is affecting yourself, and raising the dead. The way these are achieved is through weaving together flows of the five elements. Fire governs heat and light. Earth governs solid, non-living material. Water governs liquids, and to a partial extent living bodies. Air governs gases and movement. Lastly Spirit is for anything that involves metaphysical or intangible. Saidar is often stronger with Water and air, Saidin is stronger with Fire and Earth, and Spirit is shared equally between the two. You may divide your affinity for the elements how you wish, anywhere between a completely even split, to being a once in a millennium savant with just one.',
   },
   // Spiritual and Divine Powers
   {
-    id: 'pwr-sanctuary-halo',
+    id: 'pwr-Spiritual-Divine-1',
     title: 'Purifying Radiance',
     category: 'Spiritual and Divine Powers',
     universe: 'Universal',
@@ -260,7 +260,7 @@ You may even generate abilities unique to yourself through enough experience and
       'Cleanse curses, mental possessions, and corrupting miasma within a thirty-meter aura of calm light.',
   },
   {
-    id: 'pwr-soul-anchor',
+    id: 'pwr-Spiritual-Divine-2',
     title: 'Inviolable Soul',
     category: 'Spiritual and Divine Powers',
     universe: 'Universal',
@@ -271,7 +271,7 @@ You may even generate abilities unique to yourself through enough experience and
   },
   // Technology and Artifice Powers
   {
-    id: 'pwr-omni-fabricator',
+    id: 'pwr-Technology-Artifice-1',
     title: 'Artificer Intuition',
     category: 'Technology and Artifice Powers',
     universe: 'Universal',
@@ -281,7 +281,7 @@ You may even generate abilities unique to yourself through enough experience and
       'Reverse-engineer alien circuitry, magic-tech hybrids, and orbital reactors simply by inspecting working components.',
   },
   {
-    id: 'pwr-nanite-forge',
+    id: 'pwr-Technology-Artifice-2',
     title: 'Subdermal Utility Swarm',
     category: 'Technology and Artifice Powers',
     universe: 'Universal',
@@ -355,7 +355,7 @@ You may even generate abilities unique to yourself through enough experience and
   },
   // Esoteric and Abstract Powers
   {
-    id: 'pwr-serendipity-thread',
+    id: 'pwr-Esoteric-Abstract-1',
     title: 'Thread of Serendipity',
     category: 'Esoteric and Abstract Powers',
     universe: 'Universal',
@@ -365,7 +365,7 @@ You may even generate abilities unique to yourself through enough experience and
       'Subtle probability nudges ensure locked doors happen to have spare keys nearby and stray shots miss vital organs.',
   },
   {
-    id: 'pwr-blank-paradox',
+    id: 'pwr-Esoteric-Abstract-2',
     title: 'Acausal Blindspot',
     category: 'Esoteric and Abstract Powers',
     universe: 'Universal',
@@ -376,7 +376,7 @@ You may even generate abilities unique to yourself through enough experience and
   },
   // Foundation Powers
   {
-    id: 'pwr-harmonic-core',
+    id: 'pwr-Foundation-1',
     title: 'Unified Energy Core',
     category: 'Foundation Powers',
     universe: 'Universal',
@@ -386,7 +386,7 @@ You may even generate abilities unique to yourself through enough experience and
       'Converts seamlessly between mana, ki, psionics, biotics, and spiritual pressure without external converters or burnout.',
   },
   {
-    id: 'pwr-growth-ceiling',
+    id: 'pwr-Foundation-2',
     title: 'Uncapped Potential',
     category: 'Foundation Powers',
     universe: 'Universal',
@@ -397,7 +397,7 @@ You may even generate abilities unique to yourself through enough experience and
   },
   // Objects of Power
   {
-    id: 'pwr-aegis-signet',
+    id: 'pwr-OOP-1',
     title: 'Signet of Shifting Steel',
     category: 'Objects of Power',
     universe: 'Universal',
@@ -407,7 +407,7 @@ You may even generate abilities unique to yourself through enough experience and
       'A soul-bound obsidian signet ring that unfolds into tailored armor or a rune-etched blade and returns to your finger on thought.',
   },
   {
-    id: 'pwr-infinite-ledger',
+    id: 'pwr-OOP-2',
     title: 'Archivist Grimoire',
     category: 'Objects of Power',
     universe: 'Universal',
@@ -418,7 +418,7 @@ You may even generate abilities unique to yourself through enough experience and
   },
   // Fusions & Upgrades
   {
-    id: 'pwr-mind-sanctum-fusion',
+    id: 'pwr-Fusions-Upgrades-1',
     title: 'Palace-Sanctum Synthesis',
     category: 'Fusions & Upgrades',
     universe: 'Universal',
@@ -429,7 +429,7 @@ You may even generate abilities unique to yourself through enough experience and
       'Fuses your Mind-Palace with physical space, allowing you to summon physical furniture, ink archives, and defensive golems out of memory.',
   },
   {
-    id: 'pwr-cyborg-nanite-upgrade',
+    id: 'pwr-Fusions-Upgrades-2',
     title: 'Living Chassis Overclock',
     category: 'Fusions & Upgrades',
     universe: 'Universal',
@@ -450,7 +450,7 @@ export const SETTING_CATEGORIES: SettingCategoryMeta[] = [
   {
     id: 'Franchise Universe',
     description:
-      'Multi-select destination worlds across 60+ sci-fi, fantasy, superhero, and anime universes, plus crossover convergence rules.',
+      'Multi-select destination worlds across sci-fi, fantasy, superhero, and anime universes, plus crossover convergence rules.',
   },
   {
     id: 'Location',
@@ -490,25 +490,36 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
   // Franchise Universe — Convergence Rules + 62 Multiverse Worlds
   {
     id: 'set-crossover-merge',
-    title: 'Dual-Setting Convergence',
+    title: 'Additional Setting',
     category: 'Franchise Universe',
     universe: 'Multiverse Crossover',
     primaryTag: 'Crossover Rules',
     cpDelta: -6,
     rating: 'sfw',
     description:
-      'Merges two or more compatible continents, star sectors, or hidden societies cleanly into a single cohesive world timeline.',
+      'Upon each purchase of this Modifier, allows selecting one more Setting.',
   },
   {
-    id: 'set-au-divergence',
-    title: 'Clean Slate Alternate Universe',
+    id: 'set-au-1',
+    title: 'Deviant World',
     category: 'Franchise Universe',
     universe: 'Alternate Timeline',
     primaryTag: 'Crossover Rules',
-    cpDelta: -4,
+    cpDelta: 1,
     rating: 'sfw',
     description:
-      'Dial back grimdark inevitability slightly; major factions behave with realistic pragmatism rather than suicidal zeal.',
+      'The world's views on sex and indecency are completely shattered. Sex isn't something to be hidden, kinks are never shameful, and asking someone what their favorite sex position is is as normal as asking what their favorite color is. Sex crimes are still crimes, but they're treated as no better or worse than any other run-of-the-mill crime.',
+  },
+{
+    id: 'set-au-2',
+    title: 'Reality Lube',
+    category: 'Franchise Universe',
+    universe: 'Alternate Timeline',
+    primaryTag: 'Crossover Rules',
+    cpDelta: -1,
+    rating: 'mature',
+    description:
+      'Some grease will be applied to reality, making sex as convenient and fun for everyone as possible. Size differences don't hurt, STDs and STIs aren't a thing, undesired pregnancies don't happen, unwanted odors aren't present, and the only way refractory periods could exist is in the form of a debuffing spell or something similar.',
   },
   // Origin Atlas Universes (32)
   {
@@ -520,7 +531,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 0,
     rating: 'sfw',
     description:
-      'Set foot in the Westlands as [[Saidar]] and Saidin weave through Tar Valon politics, Seanchan conquests, [[ji’e’toh]] honor, and the approaching Last Battle.',
+      'TBD',
   },
   {
     id: 'set-univ-culture',
@@ -531,7 +542,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: -8,
     rating: 'sfw',
     description:
-      'Post-scarcity galactic utopia of benevolent Minds, General Systems Vehicles, Orbital rings, and effortless biological customization.',
+      'TBD',
   },
   {
     id: 'set-univ-eclipse-phase',
@@ -542,7 +553,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 4,
     rating: 'sfw',
     description:
-      'Transhuman solar system rebuilt after the TITAN Fall—resleeving morphs, cortical stacks, hypercorp meshes, and Pandora Gate horrors.',
+      'TBD',
   },
   {
     id: 'set-univ-hazbin-hotel',
@@ -553,7 +564,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 2,
     rating: 'mature',
     description:
-      'Pentagram City and the Seven Rings of Hell, brimming with Overlord soul contracts, turf wars, and Charlie Morningstar’s redemption gamble.',
+      'TBD',
   },
   {
     id: 'set-univ-dune',
@@ -564,7 +575,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 3,
     rating: 'sfw',
     description:
-      'Feudal galactic imperium bound by Arrakis spice melange, Mentat [[Sapho]] calculus, Bene Gesserit [[prana-bindu]], and sandworm prophecy.',
+      'TBD',
   },
   {
     id: 'set-univ-riordanverse',
@@ -575,7 +586,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 0,
     rating: 'sfw',
     description:
-      'Hidden mythological modern Earth where Greek, Roman, Egyptian, and Norse pantheons collide behind the Mist around Camp Half-Blood.',
+      'TBD',
   },
   {
     id: 'set-univ-pokegirl',
@@ -586,7 +597,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 0,
     rating: 'mature',
     description:
-      'Modern-frontier world of elemental Threshold rifts, League Tamers, Sanctuary reserves, and domesticated elemental breeds.',
+      'TBD',
   },
   {
     id: 'set-univ-mge',
@@ -597,7 +608,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 2,
     rating: 'mature',
     description:
-      'Mana-saturated continent divided between the Chief God’s Order and Demon Realm Mamono nations reshaped by alluring demonic energy.',
+      'TBD',
   },
   {
     id: 'set-univ-magicians',
@@ -608,7 +619,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 3,
     rating: 'sfw',
     description:
-      'Cynical contemporary magic anchored at Brakebills University and linked through hidden portals to the treacherous realm of Fillory.',
+      'TBD',
   },
   {
     id: 'set-univ-gor',
@@ -619,7 +630,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 4,
     rating: 'mature',
     description:
-      'Counter-Earth sword-and-planet world of High Cities, tarnsmen warriors, Caste laws, and Priest-King technological prohibitions.',
+      'TBD',
   },
   {
     id: 'set-univ-handmaids-tale',
@@ -630,7 +641,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 4,
     rating: 'mature',
     description:
-      'Totalitarian near-future Gilead locked under Eyes surveillance, crimson caste codes, and clandestine Mayday extraction routes.',
+      'TBD',
   },
   {
     id: 'set-univ-vampire-diaries',
@@ -641,7 +652,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 2,
     rating: 'sfw',
     description:
-      'Mystic Falls and New Orleans supernatural politics featuring Original vampires, ancestral Bennett witches, and Gemini siphoners.',
+      'TBD',
   },
   {
     id: 'set-univ-sabrina',
@@ -652,7 +663,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 2,
     rating: 'sfw',
     description:
-      'Greendale’s perpetual autumn of gothic covens, the Academy of Unseen Arts, Eldritch Terrors, and infernal court intrigues.',
+      'TBD',
   },
   {
     id: 'set-univ-kumo-desu',
@@ -663,7 +674,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 4,
     rating: 'sfw',
     description:
-      'D-administered LitRPG fantasy world centered around the deadly Great Elroe Labyrinth, reincarnated classmates, and divine System collapse.',
+      'TBD',
   },
   {
     id: 'set-univ-exalted-creation',
@@ -674,7 +685,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 3,
     rating: 'sfw',
     description:
-      'Mythic Second Age Creation under the Scarlet Empress’s disappearance—Solar returns, Dragon-Blooded Houses, and Yu-Shan bureaucracy.',
+      'TBD',
   },
   {
     id: 'set-univ-exalted-shadow',
@@ -685,7 +696,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 6,
     rating: 'mature',
     description:
-      'The bleak Underworld, soulsteel Deathlord citadels, [[Arcanoi]] necromancy, and the brass demon-city of Malfeas.',
+      'TBD',
   },
   {
     id: 'set-univ-domination',
@@ -696,7 +707,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 5,
     rating: 'mature',
     description:
-      'Harsh alternate-history Earth split between the expansionist Draka empire and the embattled Alliance across orbital frontiers.',
+      'TBD',
   },
   {
     id: 'set-univ-12-monkeys',
@@ -707,7 +718,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 3,
     rating: 'sfw',
     description:
-      'Splinter-machine timeline warfare pitting Project Splinter against the Red Forest cult across fractured decades.',
+      'TBD',
   },
   {
     id: 'set-univ-lost-girl',
@@ -718,7 +729,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 1,
     rating: 'mature',
     description:
-      'Modern underground Fae factions balancing Light and Dark clan decrees from Trick’s neutral Dal Riata tavern.',
+      'TBD',
   },
   {
     id: 'set-univ-shield-hero',
@@ -729,7 +740,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 3,
     rating: 'mature',
     description:
-      'Isekai nations besieged by dimensional Waves of Catastrophe, Legendary Cardinal Weapons, and ruthless kingdom politics.',
+      'TBD',
   },
   {
     id: 'set-univ-witcher',
@@ -740,7 +751,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 3,
     rating: 'sfw',
     description:
-      'The war-torn Continent of post-Conjunction monsters, Witcher schools, Nilfgaardian campaigns, and the Lodge of Sorceresses.',
+      'TBD',
   },
   {
     id: 'set-univ-ahs',
@@ -751,7 +762,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 4,
     rating: 'mature',
     description:
-      'Occult anthology Americana where cursed houses, New Orleans witch covens, haunted hotels, and dark pacts overlap.',
+      'TBD',
   },
   {
     id: 'set-univ-sword-of-truth',
@@ -762,7 +773,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 2,
     rating: 'mature',
     description:
-      'The Midlands, Westland, and D’Hara locked in war over Additive/Subtractive magic, Confessors, and the Sisters of the Light.',
+      'TBD',
   },
   {
     id: 'set-univ-lexx',
@@ -773,7 +784,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 4,
     rating: 'mature',
     description:
-      'Twin surreal universes of living planet-destroying starships, Cluster bureaucracy, and bizarre Dark Zone worlds.',
+      'TBD',
   },
   {
     id: 'set-univ-stargate',
@@ -784,7 +795,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 0,
     rating: 'sfw',
     description:
-      'Milky Way and Pegasus gate networks linking Earth’s SGC to Goa’uld System Lords, Replicators, Ori, and Ancient outposts.',
+      'TBD',
   },
   {
     id: 'set-univ-avatar',
@@ -795,7 +806,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 0,
     rating: 'sfw',
     description:
-      'Bioluminescent moon Pandora where Na’vi clans commune via [[Tsaheylu]] with Eywa against industrialized RDA expeditions.',
+      'TBD',
   },
   {
     id: 'set-univ-buffy',
@@ -806,7 +817,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 2,
     rating: 'sfw',
     description:
-      'Sunnydale’s Hellmouth and Los Angeles’ supernatural underworld of Slayers, Watchers, rogue demons, and Tuesday apocalypses.',
+      'TBD',
   },
   {
     id: 'set-univ-scream-queens',
@@ -817,7 +828,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 1,
     rating: 'sfw',
     description:
-      'Satirical slasher-comedy campus of ruthless Kappa sorority drama and masked serial-killer whodunnits.',
+      'TBD',
   },
   {
     id: 'set-univ-fort-salem',
@@ -828,7 +839,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 2,
     rating: 'sfw',
     description:
-      'Alternate-history United States defended by vocal-magic witch military regiments against the Spree and ancient Camarilla.',
+      'TBD',
   },
   {
     id: 'set-univ-the-100',
@@ -839,7 +850,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 4,
     rating: 'sfw',
     description:
-      'Post-nuclear Earth reclaimed by Grounder clans, Ark orbital survivors, Mount Weather bunkers, and runaway A.L.I.E. networks.',
+      'TBD',
   },
   {
     id: 'set-univ-bobiverse',
@@ -850,7 +861,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: -4,
     rating: 'sfw',
     description:
-      'Deep-space Von Neumann probe expansion filled with replicant alliances, Dyson habitats, and uplifting alien worlds.',
+      'TBD',
   },
   {
     id: 'set-univ-primal-hunter',
@@ -861,7 +872,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 4,
     rating: 'sfw',
     description:
-      'System-integrated 93rd Universe of cosmic Tutorials, bloodline awakenings, Primordial patrons, and multiversal hunting grounds.',
+      'TBD',
   },
   // Expanded Multiverse Universes: Superhero & Grimdark (6)
   {
@@ -873,7 +884,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 5,
     rating: 'sfw',
     description:
-      'Gritty Brockton Bay and Earth Bet under PRT truce rules, trigger-event Shards, seasonal Endbringer attacks, and the looming threat of [[Zion]].',
+      'TBD',
   },
   {
     id: 'set-univ-ward',
@@ -884,7 +895,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 4,
     rating: 'sfw',
     description:
-      'Post-Gold Morning multiverse reconstruction on Earth Gimel amidst shattered Shard networks, Mega-City portals, and Titan cracks.',
+      'TBD',
   },
   {
     id: 'set-univ-marvel',
@@ -895,7 +906,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 4,
     rating: 'sfw',
     description:
-      'Sprawling superhero cosmos of Avengers, Krakoa mutants, Sorcerers Supreme, [[Klyntar]] symbiotes, and galactic empires.',
+      'TBD',
   },
   {
     id: 'set-univ-dc',
@@ -906,7 +917,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 4,
     rating: 'sfw',
     description:
-      'Metropolis, Gotham, and the cosmic Emotional Spectrum watched over by the Justice League against Crisis-tier threats.',
+      'TBD',
   },
   {
     id: 'set-univ-invincible',
@@ -917,7 +928,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 5,
     rating: 'sfw',
     description:
-      'High-lethality superhero Earth caught between Global Defense Agency secrecy and the expanding Viltrumite Empire.',
+      'TBD',
   },
   {
     id: 'set-univ-the-boys',
@@ -928,7 +939,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 2,
     rating: 'mature',
     description:
-      'Corporate-owned Compound V celebrities, Vought Tower PR spin, and black-ops vigilante ambushes.',
+      'TBD',
   },
   // Expanded Multiverse Universes: Sci-Fi & Cyberpunk (7)
   {
@@ -940,7 +951,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 1,
     rating: 'sfw',
     description:
-      'Hyperspace lanes spanning the Core Worlds and Outer Rim, shaped by Force Orders, kyber blades, and galactic civil wars.',
+      'TBD',
   },
   {
     id: 'set-univ-star-trek',
@@ -951,7 +962,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: -4,
     rating: 'sfw',
     description:
-      'Replicator-rich Alpha Quadrant exploration aboard Starfleet vessels navigating Klingon honor, Borg cubes, and Q meddling.',
+      'TBD',
   },
   {
     id: 'set-univ-wh40k',
@@ -962,7 +973,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 10,
     rating: 'sfw',
     description:
-      'Relentless 41st Millennium of hive worlds, Warp storms, Imperium crusades, Chaos pantheons, and ancient xenos.',
+      'TBD',
   },
   {
     id: 'set-univ-mass-effect',
@@ -973,7 +984,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 3,
     rating: 'sfw',
     description:
-      'Citadel Council space connected by Mass Relays, element-zero biotics, omni-tools, and the approaching Reaper harvest.',
+      'TBD',
   },
   {
     id: 'set-univ-halo',
@@ -984,7 +995,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 4,
     rating: 'sfw',
     description:
-      'UNSC Spartan deployments across Forerunner ringworlds amidst Covenant fleets and parasitic Flood outbreaks.',
+      'TBD',
   },
   {
     id: 'set-univ-cyberpunk',
@@ -995,7 +1006,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 3,
     rating: 'mature',
     description:
-      'Neon-slick Night City ruled by Arasaka and Militech megacorps, black-market cyberware, netrunners, and cyberpsychosis.',
+      'TBD',
   },
   {
     id: 'set-univ-doctor-who',
@@ -1006,7 +1017,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 3,
     rating: 'sfw',
     description:
-      'Time-vortex cosmos of TARDIS paradoxes, Gallifreyan legacy, Dalek fleets, and impossible cosmic anomalies.',
+      'TBD',
   },
   // Expanded Multiverse Universes: Fantasy & Dark Fantasy (7)
   {
@@ -1018,7 +1029,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: -2,
     rating: 'sfw',
     description:
-      'Concealed Statute-of-Secrecy magical society centered on Hogwarts, wandlore, potions, and ancient blood wards.',
+      'TBD',
   },
   {
     id: 'set-univ-lotr',
@@ -1029,7 +1040,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 2,
     rating: 'sfw',
     description:
-      'Third Age kingdoms of Gondor, Rohan, Lothlórien, and Mordor shaped by Maiar sorcery and the War of the Ring.',
+      'TBD',
   },
   {
     id: 'set-univ-asoiaf',
@@ -1040,7 +1051,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 4,
     rating: 'mature',
     description:
-      'Cutthroat feudal intrigue across the Seven Kingdoms and Free Cities as dragons awaken and the Long Night returns.',
+      'TBD',
   },
   {
     id: 'set-univ-cosmere',
@@ -1051,7 +1062,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 3,
     rating: 'sfw',
     description:
-      'Shard-invested worlds of Stormlight Radiants, Mistborn Allomancers, Cognitive Realms, and Worldhopper trade.',
+      'TBD',
   },
   {
     id: 'set-univ-elder-scrolls',
@@ -1062,7 +1073,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 2,
     rating: 'sfw',
     description:
-      'Aurbis continent of Dwemer ruins, Dragon Shouts, Daedric Princes, and enchanted alchemy across Skyrim and Morrowind.',
+      'TBD',
   },
   {
     id: 'set-univ-dnd-faerun',
@@ -1073,7 +1084,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 1,
     rating: 'sfw',
     description:
-      'Sword Coast and Faerûn plane-hopping adventure realms governed by the Weave, planar portals, and epic dungeon delves.',
+      'TBD',
   },
   {
     id: 'set-univ-elden-ring',
@@ -1084,7 +1095,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 7,
     rating: 'sfw',
     description:
-      'Shattered demigod kingdoms bathed in Erdtree Grace, Outer God rot, glintstone sorceries, and relentless Tarnished trials.',
+      'TBD',
   },
   // Expanded Multiverse Universes: Anime, Manga & Isekai (10)
   {
@@ -1096,7 +1107,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 0,
     rating: 'sfw',
     description:
-      'Quirk-superpowered modern society anchored at U.A. High amidst Hero rankings, Support Labs, and Paranormal Liberation.',
+      'TBD',
   },
   {
     id: 'set-univ-naruto',
@@ -1107,7 +1118,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 3,
     rating: 'sfw',
     description:
-      'Hidden Villages of chakra ninjutsu, Kekkei Genkai bloodlines, Tailed Beasts, and shadow shinobi wars.',
+      'TBD',
   },
   {
     id: 'set-univ-bleach',
@@ -1118,7 +1129,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 4,
     rating: 'sfw',
     description:
-      'Three-realm spiritual balance of Shinigami [[Zanpakuto]], Hollow Hueco Mundo, and Quincy Wandenreich reiatsu battles.',
+      'TBD',
   },
   {
     id: 'set-univ-one-piece',
@@ -1129,7 +1140,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 2,
     rating: 'sfw',
     description:
-      'Uncharted seas of Devil Fruits, Haki mastery, Sky Islands, Revolutionary fleets, and Yonko empires.',
+      'TBD',
   },
   {
     id: 'set-univ-jjk',
@@ -1140,7 +1151,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 5,
     rating: 'sfw',
     description:
-      'Modern Japan haunted by Cursed Spirits, jujutsu sorcerers, Heavenly Restrictions, and lethal Domain Expansions.',
+      'TBD',
   },
   {
     id: 'set-univ-fate',
@@ -1151,7 +1162,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 4,
     rating: 'sfw',
     description:
-      'Hidden Magecraft Clock Tower networks, Holy Grail Wars summoning Heroic Spirits, and Dead Apostle mysteries.',
+      'TBD',
   },
   {
     id: 'set-univ-overlord',
@@ -1162,7 +1173,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 4,
     rating: 'sfw',
     description:
-      'Tier-magic fantasy continent upended by the arrival of YGGDRASIL players, World Items, and the Great Tomb of Nazarick.',
+      'TBD',
   },
   {
     id: 'set-univ-tensura',
@@ -1173,7 +1184,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 2,
     rating: 'sfw',
     description:
-      'Cardinal World of Ultimate Skills, Demon Lords, monster-nation diplomacy in Tempest, and naming evolutions.',
+      'TBD',
   },
   {
     id: 'set-univ-chainsaw-man',
@@ -1184,7 +1195,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 6,
     rating: 'mature',
     description:
-      '1990s alternative Earth where Devils manifest from collective human fear and Public Safety hunters sign desperate contracts.',
+      'TBD',
   },
   {
     id: 'set-univ-attack-on-titan',
@@ -1195,49 +1206,148 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     cpDelta: 6,
     rating: 'sfw',
     description:
-      'Walled Paradis Island and Marley geopolitical warfare driven by ODM gear, Nine Titans, and the Founding Paths.',
+      'TBD',
   },
   // Location
   {
-    id: 'set-neutral-sanctuary-port',
-    title: 'Freeport Arrival',
+    id: 'set-Location-1',
+    title: 'Random',
+    category: 'Location',
+    cpDelta: 8,
+    rating: 'sfw',
+    description:
+      'You don't get to choose your starting location.',
+  },
+  {
+    id: 'set-Location-2',
+    title: 'Personal Island',
+    category: 'Location',
+    cpDelta: 3,
+    rating: 'sfw',
+    description:
+      'You find yourself on an island far from civilization and rich with any kind of resource you need to create a base. It comes with a complimentary volcano, rich underground and is a long-lasting place with various animals and fruits. It even has an abandoned ruined shack with various damaged tools inside.',
+  },
+  {
+    id: 'set-Location-3',
+    title: 'Ocean',
+    category: 'Location',
+    cpDelta: 10,
+    rating: 'sfw',
+    description:
+      'You find yourself in the middle of the Atlantic Ocean with no islands within hundreds of miles at minimum.',
+  },
+  {
+    id: 'set-Location-4',
+    title: '30,000-40,000 ft in the air.',
+    category: 'Location',
+    cpDelta: 12,
+    rating: 'sfw',
+    description:
+      '‘Whoops!’ It seems you’ve been transported high into the sky and will immediately begin falling to earth. I hope you brought a good book, it will take you two and a half minutes to hit the ground without any aide.',
+  },
+  {
+    id: 'set-Location-5',
+    title: 'Moon',
+    category: 'Location',
+    cpDelta: 15,
+    rating: 'sfw',
+    description:
+      'You find yourself on the bright side of the Moon.',
+  },
+  {
+    id: 'set-Location-6',
+    title: 'Mars',
+    category: 'Location',
+    cpDelta: 17,
+    rating: 'sfw',
+    description:
+      'You find yourself stranded on Mars.',
+  },
+  {
+    id: 'set-Location-7',
+    title: 'City',
     category: 'Location',
     cpDelta: -3,
     rating: 'sfw',
     description:
-      'Touch down in a bustling neutral trade hub with forged local transit papers and three weeks of lodging paid.',
+      'You appear in any city of your choice in your chosen setting.',
   },
   {
-    id: 'set-hotzone-drop',
-    title: 'Contested Frontier Drop',
+    id: 'set-Location-8',
+    title: 'Prison',
     category: 'Location',
-    cpDelta: 7,
+    cpDelta: 13,
     rating: 'sfw',
     description:
-      'Spawn directly inside a disputed border zone or monster-dense wilderness miles from friendly checkpoints.',
+      'You appear inside a locked holding cell within a jail, dungeon or any other facility designed for imprisonment such as a mad scientist's quarantine chamber, ship's brig or military black site.',
+  },
+  {
+    id: 'set-Location-9',
+    title: 'Alien Planet',
+    category: 'Location',
+    cpDelta: 14,
+    rating: 'sfw',
+    description:
+      'You start on a planet of your choice that isn’t Earth. Will be very lonely in a universe without widespread alien life and/or space travel. If the planet doesn’t have a breathable atmosphere, then you’d better come with your own space suit and habitat.',
+  },
+  {
+    id: 'set-Location-10',
+    title: 'Battlefield',
+    category: 'Location',
+    cpDelta: 12,
+    rating: 'sfw',
+    description:
+      'You appear in the middle of an active conflict. This could be a raging warzone, gladiatorial arena, chaotic street skirmish or any other location featuring fierce ongoing fighting.',
+  },
+  {
+    id: 'set-Location-11',
+    title: '',
+    category: 'Location',
+    cpDelta: 1,
+    rating: 'sfw',
+    description:
+      'TBD',
+  },
+  {
+    id: 'set-Location-12',
+    title: 'Intruder Alert',
+    category: 'Location',
+    cpDelta: 8,
+    rating: 'sfw',
+    description:
+      'You appear inside the base of people who will assume you to be an enemy.',
+  },
+  {
+    id: 'set-Location-13',
+    title: 'Active Crime Scene',
+    category: 'Location',
+    cpDelta: 15,
+    rating: 'sfw',
+    description:
+      'You appear at the scene of an ongoing serious violent crime, such as first-degree murder, kidnapping or armed robbery. Be aware that the perpetrators may not want to leave any potential witnesses alive. Alternatively, you can be the victim instead, with the crime occurring right after you arrive.',
   },
   // World & Reality Modifiers
   {
-    id: 'set-rich-ether',
-    title: 'High-Density Leylines',
+    id: 'set-World-&-Reality-1',
+    title: 'Separated Universe',
     category: 'World & Reality Modifiers',
     cpDelta: -5,
     rating: 'sfw',
     description:
-      'Planetary ambient energy saturates flora, minerals, and atmosphere, doubling natural recovery and crafting yields.',
+      'The universe you're entering now is separated from the rest of its original multiverse. This makes it far harder for any being, including even multiverse-level beings, to travel to and access your universe. This universe still has full access to its various dimensions and even timelines, if it has them. Note: It's easier to get out of your universe to the wider multiverse than into your universe..',
   },
   {
-    id: 'set-fractured-skies',
-    title: 'Shattered Orbital Ring',
+    id: 'set-World-&-Reality-2',
+    title: 'The Universal Language',
     category: 'World & Reality Modifiers',
-    cpDelta: 6,
+    cpDelta: -2,
     rating: 'sfw',
     description:
-      'Periodic meteor showers, shifting magnetic storms, and anomalous rift zones reshape overland travel routes.',
+      'Everyone speaks the universal language, English. From the Americans, Chinese, to the space Australians, they all speak English. English isn't the only language, just the language everyone can speak. Or if you're boring, you can choose another language.',
   },
   // Biology & Species Modifiers
   {
-    id: 'set-longevity-baseline',
+    id: 'set-Biology-&-Species-1',
     title: 'Extended Biosphere Vitality',
     category: 'Biology & Species Modifiers',
     cpDelta: -4,
@@ -1246,36 +1356,36 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
       'All native sapient species enjoy doubled healthy lifespans and heightened resistance to mundane plagues.',
   },
   {
-    id: 'set-dimorphic-predator-bias',
-    title: 'Heightened Instinctive Biology',
+    id: 'set-Biology-&-Species-2',
+    title: 'Gender Ratio Change',
     category: 'Biology & Species Modifiers',
-    cpDelta: 8,
+    cpDelta: -2,
     rating: 'mature',
     description:
-      'Pheromonal signaling, heat cycles, and chimeric mutations appear far more visibly across native populations.',
+      'You can freely decide the gender distribution of the world. From one gender simply outnumbering another to erasing one gender entirely. You can decide if this happens upon your arrival or is retroactive. In the case of the latter, the society has adapted to function perfectly even in these unusual circumstances, whether by means of biology, technology, magic, or any other.',
   },
   // Event & History Modifiers
   {
-    id: 'set-canon-rails',
-    title: 'Fixed Nexus Milestones',
+    id: 'set-Event-&-History-1',
+    title: 'A Darker Yesterday',
     category: 'Event & History Modifiers',
     cpDelta: 6,
     rating: 'sfw',
     description:
-      'Key historical crises still attempt to manifest through alternate actors even if you eliminate the original instigators early.',
+      'While this world is for the most part completely identical to the fictional world you know. (barring the effects of other modifiers), one or more characters of your choice that you can genuinely say you like will have led a sadder much more tragic life here without affecting the overall state of the world before your arrival.',
   },
   {
-    id: 'set-peace-treaty-prologue',
-    title: 'Forged Truce Era',
+    id: 'set-Event-&-History-2',
+    title: 'Isekai'd',
     category: 'Event & History Modifiers',
-    cpDelta: -5,
+    cpDelta: 15,
     rating: 'sfw',
     description:
-      'A century-old cold war resolved into uneasy trade treaties, giving diplomatic solutions real leverage.',
+      'It's an unknown phenomenon, but when certain people undergo immense stress they simply disappear. The chances of this seem to grow exponentially if they were hit by a truck. It was only through the reveal of an Otherworld with a Teleportation Cheat that Humanity was able to learn that the people who disappeared were Isekai'd to one of the many fantasy worlds. Every Earth has its own Isekai world connected to it.',
   },
   // Powers Modifiers
   {
-    id: 'set-equalized-scaling',
+    id: 'set-Powers-Modifiers-1',
     title: 'Harmonic Power Ceiling',
     category: 'Powers Modifiers',
     cpDelta: -5,
@@ -1284,7 +1394,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
       'Prevents absurd cosmic power inflation; tactical skill and preparation remain decisive even against legendary foes.',
   },
   {
-    id: 'set-wild-surge',
+    id: 'set-Powers-Modifiers-2',
     title: 'Volatile Surge Thresholds',
     category: 'Powers Modifiers',
     cpDelta: 7,
@@ -1294,7 +1404,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
   },
   // Character & Organization
   {
-    id: 'set-competent-allies',
+    id: 'Set-Character-Organization-1',
     title: 'Pragmatic Councils',
     category: 'Character & Organization',
     cpDelta: -6,
@@ -1303,7 +1413,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
       'Heroic organizations and allied leaders share critical intelligence promptly instead of hoarding secrets.',
   },
   {
-    id: 'set-ruthless-cartels',
+    id: 'Set-Character-Organization-2',
     title: 'Syndicate Escalation',
     category: 'Character & Organization',
     cpDelta: 8,
@@ -1313,7 +1423,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
   },
   // Social, Cultural & Political Modifiers
   {
-    id: 'set-meritocratic-guilds',
+    id: 'Set-SCP-1',
     title: 'Open Guild Charter',
     category: 'Social, Cultural & Political Modifiers',
     cpDelta: -4,
@@ -1322,7 +1432,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
       'Rigid bloodline caste barriers loosen enough that demonstrated craft or valor earns legal standing.',
   },
   {
-    id: 'set-sumptuary-castes',
+    id: 'Set-SCP-2',
     title: 'Strict Sumptuary Laws',
     category: 'Social, Cultural & Political Modifiers',
     cpDelta: 6,
@@ -1332,7 +1442,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
   },
   // Other Modifiers
   {
-    id: 'set-genre-cinematic',
+    id: 'set-Other-Modifiers-1',
     title: 'Rule of Cool Physics',
     category: 'Other Modifiers',
     cpDelta: -3,
@@ -1341,7 +1451,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
       'Dramatic capes never snag inconveniently in combat, glass shatters harmlessly on exits, and acoustics favor speeches.',
   },
   {
-    id: 'set-cosmic-irony',
+    id: 'set-Other-Modifiers-2',
     title: 'Fickle Narrative Irony',
     category: 'Other Modifiers',
     cpDelta: 5,
@@ -1362,31 +1472,31 @@ export const LORE_GLOSSARY: LoreTermEntry[] = [
     term: "a'dam",
     franchise: 'The Wheel of Time',
     definition:
-      'A segmented silver Seanchan ter’angreal collar and bracelet pair that links a female channeler (damane) to a handler (sul’dam), preventing independent channeling.',
+      'An a'dam is a ter'angreal used to control a channeler. The a'dam is most commonly formed out of a flexible silver collar and bracelet, joined by a long silvery leash. The one wearing the bracelet (called the "Sul'dam" in Seanchan) is in control of the a'dam, and has the woman wearing the collar (called a "damane") completely at her mercy. a'dam Traits: It incapacitates the damane if she makes any attempt to open the clasp on the collar, or move an empty bracelet from where it has been placed by a sul'dam. It allows the addition of emotional sensations to the damane's worldview; she can thus be punished immediately and unavoidably for any transgressions, a fact used liberally in most training. Any pain inflicted on a sul'dam is also felt by the damane twice as severely, effectively preventing a damane from attacking her sul'dam. A damane cannot pick up a weapon. If a damane thinks of using an object as a weapon, she will not be able to pick it up until she completely expunges the thought from her mind. When the bracelet is not worn by a sul'dam, moving it will incapacitate the damane with pain and nausea. A sul'dam can make a damane embrace or release the True Source at will.',
   },
   {
     term: 'Saidar',
     franchise: 'The Wheel of Time',
     definition:
-      'The female half of the True Source, channeled through surrender and guiding elemental flows of Earth, Air, Fire, Water, and Spirit.',
+      'Saidar (pronounced: sah-ih-DAHR) is the female half of the One Power. Unlike the more violent saidin, saidar is said to be a "river of Power" which must be surrendered to or "embraced" in order to gain control. It translates as "female power" from the Old Tongue.',
   },
   {
     term: 'ji’e’toh',
     franchise: 'The Wheel of Time',
     definition:
-      'The strict Aiel code of honor and obligation (“honor and duty”) governing combat, hospitality, and gai’shain servitude.',
+      'The strict Aiel code of honor and obligation (“honor and duty”) governing combat, hospitality, and gai’shain.',
   },
   {
     term: 'prana-bindu',
     franchise: 'Dune',
     definition:
-      'Bene Gesserit neuro-muscular conditioning granting voluntary control over every muscle fiber, nerve reflex, and metabolic rhythm.',
+      'Prana-bindu training denotes supreme control of nerve and muscles. Prana-bindu training was a cornerstone of the Bene Gesserit, and all adepts, from acolytes to Sisters, to Reverend Mothers, were trained in this way.',
   },
   {
     term: 'Sapho',
     franchise: 'Dune',
     definition:
-      'A high-energy crimson stimulant juice derived from Ecaz barrier-roots, consumed by Mentats to amplify analytical computation.',
+      'Sapho, or more commonly the Juice of Sapho, was a high-energy liquid extracted from the barrier roots of a plant from Ecaz. Mainly consumed by Mentats, it amplified their mental powers. Users develop deep ruby stains on their mouth and lips.',
   },
   {
     term: "kelno'reem",
