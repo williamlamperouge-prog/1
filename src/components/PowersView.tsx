@@ -19,6 +19,7 @@ import {
   parseCpInput,
   parsePrerequisitesInput,
 } from '../utils/cyoaEngine';
+import { CustomSectionEntryCard } from './CustomSectionEntryCard';
 import { InlineEditField } from './InlineEditField';
 import { LoreText } from './LoreText';
 
@@ -42,6 +43,8 @@ interface PowersViewProps {
   franchises: FranchiseEntry[];
   state: BuildState;
   onTogglePower: (powerId: string) => void;
+  onToggleCustomEntry: (entryId: string) => void;
+  onDeleteCustomEntry: (entryId: string) => void;
   onUpdateOverride: (entryId: string, patch: Partial<EntryOverride>) => void;
   onClearOverride: (entryId: string) => void;
 }
@@ -51,6 +54,8 @@ export const PowersView: React.FC<PowersViewProps> = ({
   franchises,
   state,
   onTogglePower,
+  onToggleCustomEntry,
+  onDeleteCustomEntry,
   onUpdateOverride,
   onClearOverride,
 }) => {
@@ -66,6 +71,11 @@ export const PowersView: React.FC<PowersViewProps> = ({
   );
   const activeOrigin = originHit?.origin ?? null;
   const entryIds = collectAllSelectedEntryIds(state);
+
+  const customPowerEntries = useMemo(
+    () => state.customSectionEntries.filter((e) => e.section === 'powers'),
+    [state.customSectionEntries]
+  );
 
   const groupedPowers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -83,8 +93,12 @@ export const PowersView: React.FC<PowersViewProps> = ({
           });
         return { category: cat, items };
       })
-      .filter((entry) => entry.items.length > 0);
-  }, [selectedCategory, searchQuery, state.entryOverrides]);
+      .filter(
+        (entry) =>
+          entry.items.length > 0 ||
+          customPowerEntries.some((e) => (e.category ?? '') === entry.category.id)
+      );
+  }, [selectedCategory, searchQuery, state.entryOverrides, customPowerEntries]);
 
   return (
     <div className="space-y-8">
@@ -216,7 +230,8 @@ export const PowersView: React.FC<PowersViewProps> = ({
                     entryIds,
                     state.entryOverrides,
                     state.selectedSettingModifierIds,
-                    state.selectedScenarioId
+                    state.selectedScenarioId,
+                    state.customSectionEntries
                   );
                   return (
                     <article
@@ -393,6 +408,40 @@ export const PowersView: React.FC<PowersViewProps> = ({
                     </article>
                   );
                 })}
+
+                {customPowerEntries
+                  .filter((entry) => {
+                    if ((entry.category ?? '') !== category.id) return false;
+                    if (!searchQuery.trim()) return true;
+                    const q = searchQuery.trim().toLowerCase();
+                    return `${entry.title} ${entry.universe ?? ''} ${entry.categoryLabel} ${entry.description}`
+                      .toLowerCase()
+                      .includes(q);
+                  })
+                  .map((entry) => {
+                    const reqCheck = areRequirementsMet(
+                      entry,
+                      state.selectedOptionIds,
+                      optionIndex,
+                      activeOrigin,
+                      state.selectedPowerIds,
+                      entryIds,
+                      state.entryOverrides,
+                      state.selectedSettingModifierIds,
+                      state.selectedScenarioId,
+                      state.customSectionEntries
+                    );
+                    return (
+                      <CustomSectionEntryCard
+                        key={entry.id}
+                        entry={entry}
+                        isSelected={state.selectedPowerIds.includes(entry.id)}
+                        missingRequirements={reqCheck.met ? [] : reqCheck.missing}
+                        onToggle={onToggleCustomEntry}
+                        onDelete={onDeleteCustomEntry}
+                      />
+                    );
+                  })}
               </div>
             </section>
           ))}

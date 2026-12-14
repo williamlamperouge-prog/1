@@ -103,6 +103,9 @@ export const ExportSheetModal: React.FC<ExportSheetModalProps> = ({
         optionRanks: parsed.optionRanks ?? {},
         customInputs: parsed.customInputs ?? {},
         customGroups: Array.isArray(parsed.customGroups) ? parsed.customGroups : [],
+        customSectionEntries: Array.isArray(parsed.customSectionEntries)
+          ? parsed.customSectionEntries
+          : [],
         entryOverrides:
           parsed.entryOverrides && typeof parsed.entryOverrides === 'object'
             ? parsed.entryOverrides

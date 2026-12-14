@@ -22,6 +22,7 @@ import {
   parseCpInput,
   parsePrerequisitesInput,
 } from '../utils/cyoaEngine';
+import { CustomSectionEntryCard } from './CustomSectionEntryCard';
 import { InlineEditField } from './InlineEditField';
 import { LoreText } from './LoreText';
 
@@ -67,6 +68,8 @@ interface SettingPanelProps {
   franchises?: FranchiseEntry[];
   activeOriginLabel: string | null;
   onToggleSettingModifier: (modifierId: string) => void;
+  onToggleCustomEntry: (entryId: string) => void;
+  onDeleteCustomEntry: (entryId: string) => void;
   onOpenCharacterOrigins: () => void;
   onUpdateOverride: (entryId: string, patch: Partial<EntryOverride>) => void;
   onClearOverride: (entryId: string) => void;
@@ -78,6 +81,8 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
   franchises = [],
   activeOriginLabel,
   onToggleSettingModifier,
+  onToggleCustomEntry,
+  onDeleteCustomEntry,
   onOpenCharacterOrigins,
   onUpdateOverride,
   onClearOverride,
@@ -360,7 +365,8 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
                     entryIds,
                     state.entryOverrides,
                     state.selectedSettingModifierIds,
-                    state.selectedScenarioId
+                    state.selectedScenarioId,
+                    state.customSectionEntries
                   );
 
                   const cpTone =
@@ -555,6 +561,33 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
                     </article>
                   );
                 })}
+
+                {state.customSectionEntries
+                  .filter((entry) => (entry.category ?? '') === category.id)
+                  .map((entry) => {
+                    const reqCheck = areRequirementsMet(
+                      entry,
+                      state.selectedOptionIds,
+                      optionIndex,
+                      activeOrigin,
+                      state.selectedPowerIds,
+                      entryIds,
+                      state.entryOverrides,
+                      state.selectedSettingModifierIds,
+                      state.selectedScenarioId,
+                      state.customSectionEntries
+                    );
+                    return (
+                      <CustomSectionEntryCard
+                        key={entry.id}
+                        entry={entry}
+                        isSelected={state.selectedSettingModifierIds.includes(entry.id)}
+                        missingRequirements={reqCheck.met ? [] : reqCheck.missing}
+                        onToggle={onToggleCustomEntry}
+                        onDelete={onDeleteCustomEntry}
+                      />
+                    );
+                  })}
               </div>
             )}
           </section>
