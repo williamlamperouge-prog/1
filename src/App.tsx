@@ -42,6 +42,7 @@ import {
   deleteCustomSectionEntry,
   renameCustomSectionEntry,
   renameCustomOption,
+  combineGroups,
   type CompendiumFilters,
 } from './utils/cyoaEngine';
 import { UiPreferencesProvider } from './components/UiPreferences';
@@ -127,7 +128,8 @@ function cyoaOptionsOrEmpty(val: unknown): CyoaOption[] {
       typeof item.universe !== 'string' ||
       typeof item.description !== 'string' ||
       typeof item.cpDelta !== 'number' ||
-      !RATING_VALUES.includes(item.rating as ContentRating)
+      (item.rating !== undefined &&
+        !RATING_VALUES.includes(item.rating as ContentRating))
     ) {
       continue;
     }
@@ -141,7 +143,6 @@ function cyoaOptionsOrEmpty(val: unknown): CyoaOption[] {
           )
         : [],
       cpDelta: item.cpDelta,
-      rating: item.rating as ContentRating,
       description: item.description,
     };
     if (typeof item.originalTitle === 'string') option.originalTitle = item.originalTitle;
@@ -185,8 +186,6 @@ function customGroupsOrEmpty(val: unknown): CyoaGroup[] {
     if (item.polarity === 'perk' || item.polarity === 'drawback' || item.polarity === 'mixed') {
       group.polarity = item.polarity;
     }
-    if (typeof item.plateImage === 'string') group.plateImage = item.plateImage;
-    if (typeof item.plateCaption === 'string') group.plateCaption = item.plateCaption;
     if (item.isCustom === true) group.isCustom = true;
     groups.push(group);
   }
@@ -382,10 +381,20 @@ function AppShell() {
     [buildState.selectedDifficultyId, buildState.entryOverrides]
   );
 
-  const allGroups = useMemo(
-    () => [...CYOA_GROUPS, ...buildState.customGroups],
+  const mergedGroups = useMemo(
+    () => combineGroups(CYOA_GROUPS, buildState.customGroups),
     [buildState.customGroups]
   );
+  const standaloneCustomGroups = useMemo(
+    () =>
+      buildState.customGroups.filter((g) => {
+        if (!g.id.endsWith('-custom')) return true;
+        const baseId = g.id.slice(0, -'-custom'.length);
+        return !CYOA_GROUPS.some((base) => base.id === baseId);
+      }),
+    [buildState.customGroups]
+  );
+  const allGroups = mergedGroups;
 
   const optionIndex = useMemo(
     () => buildOptionIndex(allGroups, buildState.entryOverrides),
@@ -626,7 +635,7 @@ function AppShell() {
       const newSection: CyoaGroup = {
         id: `${targetGroupId}-custom`,
         number: baseGroup?.number ?? '32',
-        title: `${baseGroup?.title ?? 'Custom'} — House Rules`,
+        title: baseGroup?.title ?? 'Custom',
         subtitle: 'User-authored additions to this chapter',
         chapter: baseGroup?.chapter ?? 'Fate & Systems',
         options: [option],
@@ -1061,8 +1070,8 @@ function AppShell() {
 
             {activeWorkspace === 'forge' && (
               <CustomForgeView
-                baseGroups={CYOA_GROUPS}
-                customGroups={buildState.customGroups}
+                baseGroups={mergedGroups}
+                customGroups={standaloneCustomGroups}
                 customSectionEntries={buildState.customSectionEntries}
                 onAddCustomOption={handleAddCustomOption}
                 onAddCustomGroup={handleAddCustomGroup}

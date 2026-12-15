@@ -1896,6 +1896,45 @@ function pruneAfterCustomChange(
   };
 }
 
+/**
+ * Merge custom forge groups back into their base chapters so entries authored
+ * in the Custom Forge appear inside the existing chapter instead of a separate
+ * mirrored chapter. Standalone custom chapters are kept as-is.
+ */
+export function combineGroups(
+  baseGroups: CyoaGroup[],
+  customGroups: CyoaGroup[]
+): CyoaGroup[] {
+  const merged = baseGroups.map((g) => ({ ...g, options: [...g.options] }));
+  const byId = new Map(merged.map((g) => [g.id, g]));
+  const standalone: CyoaGroup[] = [];
+  const mirrorSuffix = '-custom';
+  for (const cg of customGroups) {
+    const baseGroup = cg.id.endsWith(mirrorSuffix)
+      ? byId.get(cg.id.slice(0, -mirrorSuffix.length))
+      : undefined;
+    if (baseGroup) {
+      baseGroup.options.push(...cg.options);
+    } else {
+      standalone.push(cg);
+    }
+  }
+  return [...merged, ...standalone];
+}
+
+/**
+ * Resolve a custom group either by its own id or by the mirrored
+ * "<baseGroupId>-custom" group that holds forge entries for a base chapter.
+ */
+function resolveCustomGroup(
+  state: BuildState,
+  groupId: string
+): CyoaGroup | undefined {
+  const direct = state.customGroups.find((g) => g.id === groupId);
+  if (direct) return direct;
+  return state.customGroups.find((g) => g.id === `${groupId}-custom`);
+}
+
 export function updateCustomGroupOption(
   state: BuildState,
   groupId: string,
@@ -1903,7 +1942,7 @@ export function updateCustomGroupOption(
   groups: CyoaGroup[],
   franchises: FranchiseEntry[]
 ): { nextState: BuildState; cascadedIds: string[] } {
-  const target = state.customGroups.find((g) => g.id === groupId);
+  const target = resolveCustomGroup(state, groupId);
   const existing = target?.options.find((o) => o.id === option.id);
   if (!target || !existing) {
     return { nextState: state, cascadedIds: [] };
@@ -1913,7 +1952,7 @@ export function updateCustomGroupOption(
       ? { ...option, originalTitle: existing.originalTitle ?? existing.title }
       : option;
   const nextGroups = state.customGroups.map((g) =>
-    g.id === groupId
+    g.id === target.id
       ? { ...g, options: g.options.map((o) => (o.id === option.id ? mergedOption : o)) }
       : g
   );
@@ -1931,12 +1970,12 @@ export function deleteCustomGroupOption(
   groups: CyoaGroup[],
   franchises: FranchiseEntry[]
 ): { nextState: BuildState; cascadedIds: string[] } {
-  const target = state.customGroups.find((g) => g.id === groupId);
+  const target = resolveCustomGroup(state, groupId);
   if (!target || !target.options.some((o) => o.id === optionId)) {
     return { nextState: state, cascadedIds: [] };
   }
   const nextGroups = state.customGroups.map((g) =>
-    g.id === groupId ? { ...g, options: g.options.filter((o) => o.id !== optionId) } : g
+    g.id === target.id ? { ...g, options: g.options.filter((o) => o.id !== optionId) } : g
   );
   const preState: BuildState = {
     ...state,
