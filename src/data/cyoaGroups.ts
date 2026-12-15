@@ -273,7 +273,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         cpDelta: 2,
         requires: ['Womb Tattoo'],
         description:
-          'A mark that shows every kink you're into. It displays a collection of distinct symbols—each representing a different fetish—whose meanings are instantly understood by anyone who sees them.',
+          'A mark that shows every kink you’re into. It displays a collection of distinct symbols—each representing a different fetish—whose meanings are instantly understood by anyone who sees them.',
       },
       {
         id: 'Humiliation-6',
@@ -303,7 +303,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         cpDelta: 4,
         requires: ['Womb Tattoo'],
         description:
-          'It's like a mood ring, except it actually works',
+          'It’s like a mood ring, except it actually works',
       },
       {
         id: 'Humiliation-9',
@@ -343,7 +343,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         cpDelta: 4,
         requires: ['Womb Tattoo'],
         description:
-          'You're completely incapable of orgasm. You can get close, but nothing will ever bring you over the edge. This one can be particularly cruel. Some people would probably seek revenge. Counts as a Mind Control enchantment.',
+          'You’re completely incapable of orgasm. You can get close, but nothing will ever bring you over the edge. This one can be particularly cruel. Some people would probably seek revenge. Counts as a Mind Control enchantment.',
       },
       {
         id: 'Humiliation-13',
@@ -373,7 +373,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         cpDelta: 4,
         requires: ['Womb Tattoo'],
         description:
-          'Allows your orifices to magically stretch to take almost any size without any loss of sensation or tightness for smaller sizes. That includes those that aren't usually penetrable.',
+          'Allows your orifices to magically stretch to take almost any size without any loss of sensation or tightness for smaller sizes. That includes those that aren’t usually penetrable.',
       },
       {
         id: 'Humiliation-16',
@@ -712,7 +712,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'Objectification-1',
         title: 'Dronification',
         universe: 'Universal',
-        tags: ['Mental', 'Wardrobe'],
+        tags: ['Mental’, ’Wardrobe'],
         cpDelta: 10,
         description:
           'Visor-assisted conditioning reduces emotional noise into crisp numbered directives and obedient protocol states.',
@@ -721,7 +721,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'Objectification-2',
         title: 'Host Classification',
         universe: 'Westworld',
-        tags: ['System', 'Mental'],
+        tags: ['System’, ’Mental'],
         cpDelta: 12,
         description:
           'Diagnostic loops, narrative script hooks, and voice-command freeze privileges treat you as a park Host.',
@@ -882,7 +882,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'OS-2',
         title: "Slaver's Favourite",
         universe: 'Universal',
-        tags: ['Enemy', 'Social'],
+        tags: ['Enemy’, ’Social'],
         cpDelta: 9,
         description:
           'Guilds, syndicates, and traffickers across worlds consider you a prized acquisition and prioritize capturing you alive.',
@@ -928,7 +928,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'Power-Systems-3',
         title: 'Shadow Blink',
         universe: 'Universal',
-        tags: ['Power', 'Movement'],
+        tags: ['Power’, ’Movement'],
         cpDelta: -10,
         description:
           'Short-range line-of-sight spatial slips let you bypass locked thresholds and evade encirclement.',
@@ -968,7 +968,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         cpDelta: -4,
         grantsTags: ['Quarian'],
         description:
-          'So you're a Quarian. I'm sorry this happened to you. It's a shame to be one of the individuals who lost their home to their own mismanagement of their AI and have since spent your days living on cobbled-together ships with species naturally weak immune system meaning you all need to wear pressurized suits to survive. If people know how human you looked under the mask, you might not be called suit-rat so much. Be careful with eating human food; similar to a Turian, you're a dextro-protein race.',
+          'So you’re a Quarian. I’m sorry this happened to you. It’s a shame to be one of the individuals who lost their home to their own mismanagement of their AI and have since spent your days living on cobbled-together ships with species naturally weak immune system meaning you all need to wear pressurized suits to survive. If people know how human you looked under the mask, you might not be called suit-rat so much. Be careful with eating human food; similar to a Turian, you’re a dextro-protein race.',
       },
       {
         id: 'species-4',
@@ -1016,7 +1016,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         tags: ['Species'],
         cpDelta: -14,
         description:
-          'Your race is idiots. Growing up on a harsh world granting your kind exponential reproductive on top of rapid healing, lifespan potentially exceeding an Asari, great strength, the ability to survive with barely any little water and multiple redundant organs... and they screwed it all up. Intentionally breeding rapidly, demanding more worlds after helping with the Rachni, then starting a war against all of the other races, it was bound for them to drop the Genophage on your kind. Though god was it overtop to set it in a way that makes your kind birth thousands of stillborn instead of just reducing fertility. If you happen to be a biotic, you will likely be a monster most cannot stop once you've become a fully trained Battlemaster. You can actually eat any kind of food because of your redundant biology, including drinking alcohol that would be radioactive to others.',
+          'Your race is idiots. Growing up on a harsh world granting your kind exponential reproductive on top of rapid healing, lifespan potentially exceeding an Asari, great strength, the ability to survive with barely any little water and multiple redundant organs... and they screwed it all up. Intentionally breeding rapidly, demanding more worlds after helping with the Rachni, then starting a war against all of the other races, it was bound for them to drop the Genophage on your kind. Though god was it overtop to set it in a way that makes your kind birth thousands of stillborn instead of just reducing fertility. If you happen to be a biotic, you will likely be a monster most cannot stop once you’ve become a fully trained Battlemaster. You can actually eat any kind of food because of your redundant biology, including drinking alcohol that would be radioactive to others.',
       },
       {
         id: 'species-9',
@@ -1026,7 +1026,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         cpDelta: -12,
         grantsTags: ['Asari'],
         description:
-          'You're an Asari? Assuming female unless you've done something very interesting and turned yourself into the first-ever male Asari. Your kind mates by melding your minds together, right and pulling the best genetic traits from your partner to make more Asari. Must be nice knowing you're automatically a biotic, though an amp can still help. With proper training of your abilities and spending a few centuries growing your power, you might become one of the more biotically powerful individuals in the galaxy.',
+          'You’re an Asari? Assuming female unless you’ve done something very interesting and turned yourself into the first-ever male Asari. Your kind mates by melding your minds together, right and pulling the best genetic traits from your partner to make more Asari. Must be nice knowing you’re automatically a biotic, though an amp can still help. With proper training of your abilities and spending a few centuries growing your power, you might become one of the more biotically powerful individuals in the galaxy.',
       },
       {
         id: 'species-10',
@@ -1044,7 +1044,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         tags: ['Species'],
         cpDelta: -8,
         description:
-          'Hello, little froggy, what are you doing here? Hopefully you know wasting your valuable 40 years of life here is not optimal, right? As a Salarian you hail from the planet Sur'Kesh and are the second species to find and join the Citadel after the Asari. Your kind are noted for extremely fast metabolisms, which grant you increased speed in talking, speaking, and somewhat movement. This runs counter to the fact that it also means you only live 40 years and are notably frailer than other species. There are not a lot of females in your species, because your society decided to make it so only 10% of eggs laid by a female can be fertilized by a male. This does somewhat stop the same situation the Krogans caused by overpopulating.',
+          'Hello, little froggy, what are you doing here? Hopefully you know wasting your valuable 40 years of life here is not optimal, right? As a Salarian you hail from the planet Sur’Kesh and are the second species to find and join the Citadel after the Asari. Your kind are noted for extremely fast metabolisms, which grant you increased speed in talking, speaking, and somewhat movement. This runs counter to the fact that it also means you only live 40 years and are notably frailer than other species. There are not a lot of females in your species, because your society decided to make it so only 10% of eggs laid by a female can be fertilized by a male. This does somewhat stop the same situation the Krogans caused by overpopulating.',
       },
       {
         id: 'species-12',
@@ -1133,7 +1133,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'Devices-1',
         title: 'Dimeritium Collar & Shackle',
         universe: 'The Witcher',
-        tags: ['Device', 'Wardrobe'],
+        tags: ['Device’, ’Wardrobe'],
         cpDelta: 10,
         description:
           'Heavy dimeritium bands lock around your neck and wrists, dampening all supernatural channeling while leaving skin cold to the touch.',
@@ -1142,7 +1142,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'Devices-2',
         title: 'Leashed Damane',
         universe: 'Wheel of Time',
-        tags: ['Device', 'Wardrobe'],
+        tags: ['Device’, ’Wardrobe'],
         cpDelta: 14,
         description:
           'An intricate segmented silver a’dam encircles your throat, linking your channeling ability exclusively to whoever holds the matching bracelet.',
@@ -1250,7 +1250,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'Cages-Crates-1',
         title: 'Gilded Birdcage',
         universe: 'Universal',
-        tags: ['Social', 'Device'],
+        tags: ['Social’, ’Device'],
         cpDelta: 6,
         description:
           'High-ranking patrons prefer housing you in ornate locked parlors or suspended conservatory cages rather than open quarters.',
@@ -1259,7 +1259,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'Cages-Crates-2',
         title: 'Transit Crate Protocol',
         universe: 'Universal',
-        tags: ['Movement', 'Device'],
+        tags: ['Movement’, ’Device'],
         cpDelta: 5,
         description:
           'Custom regulations require you to travel in sealed cargo stasis or secured transport crates during interstellar crossings.',
@@ -1296,7 +1296,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'A-P-3',
         title: 'Ambient Arousal Field',
         universe: 'Universal',
-        tags: ['Enemy', 'Social'],
+        tags: ['Enemy’, ’Social'],
         cpDelta: 7,
         description:
           'An involuntary pheromone haze radiates outward in closed rooms, lowering inhibitions and sparking chaotic distractions.',
@@ -1332,7 +1332,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'Superhero-2',
         title: 'Magical Girl Transformation Sequence',
         universe: 'Universal',
-        tags: ['Wardrobe', 'Social'],
+        tags: ['Wardrobe’, ’Social'],
         cpDelta: 4,
         description:
           'Activating combat gear triggers a 12-second ribbon-and-spotlight transformation sequence visible to everyone nearby.',
@@ -1360,7 +1360,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'Body-Modification-2',
         title: 'DLO (Detachable Modular Limbs)',
         universe: 'Universal',
-        tags: ['Physical', 'Device'],
+        tags: ['Physical’, ’Device'],
         cpDelta: 8,
         requires: ['Cyborg'],
         description:
@@ -1370,7 +1370,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'Body-Modification-3',
         title: 'Joytoy Overhaul',
         universe: 'Cyberpunk 2077',
-        tags: ['Physical', 'Social'],
+        tags: ['Physical’, ’Social'],
         cpDelta: 10,
         description:
           'Chrome-laced sensory boosters, neon subdermal markings, and behavioral doll-chip routing designed for Night City pleasure districts.',
@@ -1428,7 +1428,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'Species-Quirks-5',
         title: 'Pon Farr',
         universe: 'Star Trek',
-        tags: ['Physical', 'Mental'],
+        tags: ['Physical’, ’Mental'],
         cpDelta: 6,
         requires: ['Vulcan'],
         description:
@@ -1438,7 +1438,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'Species-Quirks-6',
         title: 'Ardat-Yakshi',
         universe: 'Mass Effect',
-        tags: ['Mental', 'Physical'],
+        tags: ['Mental’, ’Physical'],
         cpDelta: 10,
         requires: ['Asari'],
         description:
@@ -1475,7 +1475,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'Costume-Transformation-3',
         title: 'Symbiote Suit',
         universe: 'Universal',
-        tags: ['Wardrobe', 'Physical'],
+        tags: ['Wardrobe’, ’Physical'],
         cpDelta: -8,
         grantsTags: ['Symbiote Suit'],
         description:
@@ -1489,7 +1489,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         cpDelta: -20,
         requires: ['Symbiote Suit'],
         description:
-          'The Symbiotes, or Klyntars, are an inorganic, amorphous, and symbiotic species created from the Living Abyss at the dawn of the universe by the elder god of darkness, Knull. An incident that destabilized the symbiote hive-mind led to the Klyntars rebelling against their creator, ultimately imprisoning him within an artificial planet. They named both the planet and themselves "Klyntar," meaning "cage" in their language. Symbiotes are genderless beings that reproduce asexually, and while they lack individual names without a host, they differentiate themselves through unique emotional patterns. They feed on their host’s adrenaline and have a craving for phenethylamine, a chemical found in brains, which has led some symbiotes to consume the brains of other creatures. Fortunately, phenethylamine is also found in chocolate. When bonded with a host, Klyntars enhance their partner’s physical abilities and powers. They boost strength, durability, stamina, speed, agility, and can even provide a healing factor. For example, a normal human bonded with a symbiote could match or even surpass Spider-Man in strength. They also possess a range of other abilities, including ageless immortality, shapeshifting, mental communication with their host, reading the host’s memories, and controlling the host's actions to some degree (although strong-willed hosts can resist and even reverse this control). Klyntars can provide survival in extreme environments like space or underwater and possess a danger sense. Their latent psychic abilities make them resistant to telepaths as well.You can choose which symbiote to bond with, whether it’s an established one like Venom or Sleeper, or even create your own. Rest assured, your symbiote will never betray you.',
+          'The Symbiotes, or Klyntars, are an inorganic, amorphous, and symbiotic species created from the Living Abyss at the dawn of the universe by the elder god of darkness, Knull. An incident that destabilized the symbiote hive-mind led to the Klyntars rebelling against their creator, ultimately imprisoning him within an artificial planet. They named both the planet and themselves "Klyntar," meaning "cage" in their language. Symbiotes are genderless beings that reproduce asexually, and while they lack individual names without a host, they differentiate themselves through unique emotional patterns. They feed on their host’s adrenaline and have a craving for phenethylamine, a chemical found in brains, which has led some symbiotes to consume the brains of other creatures. Fortunately, phenethylamine is also found in chocolate. When bonded with a host, Klyntars enhance their partner’s physical abilities and powers. They boost strength, durability, stamina, speed, agility, and can even provide a healing factor. For example, a normal human bonded with a symbiote could match or even surpass Spider-Man in strength. They also possess a range of other abilities, including ageless immortality, shapeshifting, mental communication with their host, reading the host’s memories, and controlling the host’s actions to some degree (although strong-willed hosts can resist and even reverse this control). Klyntars can provide survival in extreme environments like space or underwater and possess a danger sense. Their latent psychic abilities make them resistant to telepaths as well.You can choose which symbiote to bond with, whether it’s an established one like Venom or Sleeper, or even create your own. Rest assured, your symbiote will never betray you.',
       },
       {
         id: 'Costume-Transformation-5',
@@ -1509,7 +1509,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         cpDelta: 5,
         requires: ['Symbiote Suit'],
         description:
-          'Whenever the suit is Hungry, it's tight around your neck.',
+          'Whenever the suit is Hungry, it’s tight around your neck.',
       },
       {
         id: 'Costume-Transformation-7',
@@ -1536,7 +1536,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         tags: ['Mental'],
         cpDelta: -8,
         description:
-          'Your livd Past Life. You shall have all their memories and skills, you'll be able to act just like they did.',
+          'Your livd Past Life. You shall have all their memories and skills, you’ll be able to act just like they did.',
       },
     ],
   },
