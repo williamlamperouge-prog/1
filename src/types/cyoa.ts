@@ -1,3 +1,5 @@
+import { CYOA_CHAPTER_VALUES, CYOA_TAG_VALUES, ENTRY_SECTIONS } from '../data/constants';
+
 export type SectionId =
   | 'all'
   | 'meta'
@@ -20,19 +22,8 @@ export interface SectionMeta {
   subtitle: string;
 }
 
-export type CyoaTag =
-  | 'Mental'
-  | 'Physical'
-  | 'Wardrobe'
-  | 'Enemy'
-  | 'Movement'
-  | 'Social'
-  | 'Behaviour'
-  | 'Species'
-  | 'Power'
-  | 'Device'
-  | 'System'
-  | 'Meta Perk';
+/** Tag values live in CYOA_TAG_VALUES (src/data/constants.ts) - add new tags there. */
+export type CyoaTag = (typeof CYOA_TAG_VALUES)[number];
 
 export type PowerCategory =
   | 'Lesser Powers'
@@ -83,18 +74,8 @@ export interface DifficultyOption {
   notes: string;
 }
 
-export type EntrySectionType =
-  | 'meta'
-  | 'character'
-  | 'powers-origin'
-  | 'skills'
-  | 'items'
-  | 'companions'
-  | 'missions'
-  | 'difficulty'
-  | 'scenario'
-  | 'powers'
-  | 'setting';
+/** Section values live in ENTRY_SECTIONS (src/data/constants.ts) - add new sections there. */
+export type EntrySectionType = (typeof ENTRY_SECTIONS)[number];
 
 export interface SectionEntryOption {
   id: string;
@@ -196,12 +177,8 @@ export interface CyoaGroup {
   number: string;
   title: string;
   subtitle: string;
-  chapter:
-    | 'Mind & Psyche'
-    | 'Form & Species'
-    | 'Wardrobe & Restraint'
-    | 'Fate & Systems'
-    | 'Drawbacks Meta';
+  /** Chapter values live in CYOA_CHAPTER_VALUES (src/data/constants.ts). */
+  chapter: (typeof CYOA_CHAPTER_VALUES)[number];
   polarity?: 'perk' | 'drawback' | 'mixed';
   options: CyoaOption[];
   isCustom?: boolean;
