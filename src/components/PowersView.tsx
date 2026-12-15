@@ -18,6 +18,7 @@ import {
   formatCpDelta,
   parseCpInput,
   parsePrerequisitesInput,
+  combineGroups,
 } from '../utils/cyoaEngine';
 import { CustomSectionEntryCard } from './CustomSectionEntryCard';
 import { InlineEditField } from './InlineEditField';
@@ -62,7 +63,7 @@ export const PowersView: React.FC<PowersViewProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<PowerCategory | 'ALL'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const allGroups = [...groups, ...state.customGroups];
+  const allGroups = combineGroups(groups, state.customGroups);
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
   const originHit = findOriginById(
     state.selectedOriginId,

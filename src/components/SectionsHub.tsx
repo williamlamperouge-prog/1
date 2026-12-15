@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import type { BuildState, SectionId } from '../types/cyoa';
 import { CYOA_SECTIONS } from '../data/sectionsCatalog';
 import { CYOA_GROUPS } from '../data/cyoaGroups';
-import { buildOptionIndex } from '../utils/cyoaEngine';
+import { buildOptionIndex, combineGroups } from '../utils/cyoaEngine';
 
 interface SectionsHubProps {
   activeSection: SectionId;
@@ -16,7 +16,7 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
   onSelectSection,
 }) => {
   const optionIndex = useMemo(
-    () => buildOptionIndex([...CYOA_GROUPS, ...state.customGroups]),
+    () => buildOptionIndex(combineGroups(CYOA_GROUPS, state.customGroups)),
     [state.customGroups]
   );
   const perkCount = useMemo(

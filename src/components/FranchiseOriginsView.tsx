@@ -16,6 +16,7 @@ import {
   formatCpDelta,
   parseCpInput,
   parsePrerequisitesInput,
+  combineGroups,
 } from '../utils/cyoaEngine';
 import { InlineEditField } from './InlineEditField';
 import { LoreText } from './LoreText';
@@ -54,7 +55,7 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
   const [ratingView, setRatingView] = useState<'all' | ContentRating>('all');
   const [listedOnly, setListedOnly] = useState(false);
 
-  const allGroups = [...groups, ...state.customGroups];
+  const allGroups = combineGroups(groups, state.customGroups);
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
   const entryIds = collectAllSelectedEntryIds(state);
 

@@ -11,7 +11,7 @@ import {
   SETTING_MODIFIER_OPTIONS,
 } from '../data/powersAndSetting';
 import { FRANCHISE_ORIGINS } from '../data/franchiseOrigins';
-import { applyIdOverrideToId } from '../utils/cyoaEngine';
+import { applyIdOverrideToId, combineGroups } from '../utils/cyoaEngine';
 
 interface IdRow {
   originalId: string;
@@ -79,7 +79,7 @@ export const IdRegistryModal: React.FC<IdRegistryModalProps> = ({
       });
     };
 
-    for (const group of [...groups, ...state.customGroups]) {
+    for (const group of combineGroups(groups, state.customGroups)) {
       for (const option of group.options) {
         push(
           option.id,

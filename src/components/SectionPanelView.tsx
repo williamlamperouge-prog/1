@@ -23,6 +23,7 @@ import {
   parseCpInput,
   parsePrerequisitesInput,
   parseStartingCpInput,
+  combineGroups,
 } from '../utils/cyoaEngine';
 import { CustomSectionEntryCard } from './CustomSectionEntryCard';
 import { InlineEditField } from './InlineEditField';
@@ -72,7 +73,7 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
   onUpdateOverride,
   onClearOverride,
 }) => {
-  const allGroups = [...groups, ...state.customGroups];
+  const allGroups = combineGroups(groups, state.customGroups);
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
   const originHit = findOriginById(
     state.selectedOriginId,
@@ -358,7 +359,7 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
   const entries = SECTION_ENTRIES.filter((e) => e.section === section).map((e) =>
     applySectionEntryOverride(e, state.entryOverrides)
   );
-  const allGroups = [...groups, ...state.customGroups];
+  const allGroups = combineGroups(groups, state.customGroups);
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
   const originHit = findOriginById(
     state.selectedOriginId,

@@ -20,6 +20,7 @@ import {
   findScenarioById,
   findSectionEntryById,
   formatCpDelta,
+  combineGroups,
 } from '../utils/cyoaEngine';
 import { LoreText } from './LoreText';
 
@@ -55,7 +56,7 @@ export const BuildSummaryView: React.FC<BuildSummaryViewProps> = ({
   onNavigateSection,
 }) => {
   const allGroups = applyOverridesToGroups(
-    [...groups, ...state.customGroups],
+    combineGroups(groups, state.customGroups),
     state.entryOverrides
   );
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);

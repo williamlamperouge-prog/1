@@ -14,6 +14,7 @@ import {
   findScenarioById,
   findSectionEntryById,
   formatCpDelta,
+  combineGroups,
 } from '../utils/cyoaEngine';
 
 interface BuildLedgerSidebarProps {
@@ -57,7 +58,7 @@ export const BuildLedgerSidebar: React.FC<BuildLedgerSidebarProps> = ({
   onOpenPowersOrigin,
   onOpenSummary,
 }) => {
-  const allGroups = [...groups, ...state.customGroups];
+  const allGroups = combineGroups(groups, state.customGroups);
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
   const powerIndex = buildPowerIndex(POWER_OPTIONS, state.entryOverrides);
   const settingIndex = buildSettingIndex(SETTING_MODIFIER_OPTIONS, state.entryOverrides);
