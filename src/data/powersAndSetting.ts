@@ -390,17 +390,17 @@ You may even generate abilities unique to yourself through enough experience and
   },
   // Fusions & Upgrades
   {
-    id: 'pwr-Fusions-Upgrades-1',
+    id: 'pwr-mind-sanctum-fusion',
     title: 'Palace-Sanctum Synthesis',
     category: 'Fusions & Upgrades',
     universe: 'Universal',
     cpDelta: -12,
-    requires: ['Mind-Palace'],
+    requires: ['mind-palace'],
     description:
       'Fuses your Mind-Palace with physical space, allowing you to summon physical furniture, ink archives, and defensive golems out of memory.',
   },
   {
-    id: 'pwr-Fusions-Upgrades-2',
+    id: 'pwr-cyborg-nanite-upgrade',
     title: 'Living Chassis Overclock',
     category: 'Fusions & Upgrades',
     universe: 'Universal',

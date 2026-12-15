@@ -23,7 +23,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         universe: 'Universal',
         tags: ['Mental'],
         cpDelta: 5,
-        requires: ['mind-palace'],
+        requires: ['Mind-Palace'],
         description:
           'Despite your inner sanctum, your outermost cognitive courtyard broadcasts unguarded surface impressions to nearby telepaths and perceptive observers.',
       },
@@ -33,7 +33,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         universe: 'Universal',
         tags: ['Mental'],
         cpDelta: 6,
-        requires: ['mind-palace'],
+        requires: ['Mind-Palace'],
         description:
           'You absorb the negative emotions of everyone within a 50-meter radius, forcing your mental palace to constantly process ambient distress.',
       },
@@ -845,7 +845,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     chapter: 'Form & Species',
     options: [
       {
-        id: 'BQ-1',
+        id: 'rapunzel-hair',
         title: 'Rapunzel, Rapunzel, Let Down Your Hair',
         universe: 'Universal',
         tags: ['Physical'],
@@ -889,12 +889,12 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Guilds, syndicates, and traffickers across worlds consider you a prized acquisition and prioritize capturing you alive.',
       },
       {
-        id: 'OS-3',
+        id: 'downcast-eyes',
         title: 'Downcast Eyes',
         universe: 'Gor',
         tags: ['Behaviour'],
         cpDelta: 5,
-        requires: ['Kajira'],
+        requires: ['gor-kajira'],
         description:
           'Strict Gorean discipline locks your gaze politely downward in the presence of free citizens unless explicitly commanded to look up.',
       },
@@ -1568,7 +1568,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     polarity: 'perk',
     options: [
       {
-        id: 'Drawbacks-Meta-1',
+        id: 'meta-countdown',
         title: 'Countdown',
         universe: 'Universal',
         tags: ['Meta Perk'],
@@ -1586,7 +1586,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Grants a 30-day transition buffer upon arrival where sudden physiological or behavioral drawbacks ease in gradually instead of striking mid-ambush.',
       },
       {
-        id: 'Drawbacks-Meta-3',
+        id: 'meta-item-fusion',
         title: 'Item Fusion',
         universe: 'Universal',
         tags: ['Meta Perk'],
@@ -1595,7 +1595,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'When selecting any Objects of Power of the same type, the resulting fused OoP inherits the combined attributes, strengths, and abilities of its constituent OoPs.',
       },
       {
-        id: 'Drawbacks-Meta-4',
+        id: 'meta-hybrid',
         title: 'Hybrid',
         universe: 'Universal',
         tags: ['Meta Perk'],
@@ -1605,7 +1605,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'You are now able to become a hybrid of two Races, taking on aspects of both in your appearance. This will emphasise both strengths and, if possible, mask or eliminate their weaknesses. You will be considered even more of an oddity with this.',
       },
       {
-        id: 'Drawbacks-Meta-5',
+        id: 'meta-trybrid-wait-more',
         title: 'Trybrid Wait More',
         universe: 'Universal',
         tags: ['Meta Perk'],

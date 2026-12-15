@@ -210,7 +210,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Feudal Space Opera',
     origins: [
       {
-        id: 'dune-1',
+        id: 'dune-mentat',
         title: 'Mentat',
         cpDelta: -10,
         isListedArchetype: true,
