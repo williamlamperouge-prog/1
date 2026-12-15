@@ -11,7 +11,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     plateCaption: 'Plate I — Architectural Mnemonics and Cognitive Chambers',
     options: [
       {
-        id: 'mind-palace',
+        id: 'Mind-Psyche-1',
         title: 'Mind-Palace',
         universe: 'Universal',
         tags: ['Mental'],
@@ -21,7 +21,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Your mind is a palace you have absolute control over; you are immune to all Mental abilities below Mythical level, and you can freely control your own mind, possess enhanced thought speed and perfect memory. In addition, you learn things much faster than the average person and can freely change your own mental scape.',
       },
       {
-        id: 'open-book',
+        id: 'Mind-Psyche-2',
         title: 'Open Book (Surface Thoughts Only)',
         universe: 'Universal',
         tags: ['Mental'],
@@ -32,7 +32,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Despite your inner sanctum, your outermost cognitive courtyard broadcasts unguarded surface impressions to nearby telepaths and perceptive observers.',
       },
       {
-        id: 'empathic-sponge',
+        id: 'Mind-Psyche-3',
         title: 'Empathic Sponge',
         universe: 'Universal',
         tags: ['Mental'],
@@ -43,7 +43,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'You absorb the negative emotions of everyone within a 50-meter radius, forcing your mental palace to constantly process ambient distress.',
       },
       {
-        id: 'bene-gesserit-mental',
+        id: 'Mind-Psyche-4',
         title: 'Bene Gesserit',
         universe: 'Dune',
         tags: ['Mental'],
@@ -63,7 +63,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     chapter: 'Form & Species',
     options: [
       {
-        id: 'case-53-visage',
+        id: 'Monster-Appearance-1',
         title: 'Case 53 Visage',
         universe: 'Parahumans',
         tags: ['Physical'],
@@ -73,7 +73,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Your physiology bears unmistakable inhuman alterations—asymmetrical plating, unusual coloration, or a stark anomalous mark impossible to conceal easily.',
       },
       {
-        id: 'extra-eyes',
+        id: 'Monster-Appearance-2',
         title: 'Extra Eyes',
         universe: 'Universal',
         tags: ['Physical'],
@@ -83,7 +83,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Additional functional eyes open across your brow or temples, widening your field of view while drawing immediate stares in polite company.',
       },
       {
-        id: 'compound-eyes',
+        id: 'Monster-Appearance-3',
         title: 'Compound Eyes',
         universe: 'Universal',
         tags: ['Physical'],
@@ -93,7 +93,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Faceted insectoid lenses replace your standard irises and sclera, granting rapid motion tracking at the cost of uncanny expressionlessness.',
       },
       {
-        id: 'cyclops-eye',
+        id: 'Monster-Appearance-4',
         title: 'Cyclops Eye',
         universe: 'Universal',
         tags: ['Physical'],
@@ -103,7 +103,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'A single prominent central eye dominates your face, altering depth perception and making standard eyewear useless.',
       },
       {
-        id: 'tendril-hair',
+        id: 'Monster-Appearance-5',
         title: 'Tendril Hair',
         universe: 'Universal',
         tags: ['Physical'],
@@ -113,7 +113,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Your hair shifts into prehensile, mildly responsive tendrils that coil independently when you are startled or distracted.',
       },
       {
-        id: 'detachable-limbs',
+        id: 'Monster-Appearance-6',
         title: 'Detachable Limbs',
         universe: 'Universal',
         tags: ['Physical'],
@@ -123,7 +123,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Your joints separate cleanly without bleeding and reattach on contact, though stray limbs have a habit of being misplaced or borrowed.',
       },
       {
-        id: 'sensitive-ears',
+        id: 'Monster-Appearance-7',
         title: 'Sensitive Ears',
         universe: 'Universal',
         tags: ['Physical'],
@@ -133,7 +133,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Elongated or hyper-receptive ears amplify whispers and subtle touches alike, reacting visibly to temperature and tone.',
       },
       {
-        id: 'borrowed-face',
+        id: 'Monster-Appearance-8',
         title: 'Borrowed Face',
         universe: 'Universal',
         tags: ['Physical'],
@@ -152,7 +152,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     chapter: 'Wardrobe & Restraint',
     options: [
       {
-        id: 'chafing-fit',
+        id: 'Wardrobe-Malfunction-1',
         title: 'Chafing Fit',
         universe: 'Universal',
         tags: ['Wardrobe'],
@@ -162,7 +162,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Every garment you wear fits slightly off-cut at seams and collars, nagging your posture and demanding constant adjustment.',
       },
       {
-        id: 'one-colour-law',
+        id: 'Wardrobe-Malfunction-1',
         title: 'One Colour Law',
         universe: 'Universal',
         tags: ['Wardrobe'],
@@ -181,7 +181,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     chapter: 'Fate & Systems',
     options: [
       {
-        id: 'cultist-magnet',
+        id: 'Summoning-1',
         title: 'Cultist Magnet',
         universe: 'Universal',
         tags: ['Enemy'],
@@ -191,7 +191,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Zealots try to summon you; secretive orders treat your name or metaphysical signature as an irresistible beacon.',
       },
       {
-        id: 'wrong-number',
+        id: 'Summoning-2',
         title: 'Wrong Number',
         universe: 'Universal',
         tags: ['Movement'],
@@ -210,7 +210,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     chapter: 'Fate & Systems',
     options: [
       {
-        id: 'naked-arrival',
+        id: 'Teleportation-Portal-1',
         title: 'Naked Arrival',
         universe: 'Universal',
         tags: ['Movement'],
@@ -220,7 +220,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Portals, teleports, and spatial jumps consistently leave worn garments and carried satchels behind at the point of departure.',
       },
       {
-        id: 'sticky-gel',
+        id: 'Teleportation-Portal-2',
         title: 'Sticky Gel',
         universe: 'Universal',
         tags: ['Movement'],
@@ -239,7 +239,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     chapter: 'Wardrobe & Restraint',
     options: [
       {
-        id: 'status-tattoos',
+        id: 'Humiliation-1',
         title: 'Status Tattoos',
         universe: 'Universal',
         tags: ['Social'],
@@ -249,7 +249,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Ornate arcane script along your collarbones and wrists openly displays your current station, allegiance, and active vows.',
       },
       {
-        id: 'blush-of-shame',
+        id: 'Humiliation-2',
         title: 'Blush of Shame',
         universe: 'Universal',
         tags: ['Physical'],
@@ -259,7 +259,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Your entire face, chest, and ears turn bright crimson at the slightest teasing or praise, betraying every flicker of flustered emotion.',
       },
       {
-        id: 'scoreboard',
+        id: 'Humiliation-3',
         title: 'Scoreboard',
         universe: 'Universal',
         tags: ['Social'],
@@ -279,7 +279,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     chapter: 'Mind & Psyche',
     options: [
       {
-        id: 'sissy-protocol',
+        id: 'Feminisation-1',
         title: 'Sissy Protocol',
         universe: 'Universal',
         tags: ['Behaviour'],
@@ -289,7 +289,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'A foundational conditioning suite rewriting habits, self-presentation, and deference cues toward delicate, theatrical femininity.',
       },
       {
-        id: 'princess-training',
+        id: 'Feminisation-2',
         title: 'Princess Training',
         universe: 'Universal',
         tags: ['Behaviour'],
@@ -300,7 +300,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Instinctive familiarity with formal tea service, high-society deference, and ornamental poise under scrutiny.',
       },
       {
-        id: 'maidens-voice',
+        id: 'Feminisation-3',
         title: "Maiden's Voice",
         universe: 'Universal',
         tags: ['Behaviour'],
@@ -311,7 +311,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Your vocal pitch and cadence settle permanently into a light, melodious register that rises slightly when flustered.',
       },
       {
-        id: 'etiquette-rewrite',
+        id: 'Feminisation-4',
         title: 'Etiquette Rewrite',
         universe: 'Universal',
         tags: ['Behaviour'],
@@ -322,7 +322,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Blunt phrasing is filtered into polite deferential speech; interruptions and coarse slang become physically awkward to utter.',
       },
       {
-        id: 'courtly-posture',
+        id: 'Feminisation-5',
         title: 'Courtly Posture',
         universe: 'Universal',
         tags: ['Behaviour'],
@@ -333,7 +333,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Spine aligned, shoulders drawn neatly back, knees together when seated—your muscle memory enforces salon posture.',
       },
       {
-        id: 'graceful-gait',
+        id: 'Feminisation-6',
         title: 'Graceful Gait',
         universe: 'Universal',
         tags: ['Behaviour'],
@@ -344,7 +344,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Your stride shortens into measured, swaying steps suited for heeled footwear and narrow hems.',
       },
       {
-        id: 'compliment-magnet',
+        id: 'Feminisation-7',
         title: 'Compliment Magnet',
         universe: 'Universal',
         tags: ['Enemy'],
@@ -354,7 +354,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Rivals and strangers alike feel compelled to deliver pointed, patronizing praise about your appearance at inopportune moments.',
       },
       {
-        id: 'princess-aura',
+        id: 'Feminisation-8',
         title: 'Princess Aura',
         universe: 'Universal',
         tags: ['Social'],
@@ -364,7 +364,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'People instinctively treat you as high-maintenance royalty in need of chaperoning, pampering, or protective escort.',
       },
       {
-        id: 'curtsy-reflex',
+        id: 'Feminisation-9',
         title: 'Curtsy Reflex',
         universe: 'Universal',
         tags: ['Behaviour'],
@@ -383,7 +383,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     chapter: 'Form & Species',
     options: [
       {
-        id: 'gender-flux',
+        id: 'Transformation-1',
         title: 'Gender Flux',
         universe: 'Universal',
         tags: ['Physical'],
@@ -393,7 +393,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Your biological sex shifts reliably between male and female once every week, regardless of current wardrobe or circumstances.',
       },
       {
-        id: 'demi-human',
+        id: 'Transformation-2',
         title: 'Demi-Human',
         universe: 'Universal',
         tags: ['Species'],
@@ -403,7 +403,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Animal ears, tail, or subtle bestial markers mark you as part of a demi-human caste across most worlds.',
       },
       {
-        id: 'pokegirl-trait',
+        id: 'Transformation-3',
         title: 'Pokegirl',
         universe: 'Pokegirls',
         tags: ['Species'],
@@ -423,7 +423,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     chapter: 'Fate & Systems',
     options: [
       {
-        id: 'yandere-magnet',
+        id: 'Romance-1',
         title: 'Yandere Magnet',
         universe: 'Universal',
         tags: ['Enemy'],
@@ -433,7 +433,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Fixated, dangerously possessive admirers gravitate toward you and treat polite distance as a challenge.',
       },
       {
-        id: 'bad-boy-girl-magnet',
+        id: 'Romance-2',
         title: 'Bad-Boy/Girl Magnet',
         universe: 'Universal',
         tags: ['Enemy'],
@@ -452,7 +452,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     chapter: 'Wardrobe & Restraint',
     options: [
       {
-        id: 'ear-headband',
+        id: 'Pet-Play-1',
         title: 'Ear Headband',
         universe: 'Universal',
         tags: ['Wardrobe'],
@@ -462,7 +462,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'A velvet or lacquered ear headband snaps onto your brow and refuses removal in social spaces.',
       },
       {
-        id: 'kibble-craving',
+        id: 'Pet-Play-2',
         title: 'Kibble Craving',
         universe: 'Universal',
         tags: ['Behaviour'],
@@ -481,7 +481,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     chapter: 'Mind & Psyche',
     options: [
       {
-        id: 'personality-overlay',
+        id: 'Mind-Control-1',
         title: 'Personality Overlay',
         universe: 'Universal',
         tags: ['Mental'],
@@ -491,7 +491,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'A secondary persona template rests atop your baseline temperament, softening defiance and foregrounding compliance.',
       },
       {
-        id: 'trigger-word',
+        id: 'Mind-Control-2',
         title: 'Trigger Word',
         universe: 'Universal',
         tags: ['Mental'],
@@ -503,7 +503,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'A common everyday word drops you immediately into a quiet, suggestible trance for several minutes. Choose it carefully.',
       },
       {
-        id: 'name-drift',
+        id: 'Mind-Control-3',
         title: 'Name Drift',
         universe: 'Universal',
         tags: ['Mental'],
@@ -522,7 +522,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     chapter: 'Wardrobe & Restraint',
     options: [
       {
-        id: 'dronification',
+        id: 'Objectification-1',
         title: 'Dronification',
         universe: 'Universal',
         tags: ['Mental', 'Wardrobe'],
@@ -532,7 +532,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Visor-assisted conditioning reduces emotional noise into crisp numbered directives and obedient protocol states.',
       },
       {
-        id: 'host-classification',
+        id: 'Objectification-2',
         title: 'Host Classification',
         universe: 'Westworld',
         tags: ['System', 'Mental'],
@@ -542,7 +542,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Diagnostic loops, narrative script hooks, and voice-command freeze privileges treat you as a park Host.',
       },
       {
-        id: 'doll-joints',
+        id: 'Objectification-3',
         title: 'Doll Joints',
         universe: 'Universal',
         tags: ['Physical'],
@@ -561,7 +561,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     chapter: 'Wardrobe & Restraint',
     options: [
       {
-        id: 'latex-magnet',
+        id: 'Encasement-1',
         title: 'Latex Magnet',
         universe: 'Universal',
         tags: ['Wardrobe'],
@@ -571,7 +571,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Any protective suit, liner, or rainwear you acquire morphs into high-gloss, form-fitting synthetic latex.',
       },
       {
-        id: 'resin-nap',
+        id: 'Encasement-2',
         title: 'Resin Nap',
         universe: 'Universal',
         tags: ['Physical'],
@@ -590,7 +590,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     chapter: 'Wardrobe & Restraint',
     options: [
       {
-        id: 'spotlight-curse',
+        id: 'Exhibitionism-1',
         title: 'Spotlight Curse',
         universe: 'Universal',
         tags: ['Social'],
@@ -611,7 +611,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     plateCaption: 'Plate III — Curio Cabinet of Restraints, Ribbons, and Amber Seals',
     options: [
       {
-        id: 'hobble-skirt',
+        id: 'Light-Bondage-1',
         title: 'Hobble Skirt',
         universe: 'Universal',
         tags: ['Wardrobe'],
@@ -621,7 +621,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'All lower garments taper sharply below the knee, restricting your pace to short, measured steps.',
       },
       {
-        id: 'ankle-shackle',
+        id: 'Light-Bondage-2',
         title: 'Ankle Shackle',
         universe: 'Universal',
         tags: ['Wardrobe'],
@@ -631,7 +631,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Linked silvered cuffs circle your ankles with a short chain that chimes lightly whenever you run or jump.',
       },
       {
-        id: 'leather-mitts',
+        id: 'Light-Bondage-3',
         title: 'Leather Mitts',
         universe: 'Universal',
         tags: ['Wardrobe'],
@@ -641,7 +641,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Laced fingerless-free leather mitts enclose your hands, forcing reliance on allies for locks, knots, and fine tools.',
       },
       {
-        id: 'wrist-cuffs',
+        id: 'Light-Bondage-4',
         title: 'Wrist Cuffs',
         universe: 'Universal',
         tags: ['Wardrobe'],
@@ -651,7 +651,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Matched padded cuffs with small D-rings remain clasped to your wrists as permanent wardrobe hardware.',
       },
       {
-        id: 'thigh-straps',
+        id: 'Light-Bondage-5',
         title: 'Thigh Straps',
         universe: 'Universal',
         tags: ['Wardrobe'],
@@ -670,7 +670,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     chapter: 'Form & Species',
     options: [
       {
-        id: 'rapunzel-hair',
+        id: 'BQ-1',
         title: 'Rapunzel, Rapunzel, Let Down Your Hair',
         universe: 'Universal',
         tags: ['Physical'],
@@ -697,7 +697,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     chapter: 'Wardrobe & Restraint',
     options: [
       {
-        id: 'owner-radar',
+        id: 'OS-1',
         title: 'Owner Radar',
         universe: 'Universal',
         tags: ['Mental'],
@@ -707,7 +707,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'You always know the exact direction and distance to your nearest designated owner or contract holder.',
       },
       {
-        id: 'slavers-favourite',
+        id: 'OS-2',
         title: "Slaver's Favourite",
         universe: 'Universal',
         tags: ['Enemy', 'Social'],
@@ -717,7 +717,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Guilds, syndicates, and traffickers across worlds consider you a prized acquisition and prioritize capturing you alive.',
       },
       {
-        id: 'downcast-eyes',
+        id: 'OS-3',
         title: 'Downcast Eyes',
         universe: 'Gor',
         tags: ['Behaviour'],
@@ -737,7 +737,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     chapter: 'Fate & Systems',
     options: [
       {
-        id: 'aegis-ward',
+        id: 'Power-Systems-1',
         title: 'Aegis Ward',
         universe: 'Universal',
         tags: ['Power'],
@@ -747,7 +747,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'A reactive kinetic and metaphysical barrier absorbs sudden lethal blows and stabilizes harsh environmental hazards.',
       },
       {
-        id: 'arcane-conduit',
+        id: 'Power-Systems-2',
         title: 'Arcane Conduit',
         universe: 'Universal',
         tags: ['Power'],
@@ -757,7 +757,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Deep internal reserves allow you to learn, channel, and harmonize local magic systems without burning out.',
       },
       {
-        id: 'step-between-shadows',
+        id: 'Power-Systems-3',
         title: 'Shadow Blink',
         universe: 'Universal',
         tags: ['Power', 'Movement'],
@@ -778,7 +778,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     plateCaption: 'Plate II — Comparative Morphology of Outer-Realm Lineages',
     options: [
       {
-        id: 'species-angel',
+        id: 'species-1',
         title: 'Angel',
         universe: 'Universal',
         tags: ['Species'],
@@ -788,7 +788,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'You become an Angel. Luminous wings, resonant voice, and incorruptible radiance reshape your silhouette around your baseline physique.',
       },
       {
-        id: 'species-demon',
+        id: 'species-2',
         title: 'Demon',
         universe: 'Universal',
         tags: ['Species'],
@@ -798,7 +798,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'You become a Demon. Horns, tail, or ember-marked eyes shift unpredictably while preserving your preferred body type as their base.',
       },
       {
-        id: 'species-quarian',
+        id: 'species-3',
         title: 'Quarian',
         universe: 'Mass Effect',
         tags: ['Species'],
@@ -806,10 +806,10 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         rating: 'sfw',
         grantsTags: ['Quarian'],
         description:
-          'Dextro-amino migrant physiology with three-fingered dexterity, digitigrade legs, and lifelong technical intuition.',
+          'So you're a Quarian. I'm sorry this happened to you. It's a shame to be one of the individuals who lost their home to their own mismanagement of their AI and have since spent your days living on cobbled-together ships with species naturally weak immune system meaning you all need to wear pressurized suits to survive. If people know how human you looked under the mask, you might not be called suit-rat so much. Be careful with eating human food; similar to a Turian, you're a dextro-protein race.',
       },
       {
-        id: 'species-mamono',
+        id: 'species-4',
         title: 'Mamono',
         universe: 'Monster Girl Encyclopedia',
         tags: ['Species'],
@@ -820,7 +820,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Mana-infused monster-lineage anatomy carrying enchanting presence and supernatural resilience.',
       },
       {
-        id: 'species-drow',
+        id: 'species-5',
         title: 'Drow',
         universe: 'Dungeons & Dragons',
         tags: ['Species'],
@@ -831,7 +831,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Underdark elven heritage granting obsidian skin, silver hair, darkvision, and innate faerie-fire sorcery.',
       },
       {
-        id: 'species-program',
+        id: 'species-6',
         title: 'Program',
         universe: 'Tron',
         tags: ['Species'],
@@ -841,7 +841,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Digital circuitry lines trace across your skin, paired with an identity disc capable of storing memories and subroutines.',
       },
       {
-        id: 'species-vulcan',
+        id: 'species-7',
         title: 'Vulcan',
         universe: 'Star Trek',
         tags: ['Species'],
@@ -852,17 +852,17 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Pointed ears, copper-based blood, superior strength, and touch-telepathic discipline rooted in Surakian logic.',
       },
       {
-        id: 'species-krogan',
+        id: 'species-8',
         title: 'Krogan',
         universe: 'Mass Effect',
         tags: ['Species'],
         cpDelta: -14,
         rating: 'sfw',
         description:
-          'Redundant organ suites, armored cranial crest, and legendary battlefield durability.',
+          'Your race is idiots. Growing up on a harsh world granting your kind exponential reproductive on top of rapid healing, lifespan potentially exceeding an Asari, great strength, the ability to survive with barely any little water and multiple redundant organs... and they screwed it all up. Intentionally breeding rapidly, demanding more worlds after helping with the Rachni, then starting a war against all of the other races, it was bound for them to drop the Genophage on your kind. Though god was it overtop to set it in a way that makes your kind birth thousands of stillborn instead of just reducing fertility. If you happen to be a biotic, you will likely be a monster most cannot stop once you've become a fully trained Battlemaster. You can actually eat any kind of food because of your redundant biology, including drinking alcohol that would be radioactive to others.',
       },
       {
-        id: 'species-asari',
+        id: 'species-9',
         title: 'Asari',
         universe: 'Mass Effect',
         tags: ['Species'],
@@ -870,30 +870,30 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         rating: 'sfw',
         grantsTags: ['Asari'],
         description:
-          'Millennium lifespan, neural melding affinity, and natural biotic potential with azure crest plumage.',
+          'You're an Asari? Assuming female unless you've done something very interesting and turned yourself into the first-ever male Asari. Your kind mates by melding your minds together, right and pulling the best genetic traits from your partner to make more Asari. Must be nice knowing you're automatically a biotic, though an amp can still help. With proper training of your abilities and spending a few centuries growing your power, you might become one of the more biotically powerful individuals in the galaxy.',
       },
       {
-        id: 'species-turian',
+        id: 'species-10',
         title: 'Turian',
         universe: 'Mass Effect',
         tags: ['Species'],
         cpDelta: -8,
         rating: 'sfw',
         description:
-          'Metallic carapace plating evolved against solar radiation and disciplined military bearing.',
+          'Ah, yes, a Turian. One of the avian like aliens from the world of Palaven, heard your kind were uplifted by the Salarians to deal with the Krogans and became the military arm of the Citadel. Be careful with human food, as your dextro-protein race makes it poisonous to you.',
       },
       {
-        id: 'species-salarian',
+        id: 'species-11',
         title: 'Salarian',
         universe: 'Mass Effect',
         tags: ['Species'],
         cpDelta: -8,
         rating: 'sfw',
         description:
-          'Hyper-accelerated metabolism, photographic recall, and rapid-fire analytical thought.',
+          'Hello, little froggy, what are you doing here? Hopefully you know wasting your valuable 40 years of life here is not optimal, right? As a Salarian you hail from the planet Sur'Kesh and are the second species to find and join the Citadel after the Asari. Your kind are noted for extremely fast metabolisms, which grant you increased speed in talking, speaking, and somewhat movement. This runs counter to the fact that it also means you only live 40 years and are notably frailer than other species. There are not a lot of females in your species, because your society decided to make it so only 10% of eggs laid by a female can be fertilized by a male. This does somewhat stop the same situation the Krogans caused by overpopulating.',
       },
       {
-        id: 'species-saiyan',
+        id: 'species-12',
         title: 'Saiyan',
         universe: 'Dragon Ball',
         tags: ['Species'],
@@ -904,7 +904,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Warrior primate biology with ki mastery, adaptive combat growth, and a prehensile brown tail.',
       },
       {
-        id: 'species-namekian',
+        id: 'species-13',
         title: 'Namekian',
         universe: 'Dragon Ball',
         tags: ['Species'],
@@ -914,7 +914,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Water-sustained physiology with limb regeneration, acute hearing, and mystical Dragon Clan potential.',
       },
       {
-        id: 'species-hollow',
+        id: 'species-14',
         title: 'Hollow',
         universe: 'Bleach',
         tags: ['Species'],
@@ -924,7 +924,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Spectral mask, chest hollow-hole, and raw spiritual pressure shaped by lingering hunger.',
       },
       {
-        id: 'species-arrancar',
+        id: 'species-15',
         title: 'Arrancar',
         universe: 'Bleach',
         tags: ['Species'],
@@ -934,7 +934,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Shattered-mask form uniting humanoid agility with a sealed Zanpakuto release state.',
       },
       {
-        id: 'species-titan',
+        id: 'species-16',
         title: 'Titan',
         universe: 'Attack on Titan',
         tags: ['Species'],
@@ -944,7 +944,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Steam-venting regenerative shifter lineage able to manifest a towering colossal chassis.',
       },
       {
-        id: 'species-betazoid',
+        id: 'species-17',
         title: 'Betazoid',
         universe: 'Star Trek',
         tags: ['Species'],
@@ -955,7 +955,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Pitch-black irises and innate telepathic/empathic perception of sentient minds around you.',
       },
       {
-        id: 'species-twilek',
+        id: 'species-18',
         title: "Twi'lek",
         universe: 'Star Wars',
         tags: ['Species'],
@@ -965,7 +965,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Expressive twin lekku head-tails and striking Ryloth coloration adapted for hot or arid worlds.',
       },
       {
-        id: 'species-navi',
+        id: 'species-19',
         title: "Na'vi",
         universe: 'Avatar',
         tags: ['Species'],
@@ -984,7 +984,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     chapter: 'Wardrobe & Restraint',
     options: [
       {
-        id: 'dimeritium-collar',
+        id: 'Devices-1',
         title: 'Dimeritium Collar & Shackle',
         universe: 'The Witcher',
         tags: ['Device', 'Wardrobe'],
@@ -994,7 +994,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Heavy dimeritium bands lock around your neck and wrists, dampening all supernatural channeling while leaving skin cold to the touch.',
       },
       {
-        id: 'leashed-damane',
+        id: 'Devices-2',
         title: 'Leashed Damane',
         universe: 'Wheel of Time',
         tags: ['Device', 'Wardrobe'],
@@ -1013,7 +1013,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     chapter: 'Fate & Systems',
     options: [
       {
-        id: 'tracker-implant',
+        id: 'Capture-1',
         title: 'Tracker Implant',
         universe: 'Universal',
         tags: ['Device'],
@@ -1032,7 +1032,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     chapter: 'Wardrobe & Restraint',
     options: [
       {
-        id: 'silk-only',
+        id: 'Clothing-Constraints-1',
         title: 'Silk Only',
         universe: 'Universal',
         tags: ['Wardrobe'],
@@ -1042,7 +1042,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Rough wool, denim, or Kevlar triggers fierce irritation; only fine silk may touch your skin.',
       },
       {
-        id: 'no-pants-mandate',
+        id: 'Clothing-Constraints-2',
         title: 'No Pants Mandate',
         universe: 'Universal',
         tags: ['Wardrobe'],
@@ -1052,7 +1052,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Trousers and leggings refuse to stay fastened; you are restricted to skirts, tunics, robes, or dresses.',
       },
       {
-        id: 'colour-of-the-day',
+        id: 'Clothing-Constraints-3',
         title: 'Colour of the Day',
         universe: 'Universal',
         tags: ['Wardrobe'],
@@ -1062,7 +1062,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Each dawn assigns an arbitrary colour mandate; wearing any other shade turns garments stiff and uncomfortable.',
       },
       {
-        id: 'pure-white-attire',
+        id: 'Clothing-Constraints-4',
         title: 'Pure White Attire',
         universe: 'Universal',
         tags: ['Wardrobe'],
@@ -1072,7 +1072,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'All outfits bleach to stark ceremonial white, showing every drop of dust, rain, or ink.',
       },
       {
-        id: 'gloves-always',
+        id: 'Clothing-Constraints-5',
         title: 'Gloves Always',
         universe: 'Universal',
         tags: ['Wardrobe'],
@@ -1082,7 +1082,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Removing your gloves in public feels deeply improper and leaves your fingers trembling.',
       },
       {
-        id: 'long-sleeves-mandate',
+        id: 'Clothing-Constraints-6',
         title: 'Long Sleeves Mandate',
         universe: 'Universal',
         tags: ['Wardrobe'],
@@ -1092,7 +1092,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Your forearms must remain covered at all times regardless of summer heat or physical labor.',
       },
       {
-        id: 'no-pockets',
+        id: 'Clothing-Constraints-7',
         title: 'No Pockets',
         universe: 'Universal',
         tags: ['Wardrobe'],
@@ -1111,7 +1111,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     chapter: 'Wardrobe & Restraint',
     options: [
       {
-        id: 'gilded-aviary',
+        id: 'Cages-Crates-1',
         title: 'Gilded Birdcage',
         universe: 'Universal',
         tags: ['Social', 'Device'],
@@ -1121,7 +1121,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'High-ranking patrons prefer housing you in ornate locked parlors or suspended conservatory cages rather than open quarters.',
       },
       {
-        id: 'transit-crate',
+        id: 'Cages-Crates-2',
         title: 'Transit Crate Protocol',
         universe: 'Universal',
         tags: ['Movement', 'Device'],
@@ -1140,7 +1140,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     chapter: 'Form & Species',
     options: [
       {
-        id: 'demigod-scent',
+        id: 'A-P-1',
         title: 'Demigod Scent',
         universe: 'Riordanverse',
         tags: ['Enemy'],
@@ -1151,7 +1151,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Your divine lineage emits an unmistakable aura that draws mythological monsters from miles around whenever you use technology or power.',
       },
       {
-        id: 'gland-flood',
+        id: 'A-P-2',
         title: 'Gland Flood',
         universe: 'Culture',
         tags: ['Physical'],
@@ -1161,7 +1161,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Culture drug glands secrete an intoxicating aphrodisiac cocktail under acute stress, and the voluntary cutoff switch is stuck open.',
       },
       {
-        id: 'ambient-arousal-field',
+        id: 'A-P-3',
         title: 'Ambient Arousal Field',
         universe: 'Universal',
         tags: ['Enemy', 'Social'],
@@ -1171,7 +1171,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'An involuntary pheromone haze radiates outward in closed rooms, lowering inhibitions and sparking chaotic distractions.',
       },
       {
-        id: 'taste-trap',
+        id: 'A-P-4',
         title: 'Taste Trap',
         universe: 'Universal',
         tags: ['Social'],
@@ -1190,7 +1190,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     chapter: 'Fate & Systems',
     options: [
       {
-        id: 'nemesis-beacon',
+        id: 'Superhero-1',
         title: 'Nemesis Beacon',
         universe: 'Universal',
         tags: ['Enemy'],
@@ -1200,7 +1200,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Every city you settle in rapidly breeds a theatrical supervillain personally obsessed with ruining your schedule.',
       },
       {
-        id: 'magical-girl-sequence',
+        id: 'Superhero-2',
         title: 'Magical Girl Transformation Sequence',
         universe: 'Universal',
         tags: ['Wardrobe', 'Social'],
@@ -1219,7 +1219,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     chapter: 'Form & Species',
     options: [
       {
-        id: 'cyborg-frame',
+        id: 'Body-Modification-1',
         title: 'Cyborg',
         universe: 'Universal',
         tags: ['Physical'],
@@ -1230,7 +1230,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Portions of your body become precision-engineered mechanical assemblies with upgradeable ports—your heart stays human while your nervous system gains machine speed.',
       },
       {
-        id: 'dlo-modular',
+        id: 'Body-Modification-2',
         title: 'DLO (Detachable Modular Limbs)',
         universe: 'Universal',
         tags: ['Physical', 'Device'],
@@ -1241,7 +1241,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Your limbs become robotic quick-release attachments operated by switch or vocal command; detached sockets end in sturdy suspension hooks for harmless restraint and easy reattachment.',
       },
       {
-        id: 'joytoy-overhaul',
+        id: 'Body-Modification-3',
         title: 'Joytoy Overhaul',
         universe: 'Cyberpunk 2077',
         tags: ['Physical', 'Social'],
@@ -1260,7 +1260,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     chapter: 'Form & Species',
     options: [
       {
-        id: 'quarian-immune',
+        id: 'Species-Quirks-1',
         title: 'Quarian Immune Compromise',
         universe: 'Mass Effect',
         tags: ['Physical'],
@@ -1271,7 +1271,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Your immune system reacts severely to foreign allergens and bacteria, requiring a sealed enviro-suit outside sterile habitats.',
       },
       {
-        id: 'sunlight-sensitivity',
+        id: 'Species-Quirks-2',
         title: 'Sunlight Sensitivity',
         universe: 'Dungeons & Dragons',
         tags: ['Physical'],
@@ -1282,7 +1282,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Direct daylight dazzles your eyes and drains precision until twilight or subterranean shadow returns.',
       },
       {
-        id: 'tail-weakness',
+        id: 'Species-Quirks-3',
         title: 'Tail Weakness',
         universe: 'Dragon Ball',
         tags: ['Physical'],
@@ -1293,7 +1293,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Grasping or squeezing your unconditioned tail instantaneously saps your strength and balance.',
       },
       {
-        id: 'unfiltered-empathy',
+        id: 'Species-Quirks-4',
         title: 'Unfiltered Empathy',
         universe: 'Star Trek',
         tags: ['Mental'],
@@ -1304,7 +1304,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'You cannot shut out intense emotional storms in crowded arenas or starships, risking sensory overload.',
       },
       {
-        id: 'pon-farr',
+        id: 'Species-Quirks-5',
         title: 'Pon Farr',
         universe: 'Star Trek',
         tags: ['Physical', 'Mental'],
@@ -1315,7 +1315,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Periodic biochemical fever erodes Vulcan emotional control, demanding ritual resolution or isolation.',
       },
       {
-        id: 'ardat-yakshi',
+        id: 'Species-Quirks-6',
         title: 'Ardat-Yakshi',
         universe: 'Mass Effect',
         tags: ['Mental', 'Physical'],
@@ -1323,7 +1323,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         requires: ['Asari'],
         rating: 'mature',
         description:
-          'A rare genetic anomaly turns neural melding fatally addictive to yourself and lethal to partners.',
+          'You are not a typical Asari, but one of the Demons of the Night Winds who was born with a genetic condition in your nervous system.This causes you to kill anyone who you meld with as your own nervous system overwhelms theirs and causes hemorrhaging in their brain. But in exchange, each time you do it, you become smarter, stronger, and more powerful.This condition furthermore makes you sterile and is manifested through Asari having children with other Asari.',
       },
     ],
   },
@@ -1335,7 +1335,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     chapter: 'Wardrobe & Restraint',
     options: [
       {
-        id: 'costume-maid',
+        id: 'Costume-Transformation-1',
         title: 'Maid',
         universe: 'Universal',
         tags: ['Wardrobe'],
@@ -1345,7 +1345,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'A crisp starched apron, ribboned headpiece, and tailored service uniform replace casual outfits whenever indoors.',
       },
       {
-        id: 'costume-bunny-suit',
+        id: 'Costume-Transformation-2',
         title: 'Bunny-Suit',
         universe: 'Universal',
         tags: ['Wardrobe'],
@@ -1355,7 +1355,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Satin strapless corset, starched cuffs, bow collar, and rabbit ears manifest as your default evening wear.',
       },
       {
-        id: 'symbiote-suit',
+        id: 'Costume-Transformation-3',
         title: 'Symbiote Suit',
         universe: 'Universal',
         tags: ['Wardrobe', 'Physical'],
@@ -1363,21 +1363,21 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         rating: 'sfw',
         grantsTags: ['Symbiote Suit'],
         description:
-          'A living, shifting carapace-fabric suit adapts instantaneously to any environment and mends minor tears.',
+          'A living, shifting suit adapts to any environment and mends minor tears.',
       },
       {
-        id: 'symbiotes-klyntar',
+        id: 'Costume-Transformation-4',
         title: 'Symbiotes: Klyntar',
         universe: 'Marvel',
         tags: ['Power'],
-        cpDelta: -10,
+        cpDelta: -20,
         requires: ['Symbiote Suit'],
         rating: 'sfw',
         description:
-          'True Klyntar heritage grants tendrils, wall-crawling, shape-shifted blades, and shared combat reflexes.',
+          'The Symbiotes, or Klyntars, are an inorganic, amorphous, and symbiotic species created from the Living Abyss at the dawn of the universe by the elder god of darkness, Knull. An incident that destabilized the symbiote hive-mind led to the Klyntars rebelling against their creator, ultimately imprisoning him within an artificial planet. They named both the planet and themselves "Klyntar," meaning "cage" in their language. Symbiotes are genderless beings that reproduce asexually, and while they lack individual names without a host, they differentiate themselves through unique emotional patterns. They feed on their host’s adrenaline and have a craving for phenethylamine, a chemical found in brains, which has led some symbiotes to consume the brains of other creatures. Fortunately, phenethylamine is also found in chocolate. When bonded with a host, Klyntars enhance their partner’s physical abilities and powers. They boost strength, durability, stamina, speed, agility, and can even provide a healing factor. For example, a normal human bonded with a symbiote could match or even surpass Spider-Man in strength. They also possess a range of other abilities, including ageless immortality, shapeshifting, mental communication with their host, reading the host’s memories, and controlling the host's actions to some degree (although strong-willed hosts can resist and even reverse this control). Klyntars can provide survival in extreme environments like space or underwater and possess a danger sense. Their latent psychic abilities make them resistant to telepaths as well.You can choose which symbiote to bond with, whether it’s an established one like Venom or Sleeper, or even create your own. Rest assured, your symbiote will never betray you.',
       },
       {
-        id: 'hungry-symbiote',
+        id: 'Costume-Transformation-5',
         title: 'Hungry Symbiote',
         universe: 'Universal',
         tags: ['Physical'],
@@ -1385,10 +1385,10 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         requires: ['Symbiote Suit'],
         rating: 'mature',
         description:
-          'Your living suit constantly craves ambient energy or caloric intake, growing restless and possessive when unfed.',
+          'Your living suit caloric intake is increased three fold.',
       },
       {
-        id: 'symbiote-choke',
+        id: 'Costume-Transformation-6',
         title: 'Symbiote Choke',
         universe: 'Universal',
         tags: ['Physical'],
@@ -1396,17 +1396,17 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         requires: ['Symbiote Suit'],
         rating: 'mature',
         description:
-          'Whenever you hesitate or disobey your suit’s instincts, its collar tightens gently to remind you of its grip.',
+          'Whenever the suit is Hungry, it's tight around your neck.',
       },
       {
-        id: 'battle-bikini-mandate',
-        title: 'Battle Bikini Mandate',
+        id: 'Costume-Transformation-7',
+        title: 'Battle Bikini',
         universe: 'Universal',
         tags: ['Wardrobe'],
         cpDelta: 6,
         rating: 'mature',
         description:
-          'Any armor or protective plating you equip trims itself down to minimal metallic plates while preserving full deflection.',
+          'Any armor or you equip trims itself down to minimal while preserving full deflection.',
       },
     ],
   },
@@ -1414,18 +1414,18 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     id: 'group-29',
     number: '29',
     title: 'Memory',
-    subtitle: 'Reincarnated echoes and ancestral skill recall',
+    subtitle: 'Reincarnated and ancestral Memories',
     chapter: 'Mind & Psyche',
     options: [
       {
-        id: 'past-life',
+        id: 'Memory-1',
         title: 'Past Life',
         universe: 'Universal',
         tags: ['Mental'],
         cpDelta: -8,
         rating: 'sfw',
         description:
-          'Clear memories, muscle reflexes, and linguistic fluency from a complete prior incarnation surface whenever needed.',
+          'Your livd Past Life. You shall have all their memories and skills, you'll be able to act just like they did.',
       },
     ],
   },
@@ -1433,18 +1433,18 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     id: 'group-30',
     number: '30',
     title: 'System Interfaces',
-    subtitle: 'Heads-up character sheets and quantifiable attribute overlays',
+    subtitle: 'Game-like systems',
     chapter: 'Fate & Systems',
     options: [
       {
-        id: 'status-window',
+        id: 'System-Interfaces-1',
         title: 'Status Window',
         universe: 'Universal',
         tags: ['System'],
-        cpDelta: -10,
+        cpDelta: -30,
         rating: 'sfw',
         description:
-          'A private, crisp diegetic interface tracks your health, skills, active statuses, and inventory across any universe.',
+          'You gain access to a game-like system to manage your power(s). By default, you have access to a basic system that includes attributes and the ability to grow by gaining experience. You gain experience by completing quests or defeating enemies (does not need to involve killing them) and can increase your attributes by training. This power will interface with other abilities you choose. As you use them, they will grow in strength and will unlock new aspects. While your growth is not limited, the stronger an ability is the harder it will be to improve it.',
       },
     ],
   },
@@ -1457,7 +1457,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     polarity: 'perk',
     options: [
       {
-        id: 'meta-countdown',
+        id: 'Drawbacks-Meta-1',
         title: 'Countdown',
         universe: 'Universal',
         tags: ['Meta Perk'],
@@ -1467,7 +1467,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Once you have defeated Zion or any equivalent enemy in threat (not necessarily power) to whatever universe you’re in, any self-targeted drawbacks you have chosen will be removed. (Examples: Monologue, Trouble Magnet, etc.) This specifically targets the side effects, limitations, and other adverse consequences associated with the selected drawbacks. Certain drawbacks may require the achievement of specific goals for complete removal and will persist until accomplished (Examples: CUI Summer Camp, Endbringer Target, etc.). This perk will also activate after 25 years even if you don’t defeat Zion or an equivalent enemy. (Does not apply to drawbacks involving environmental changes or the acclimation drawback).',
       },
       {
-        id: 'meta-acclimation-grace',
+        id: 'Drawbacks-Meta-2',
         title: 'Soft Acclimation Buffer',
         universe: 'Universal',
         tags: ['Meta Perk'],
@@ -1477,7 +1477,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Grants a 30-day transition buffer upon arrival where sudden physiological or behavioral drawbacks ease in gradually instead of striking mid-ambush.',
       },
       {
-        id: 'meta-item-fusion',
+        id: 'Drawbacks-Meta-3',
         title: 'Item Fusion',
         universe: 'Universal',
         tags: ['Meta Perk'],
@@ -1487,7 +1487,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'When selecting any Objects of Power of the same type, the resulting fused OoP inherits the combined attributes, strengths, and abilities of its constituent OoPs.',
       },
       {
-        id: 'meta-hybrid',
+        id: 'Drawbacks-Meta-4',
         title: 'Hybrid',
         universe: 'Universal',
         tags: ['Meta Perk'],
@@ -1498,7 +1498,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'You are now able to become a hybrid of two Races, taking on aspects of both in your appearance. This will emphasise both strengths and, if possible, mask or eliminate their weaknesses. You will be considered even more of an oddity with this.',
       },
       {
-        id: 'meta-trybrid-wait-more',
+        id: 'Drawbacks-Meta-5',
         title: 'Trybrid Wait More',
         universe: 'Universal',
         tags: ['Meta Perk'],
