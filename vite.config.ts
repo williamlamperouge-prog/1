@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-const CYOA_GROUPS_SOURCE = path.resolve(__dirname, 'src/data/cyoaGroups.ts');
+const CYOA_GROUPS_SOURCE = path.resolve(import.meta.dirname, 'src/data/cyoaGroups.ts');
 const EDITS_BLOCK_START = '/* PERSISTED_EDITS_START';
 const EDITS_BLOCK_END = '/* PERSISTED_EDITS_END */';
 const MAX_SAVE_BODY_BYTES = 8 * 1024 * 1024;
@@ -80,8 +80,7 @@ function sanitizeCyoaOption(value: unknown): Record<string, unknown> | null {
     typeof value.universe !== 'string' ||
     typeof value.description !== 'string' ||
     typeof value.cpDelta !== 'number' ||
-    !Number.isFinite(value.cpDelta) ||
-    (value.rating !== 'sfw' && value.rating !== 'mature')
+    !Number.isFinite(value.cpDelta)
   ) {
     return null;
   }
@@ -95,7 +94,6 @@ function sanitizeCyoaOption(value: unknown): Record<string, unknown> | null {
         )
       : [],
     cpDelta: Math.round(value.cpDelta),
-    rating: value.rating,
     description: value.description,
   };
   if (typeof value.originalTitle === 'string') option.originalTitle = value.originalTitle;
@@ -143,8 +141,6 @@ function sanitizeCyoaGroup(value: unknown): Record<string, unknown> | null {
   if (value.polarity === 'perk' || value.polarity === 'drawback' || value.polarity === 'mixed') {
     group.polarity = value.polarity;
   }
-  if (typeof value.plateImage === 'string') group.plateImage = value.plateImage;
-  if (typeof value.plateCaption === 'string') group.plateCaption = value.plateCaption;
   if (value.isCustom === true) group.isCustom = true;
   return group;
 }
@@ -159,8 +155,7 @@ function sanitizeSectionEntry(value: unknown): Record<string, unknown> | null {
     typeof value.categoryLabel !== 'string' ||
     typeof value.description !== 'string' ||
     typeof value.cpDelta !== 'number' ||
-    !Number.isFinite(value.cpDelta) ||
-    (value.rating !== 'sfw' && value.rating !== 'mature')
+    !Number.isFinite(value.cpDelta)
   ) {
     return null;
   }
@@ -170,7 +165,6 @@ function sanitizeSectionEntry(value: unknown): Record<string, unknown> | null {
     title: value.title,
     categoryLabel: value.categoryLabel,
     cpDelta: Math.round(value.cpDelta),
-    rating: value.rating,
     description: value.description,
   };
   if (typeof value.originalTitle === 'string') entry.originalTitle = value.originalTitle;
@@ -290,8 +284,8 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distDir = path.resolve(import.meta.dirname, 'dist');
+          const srcAssets = path.resolve(import.meta.dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
@@ -307,7 +301,7 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
+          const distDir = path.resolve(import.meta.dirname, 'dist');
           const htmlPath = path.resolve(distDir, 'index.html');
           if (!fs.existsSync(htmlPath)) {
             return;
@@ -353,7 +347,7 @@ export default defineConfig(() => {
     },
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(import.meta.dirname, '.'),
       },
     },
     server: {
