@@ -125,7 +125,6 @@ export const POWER_OPTIONS: PowerOption[] = [
     category: 'Lesser Powers',
     universe: 'Universal',
     cpDelta: -1,
-    rating: 'sfw',
     description:
       'It takes a third of the time it would otherwise for you to react to stimuli. The average human can react in 0.2 seconds, with the fastest being 0.15 seconds. If you had average human reflexes, your reaction time is now 1/15 of a second or 0.067 seconds.',
   },
@@ -135,7 +134,6 @@ export const POWER_OPTIONS: PowerOption[] = [
     category: 'Lesser Powers',
     universe: 'Universal',
     cpDelta: -1,
-    rating: 'sfw',
     description:
       'You can permanently change the texture and color of any surface you touch, such as turning a smooth flaxen floor to annoyingly rugged and navy. You may undo this at will.',
   },
@@ -146,7 +144,6 @@ export const POWER_OPTIONS: PowerOption[] = [
     category: 'Physical Powers',
     universe: 'Universal',
     cpDelta: -5,
-    rating: 'sfw',
     description:
       'Every third day you will be able to split your body into two, with you staying in control of one of them and a clone of your mind placed in the other. The only difference between the two of you is that the clone will be completely loyal to you, they will not have your powers, know that you are the leader, and be 100 percent okay with it.',
   },
@@ -156,7 +153,6 @@ export const POWER_OPTIONS: PowerOption[] = [
     category: 'Physical Powers',
     universe: 'Universal',
     cpDelta: -12,
-    rating: 'sfw',
     description:
       'Your nervous system spikes into crisp slow-motion clarity during ambushes, allowing effortless parries and dodges.',
   },
@@ -167,7 +163,6 @@ export const POWER_OPTIONS: PowerOption[] = [
     category: 'Species and Genetics Powers',
     universe: 'Universal',
     cpDelta: -15,
-    rating: 'sfw',
     description:
       `You are at the top of your species. Your physical and mental condition is unparalleled. Every aspect of your being is enhanced to be greater than any other member of your species.
 
@@ -181,7 +176,6 @@ You may even generate abilities unique to yourself through enough experience and
     category: 'Species and Genetics Powers',
     universe: 'Universal',
     cpDelta: -16,
-    rating: 'mature',
     description:
       'Reshape height, complexion, voice timbre, and secondary traits at will with total anatomical stability.',
   },
@@ -192,7 +186,6 @@ You may even generate abilities unique to yourself through enough experience and
     category: 'Martial Arts and Techniques Powers',
     universe: 'Universal',
     cpDelta: -11,
-    rating: 'sfw',
     description:
       'Instantaneous muscle-memory fluency across armed and unarmed martial traditions, adapting smoothly to any local physics.',
   },
@@ -202,7 +195,6 @@ You may even generate abilities unique to yourself through enough experience and
     category: 'Martial Arts and Techniques Powers',
     universe: 'Universal',
     cpDelta: -13,
-    rating: 'sfw',
     description:
       'Circulate internal breath energy to reinforce strikes, walk across water, and purge fatigue during prolonged duels.',
   },
@@ -213,7 +205,6 @@ You may even generate abilities unique to yourself through enough experience and
     category: 'Mental and Psychic Powers',
     universe: 'Universal',
     cpDelta: -14,
-    rating: 'sfw',
     description:
       'Manipulate objects at range with fine-grained dexterity capable of threading needles or halting incoming projectiles.',
   },
@@ -223,7 +214,6 @@ You may even generate abilities unique to yourself through enough experience and
     category: 'Mental and Psychic Powers',
     universe: 'Universal',
     cpDelta: -12,
-    rating: 'sfw',
     description:
       'Maintain four independent lines of analysis simultaneously without headache or sensory loss.',
   },
@@ -234,7 +224,6 @@ You may even generate abilities unique to yourself through enough experience and
     category: 'Magic and Mystic Powers',
     universe: 'Universal',
     cpDelta: -10,
-    rating: 'sfw',
     description:
       'You are proficient in using Arcane magic. You begin as a novice, capable of casting 1st-level spells; you will gradually gain more spells and unlock higher levels of magic as your mastery of arcane energy improves. This power can behave like any of the arcane magic-based classes available, such as Wizard, Sorcerer, Arcanist, and even hybrid classes like Magus. The classes are merely guidelines for the inexperienced to follow; you are not locked into any particular one, and can instead develop any class features available to them. Outside of the Forgotten Realms or Golarion, you can cast spells of the 10th level and higher, as the gods cannot reach you there.',
   },
@@ -244,7 +233,6 @@ You may even generate abilities unique to yourself through enough experience and
     category: 'Magic and Mystic Powers',
     universe: 'The Wheel of Time',
     cpDelta: -15,
-    rating: 'sfw',
     description:
       'You can now Channel the One Power, the force that drives the Wheel of Time in its weaving of existence. Your potential is comparable to that of the strongest Aes Sadai during the third age. Ordinarily one has to be careful when channeling, as not only is the sensation of channeling considered addictive, but also there normally would be the risk of burning out and becoming unable to channel. Fortunately in your case, such a circumstance will be only temporary, and your ability to channel will slowly return. The power is split between feminine Saidar and masculine Saidin. There are certain differences in their usage, though generally they can achieve the same effects. Saidar is channeled through opening up and letting it in. Saidin is channeled through a fight for control against a raging force. You may choose which one you can channel when you select this power. If you select Saidar you have more fine control, and for Saidin you have more direct strength. Because of its nature as the source of existence there is very little that the One Power cannot be used for. Weather alternation, long distance teleportation, and existence erasure are some of the higher end examples. The only things the One Power can’t be used for is affecting yourself, and raising the dead. The way these are achieved is through weaving together flows of the five elements. Fire governs heat and light. Earth governs solid, non-living material. Water governs liquids, and to a partial extent living bodies. Air governs gases and movement. Lastly Spirit is for anything that involves metaphysical or intangible. Saidar is often stronger with Water and air, Saidin is stronger with Fire and Earth, and Spirit is shared equally between the two. You may divide your affinity for the elements how you wish, anywhere between a completely even split, to being a once in a millennium savant with just one.',
   },
@@ -255,7 +243,6 @@ You may even generate abilities unique to yourself through enough experience and
     category: 'Spiritual and Divine Powers',
     universe: 'Universal',
     cpDelta: -14,
-    rating: 'sfw',
     description:
       'Cleanse curses, mental possessions, and corrupting miasma within a thirty-meter aura of calm light.',
   },
@@ -265,7 +252,6 @@ You may even generate abilities unique to yourself through enough experience and
     category: 'Spiritual and Divine Powers',
     universe: 'Universal',
     cpDelta: -15,
-    rating: 'sfw',
     description:
       'Your soul cannot be involuntarily harvested, split, or enslaved by infernal pacts or necromantic rituals.',
   },
@@ -276,7 +262,6 @@ You may even generate abilities unique to yourself through enough experience and
     category: 'Technology and Artifice Powers',
     universe: 'Universal',
     cpDelta: -15,
-    rating: 'sfw',
     description:
       'Reverse-engineer alien circuitry, magic-tech hybrids, and orbital reactors simply by inspecting working components.',
   },
@@ -286,7 +271,6 @@ You may even generate abilities unique to yourself through enough experience and
     category: 'Technology and Artifice Powers',
     universe: 'Universal',
     cpDelta: -14,
-    rating: 'sfw',
     description:
       'A loyal colony of micro-assemblers repairs armor, filters air, and projects holographic diagnostics.',
   },
@@ -297,7 +281,6 @@ You may even generate abilities unique to yourself through enough experience and
     category: 'Dimension and Territory Powers',
     universe: 'Universal',
     cpDelta: -16,
-    rating: 'sfw',
     description:
       'Conjure a doorway to a personal extraplanar library and workshop complete with clean air, stasis vaults, and controllable climate.',
   },
@@ -307,7 +290,6 @@ You may even generate abilities unique to yourself through enough experience and
     category: 'Dimension and Territory Powers',
     universe: 'Universal',
     cpDelta: -14,
-    rating: 'sfw',
     description:
       'Fold space across sightlines or marked anchor beacons, carrying allies and worn equipment reliably.',
   },
@@ -318,7 +300,6 @@ You may even generate abilities unique to yourself through enough experience and
     category: 'Utility and Support Powers',
     universe: 'Universal',
     cpDelta: -6,
-    rating: 'sfw',
     description:
       'Speak, read, and comprehend every spoken, written, signed, or telepathic language encountered.',
   },
@@ -328,7 +309,6 @@ You may even generate abilities unique to yourself through enough experience and
     category: 'Utility and Support Powers',
     universe: 'Universal',
     cpDelta: -10,
-    rating: 'sfw',
     description:
       'Accelerate natural recovery, neutralize poisons, and mend shattered bones within minutes of contact.',
   },
@@ -339,7 +319,6 @@ You may even generate abilities unique to yourself through enough experience and
     category: 'Connections and Minions Powers',
     universe: 'Universal',
     cpDelta: -10,
-    rating: 'sfw',
     description:
       'Summon an intelligent spirit or clockwork courier capable of scouting, carrying messages, and tending camp.',
   },
@@ -349,7 +328,6 @@ You may even generate abilities unique to yourself through enough experience and
     category: 'Connections and Minions Powers',
     universe: 'Universal',
     cpDelta: -8,
-    rating: 'sfw',
     description:
       'Neutral factions, merchant houses, and border sentries instinctively treat you as an accredited envoy.',
   },
@@ -360,7 +338,6 @@ You may even generate abilities unique to yourself through enough experience and
     category: 'Esoteric and Abstract Powers',
     universe: 'Universal',
     cpDelta: -16,
-    rating: 'sfw',
     description:
       'Subtle probability nudges ensure locked doors happen to have spare keys nearby and stray shots miss vital organs.',
   },
@@ -370,7 +347,6 @@ You may even generate abilities unique to yourself through enough experience and
     category: 'Esoteric and Abstract Powers',
     universe: 'Universal',
     cpDelta: -18,
-    rating: 'sfw',
     description:
       'Precognition, prophecy, and deterministic fate-reading register only static when attempting to predict your choices.',
   },
@@ -381,7 +357,6 @@ You may even generate abilities unique to yourself through enough experience and
     category: 'Foundation Powers',
     universe: 'Universal',
     cpDelta: -15,
-    rating: 'sfw',
     description:
       'Converts seamlessly between mana, ki, psionics, biotics, and spiritual pressure without external converters or burnout.',
   },
@@ -391,7 +366,6 @@ You may even generate abilities unique to yourself through enough experience and
     category: 'Foundation Powers',
     universe: 'Universal',
     cpDelta: -18,
-    rating: 'sfw',
     description:
       'Removes biological, System, and racial level ceilings so deliberate training always yields steady refinement.',
   },
@@ -402,7 +376,6 @@ You may even generate abilities unique to yourself through enough experience and
     category: 'Objects of Power',
     universe: 'Universal',
     cpDelta: -10,
-    rating: 'sfw',
     description:
       'A soul-bound obsidian signet ring that unfolds into tailored armor or a rune-etched blade and returns to your finger on thought.',
   },
@@ -412,7 +385,6 @@ You may even generate abilities unique to yourself through enough experience and
     category: 'Objects of Power',
     universe: 'Universal',
     cpDelta: -9,
-    rating: 'sfw',
     description:
       'An indestructible pocket codex that auto-records every map, recipe, spell diagram, and lore term you encounter.',
   },
@@ -424,7 +396,6 @@ You may even generate abilities unique to yourself through enough experience and
     universe: 'Universal',
     cpDelta: -12,
     requires: ['Mind-Palace'],
-    rating: 'sfw',
     description:
       'Fuses your Mind-Palace with physical space, allowing you to summon physical furniture, ink archives, and defensive golems out of memory.',
   },
@@ -435,7 +406,6 @@ You may even generate abilities unique to yourself through enough experience and
     universe: 'Universal',
     cpDelta: -11,
     requires: ['Cyborg'],
-    rating: 'sfw',
     description:
       'Upgrades mechanical cybernetics with self-healing smart alloy that adapts seamlessly to magical enchantments.',
   },
@@ -495,7 +465,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Multiverse Crossover',
     primaryTag: 'Crossover Rules',
     cpDelta: -6,
-    rating: 'sfw',
     description:
       'Upon each purchase of this Modifier, allows selecting one more Setting.',
   },
@@ -506,7 +475,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Alternate Timeline',
     primaryTag: 'Crossover Rules',
     cpDelta: 1,
-    rating: 'sfw',
     description:
       'The world's views on sex and indecency are completely shattered. Sex isn't something to be hidden, kinks are never shameful, and asking someone what their favorite sex position is is as normal as asking what their favorite color is. Sex crimes are still crimes, but they're treated as no better or worse than any other run-of-the-mill crime.',
   },
@@ -517,7 +485,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Alternate Timeline',
     primaryTag: 'Crossover Rules',
     cpDelta: -1,
-    rating: 'mature',
     description:
       'Some grease will be applied to reality, making sex as convenient and fun for everyone as possible. Size differences don't hurt, STDs and STIs aren't a thing, undesired pregnancies don't happen, unwanted odors aren't present, and the only way refractory periods could exist is in the form of a debuffing spell or something similar.',
   },
@@ -529,7 +496,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'The Wheel of Time',
     primaryTag: 'Fantasy',
     cpDelta: 0,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -540,7 +506,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: "Iain Banks' Culture",
     primaryTag: 'Sci-Fi',
     cpDelta: -8,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -551,7 +516,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Eclipse Phase',
     primaryTag: 'Sci-Fi',
     cpDelta: 4,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -562,7 +526,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Hazbin Hotel',
     primaryTag: 'Fantasy',
     cpDelta: 2,
-    rating: 'mature',
     description:
       'TBD',
   },
@@ -573,7 +536,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Dune',
     primaryTag: 'Sci-Fi',
     cpDelta: 3,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -584,7 +546,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Riordanverse',
     primaryTag: 'Fantasy',
     cpDelta: 0,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -595,7 +556,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Pokegirl World Project',
     primaryTag: 'Anime & Isekai',
     cpDelta: 0,
-    rating: 'mature',
     description:
       'TBD',
   },
@@ -606,7 +566,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Monster Girl Encyclopedia',
     primaryTag: 'Fantasy',
     cpDelta: 2,
-    rating: 'mature',
     description:
       'TBD',
   },
@@ -617,7 +576,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'The Magicians',
     primaryTag: 'Fantasy',
     cpDelta: 3,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -628,7 +586,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Gor',
     primaryTag: 'Sci-Fi',
     cpDelta: 4,
-    rating: 'mature',
     description:
       'TBD',
   },
@@ -639,7 +596,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: "The Handmaid's Tale",
     primaryTag: 'Sci-Fi',
     cpDelta: 4,
-    rating: 'mature',
     description:
       'TBD',
   },
@@ -650,7 +606,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'The Vampire Diaries',
     primaryTag: 'Fantasy',
     cpDelta: 2,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -661,7 +616,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Chilling Adventures of Sabrina',
     primaryTag: 'Fantasy',
     cpDelta: 2,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -672,7 +626,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: "So I'm a Spider, So What?",
     primaryTag: 'Anime & Isekai',
     cpDelta: 4,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -683,7 +636,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Exalted: Creation & Celestials',
     primaryTag: 'Fantasy',
     cpDelta: 3,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -694,7 +646,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Exalted: Shadowlands & Malfeas',
     primaryTag: 'Fantasy',
     cpDelta: 6,
-    rating: 'mature',
     description:
       'TBD',
   },
@@ -705,7 +656,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'The Domination',
     primaryTag: 'Sci-Fi',
     cpDelta: 5,
-    rating: 'mature',
     description:
       'TBD',
   },
@@ -716,7 +666,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: '12 Monkeys',
     primaryTag: 'Sci-Fi',
     cpDelta: 3,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -727,7 +676,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Lost Girl',
     primaryTag: 'Fantasy',
     cpDelta: 1,
-    rating: 'mature',
     description:
       'TBD',
   },
@@ -738,7 +686,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Rising of the Shield Hero',
     primaryTag: 'Anime & Isekai',
     cpDelta: 3,
-    rating: 'mature',
     description:
       'TBD',
   },
@@ -749,7 +696,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'The Witcher',
     primaryTag: 'Fantasy',
     cpDelta: 3,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -760,7 +706,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'American Horror Story',
     primaryTag: 'Fantasy',
     cpDelta: 4,
-    rating: 'mature',
     description:
       'TBD',
   },
@@ -771,7 +716,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Sword of Truth',
     primaryTag: 'Fantasy',
     cpDelta: 2,
-    rating: 'mature',
     description:
       'TBD',
   },
@@ -782,7 +726,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Lexx',
     primaryTag: 'Sci-Fi',
     cpDelta: 4,
-    rating: 'mature',
     description:
       'TBD',
   },
@@ -793,7 +736,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Stargate',
     primaryTag: 'Sci-Fi',
     cpDelta: 0,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -804,7 +746,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Avatar',
     primaryTag: 'Sci-Fi',
     cpDelta: 0,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -815,7 +756,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Buffy the Vampire Slayer',
     primaryTag: 'Fantasy',
     cpDelta: 2,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -826,7 +766,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Scream Queens',
     primaryTag: 'Fantasy',
     cpDelta: 1,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -837,7 +776,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Motherland: Fort Salem',
     primaryTag: 'Fantasy',
     cpDelta: 2,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -848,7 +786,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'The 100',
     primaryTag: 'Sci-Fi',
     cpDelta: 4,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -859,7 +796,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Bobiverse',
     primaryTag: 'Sci-Fi',
     cpDelta: -4,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -870,7 +806,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'The Primal Hunter',
     primaryTag: 'Fantasy',
     cpDelta: 4,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -882,7 +817,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Parahumans / Earth Bet',
     primaryTag: 'Superhero',
     cpDelta: 5,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -893,7 +827,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Parahumans / Gimel',
     primaryTag: 'Superhero',
     cpDelta: 4,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -904,7 +837,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Marvel',
     primaryTag: 'Superhero',
     cpDelta: 4,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -915,7 +847,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'DC',
     primaryTag: 'Superhero',
     cpDelta: 4,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -926,7 +857,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Invincible',
     primaryTag: 'Superhero',
     cpDelta: 5,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -937,7 +867,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'The Boys',
     primaryTag: 'Superhero',
     cpDelta: 2,
-    rating: 'mature',
     description:
       'TBD',
   },
@@ -949,7 +878,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Star Wars',
     primaryTag: 'Sci-Fi',
     cpDelta: 1,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -960,7 +888,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Star Trek',
     primaryTag: 'Sci-Fi',
     cpDelta: -4,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -971,7 +898,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Warhammer 40,000',
     primaryTag: 'Sci-Fi',
     cpDelta: 10,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -982,7 +908,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Mass Effect',
     primaryTag: 'Sci-Fi',
     cpDelta: 3,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -993,7 +918,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Halo',
     primaryTag: 'Sci-Fi',
     cpDelta: 4,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -1004,7 +928,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Cyberpunk 2077',
     primaryTag: 'Sci-Fi',
     cpDelta: 3,
-    rating: 'mature',
     description:
       'TBD',
   },
@@ -1015,7 +938,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Doctor Who',
     primaryTag: 'Sci-Fi',
     cpDelta: 3,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -1027,7 +949,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Harry Potter',
     primaryTag: 'Fantasy',
     cpDelta: -2,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -1038,7 +959,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Middle-earth',
     primaryTag: 'Fantasy',
     cpDelta: 2,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -1049,7 +969,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Westeros & Essos',
     primaryTag: 'Fantasy',
     cpDelta: 4,
-    rating: 'mature',
     description:
       'TBD',
   },
@@ -1060,7 +979,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'The Cosmere',
     primaryTag: 'Fantasy',
     cpDelta: 3,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -1071,7 +989,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'The Elder Scrolls',
     primaryTag: 'Fantasy',
     cpDelta: 2,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -1082,7 +999,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Forgotten Realms',
     primaryTag: 'Fantasy',
     cpDelta: 1,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -1093,7 +1009,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Elden Ring',
     primaryTag: 'Fantasy',
     cpDelta: 7,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -1105,7 +1020,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'My Hero Academia',
     primaryTag: 'Anime & Isekai',
     cpDelta: 0,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -1116,7 +1030,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Naruto',
     primaryTag: 'Anime & Isekai',
     cpDelta: 3,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -1127,7 +1040,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Bleach',
     primaryTag: 'Anime & Isekai',
     cpDelta: 4,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -1138,7 +1050,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'One Piece',
     primaryTag: 'Anime & Isekai',
     cpDelta: 2,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -1149,7 +1060,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Jujutsu Kaisen',
     primaryTag: 'Anime & Isekai',
     cpDelta: 5,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -1160,7 +1070,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Type-Moon / Fate',
     primaryTag: 'Anime & Isekai',
     cpDelta: 4,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -1171,7 +1080,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Overlord',
     primaryTag: 'Anime & Isekai',
     cpDelta: 4,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -1182,7 +1090,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Tensura',
     primaryTag: 'Anime & Isekai',
     cpDelta: 2,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -1193,7 +1100,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Chainsaw Man',
     primaryTag: 'Anime & Isekai',
     cpDelta: 6,
-    rating: 'mature',
     description:
       'TBD',
   },
@@ -1204,7 +1110,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     universe: 'Attack on Titan',
     primaryTag: 'Anime & Isekai',
     cpDelta: 6,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -1214,7 +1119,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     title: 'Random',
     category: 'Location',
     cpDelta: 8,
-    rating: 'sfw',
     description:
       'You don't get to choose your starting location.',
   },
@@ -1223,7 +1127,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     title: 'Personal Island',
     category: 'Location',
     cpDelta: 3,
-    rating: 'sfw',
     description:
       'You find yourself on an island far from civilization and rich with any kind of resource you need to create a base. It comes with a complimentary volcano, rich underground and is a long-lasting place with various animals and fruits. It even has an abandoned ruined shack with various damaged tools inside.',
   },
@@ -1232,7 +1135,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     title: 'Ocean',
     category: 'Location',
     cpDelta: 10,
-    rating: 'sfw',
     description:
       'You find yourself in the middle of the Atlantic Ocean with no islands within hundreds of miles at minimum.',
   },
@@ -1241,7 +1143,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     title: '30,000-40,000 ft in the air.',
     category: 'Location',
     cpDelta: 12,
-    rating: 'sfw',
     description:
       '‘Whoops!’ It seems you’ve been transported high into the sky and will immediately begin falling to earth. I hope you brought a good book, it will take you two and a half minutes to hit the ground without any aide.',
   },
@@ -1250,7 +1151,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     title: 'Moon',
     category: 'Location',
     cpDelta: 15,
-    rating: 'sfw',
     description:
       'You find yourself on the bright side of the Moon.',
   },
@@ -1259,7 +1159,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     title: 'Mars',
     category: 'Location',
     cpDelta: 17,
-    rating: 'sfw',
     description:
       'You find yourself stranded on Mars.',
   },
@@ -1268,7 +1167,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     title: 'City',
     category: 'Location',
     cpDelta: -3,
-    rating: 'sfw',
     description:
       'You appear in any city of your choice in your chosen setting.',
   },
@@ -1277,7 +1175,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     title: 'Prison',
     category: 'Location',
     cpDelta: 13,
-    rating: 'sfw',
     description:
       'You appear inside a locked holding cell within a jail, dungeon or any other facility designed for imprisonment such as a mad scientist's quarantine chamber, ship's brig or military black site.',
   },
@@ -1286,7 +1183,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     title: 'Alien Planet',
     category: 'Location',
     cpDelta: 14,
-    rating: 'sfw',
     description:
       'You start on a planet of your choice that isn’t Earth. Will be very lonely in a universe without widespread alien life and/or space travel. If the planet doesn’t have a breathable atmosphere, then you’d better come with your own space suit and habitat.',
   },
@@ -1295,7 +1191,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     title: 'Battlefield',
     category: 'Location',
     cpDelta: 12,
-    rating: 'sfw',
     description:
       'You appear in the middle of an active conflict. This could be a raging warzone, gladiatorial arena, chaotic street skirmish or any other location featuring fierce ongoing fighting.',
   },
@@ -1304,7 +1199,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     title: '',
     category: 'Location',
     cpDelta: 1,
-    rating: 'sfw',
     description:
       'TBD',
   },
@@ -1313,7 +1207,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     title: 'Intruder Alert',
     category: 'Location',
     cpDelta: 8,
-    rating: 'sfw',
     description:
       'You appear inside the base of people who will assume you to be an enemy.',
   },
@@ -1322,7 +1215,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     title: 'Active Crime Scene',
     category: 'Location',
     cpDelta: 15,
-    rating: 'sfw',
     description:
       'You appear at the scene of an ongoing serious violent crime, such as first-degree murder, kidnapping or armed robbery. Be aware that the perpetrators may not want to leave any potential witnesses alive. Alternatively, you can be the victim instead, with the crime occurring right after you arrive.',
   },
@@ -1332,7 +1224,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     title: 'Separated Universe',
     category: 'World & Reality Modifiers',
     cpDelta: -5,
-    rating: 'sfw',
     description:
       'The universe you're entering now is separated from the rest of its original multiverse. This makes it far harder for any being, including even multiverse-level beings, to travel to and access your universe. This universe still has full access to its various dimensions and even timelines, if it has them. Note: It's easier to get out of your universe to the wider multiverse than into your universe..',
   },
@@ -1341,7 +1232,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     title: 'The Universal Language',
     category: 'World & Reality Modifiers',
     cpDelta: -2,
-    rating: 'sfw',
     description:
       'Everyone speaks the universal language, English. From the Americans, Chinese, to the space Australians, they all speak English. English isn't the only language, just the language everyone can speak. Or if you're boring, you can choose another language.',
   },
@@ -1351,7 +1241,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     title: 'Extended Biosphere Vitality',
     category: 'Biology & Species Modifiers',
     cpDelta: -4,
-    rating: 'sfw',
     description:
       'All native sapient species enjoy doubled healthy lifespans and heightened resistance to mundane plagues.',
   },
@@ -1360,7 +1249,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     title: 'Gender Ratio Change',
     category: 'Biology & Species Modifiers',
     cpDelta: -2,
-    rating: 'mature',
     description:
       'You can freely decide the gender distribution of the world. From one gender simply outnumbering another to erasing one gender entirely. You can decide if this happens upon your arrival or is retroactive. In the case of the latter, the society has adapted to function perfectly even in these unusual circumstances, whether by means of biology, technology, magic, or any other.',
   },
@@ -1370,7 +1258,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     title: 'A Darker Yesterday',
     category: 'Event & History Modifiers',
     cpDelta: 6,
-    rating: 'sfw',
     description:
       'While this world is for the most part completely identical to the fictional world you know. (barring the effects of other modifiers), one or more characters of your choice that you can genuinely say you like will have led a sadder much more tragic life here without affecting the overall state of the world before your arrival.',
   },
@@ -1379,7 +1266,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     title: 'Isekai'd',
     category: 'Event & History Modifiers',
     cpDelta: 15,
-    rating: 'sfw',
     description:
       'It's an unknown phenomenon, but when certain people undergo immense stress they simply disappear. The chances of this seem to grow exponentially if they were hit by a truck. It was only through the reveal of an Otherworld with a Teleportation Cheat that Humanity was able to learn that the people who disappeared were Isekai'd to one of the many fantasy worlds. Every Earth has its own Isekai world connected to it.',
   },
@@ -1389,7 +1275,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     title: 'Harmonic Power Ceiling',
     category: 'Powers Modifiers',
     cpDelta: -5,
-    rating: 'sfw',
     description:
       'Prevents absurd cosmic power inflation; tactical skill and preparation remain decisive even against legendary foes.',
   },
@@ -1398,7 +1283,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     title: 'Volatile Surge Thresholds',
     category: 'Powers Modifiers',
     cpDelta: 7,
-    rating: 'sfw',
     description:
       'Over-channeling abilities across the entire setting risks spectacular wild surges and localized reality anomalies.',
   },
@@ -1408,7 +1292,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     title: 'Pragmatic Councils',
     category: 'Character & Organization',
     cpDelta: -6,
-    rating: 'sfw',
     description:
       'Heroic organizations and allied leaders share critical intelligence promptly instead of hoarding secrets.',
   },
@@ -1417,7 +1300,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     title: 'Syndicate Escalation',
     category: 'Character & Organization',
     cpDelta: 8,
-    rating: 'mature',
     description:
       'Underworld guilds, slaver houses, and inquisitorial agencies operate with ruthless coordination and long memories.',
   },
@@ -1427,7 +1309,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     title: 'Open Guild Charter',
     category: 'Social, Cultural & Political Modifiers',
     cpDelta: -4,
-    rating: 'sfw',
     description:
       'Rigid bloodline caste barriers loosen enough that demonstrated craft or valor earns legal standing.',
   },
@@ -1436,7 +1317,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     title: 'Strict Sumptuary Laws',
     category: 'Social, Cultural & Political Modifiers',
     cpDelta: 6,
-    rating: 'mature',
     description:
       'Legal codes enforce visible attire, collar marks, and bowing etiquette based on social station and origin.',
   },
@@ -1446,7 +1326,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     title: 'Rule of Cool Physics',
     category: 'Other Modifiers',
     cpDelta: -3,
-    rating: 'sfw',
     description:
       'Dramatic capes never snag inconveniently in combat, glass shatters harmlessly on exits, and acoustics favor speeches.',
   },
@@ -1455,7 +1334,6 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     title: 'Fickle Narrative Irony',
     category: 'Other Modifiers',
     cpDelta: 5,
-    rating: 'sfw',
     description:
       'Boasting about how safe a plan is almost guarantees an amusingly timed complication.',
   },

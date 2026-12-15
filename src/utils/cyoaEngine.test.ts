@@ -139,11 +139,10 @@ test('multi-rank Rapunzel scales CP gain accurately across ranks 1 to 5', () => 
   assert.deepEqual(state.selectedOptionIds, []);
 });
 
-test('every franchise entry provides strictly 3 SFW and 3 Mature/NSFW origins', () => {
+test('every franchise entry provides a merged origins pool', () => {
   assert.ok(FRANCHISE_ORIGINS.length >= 31);
   for (const entry of FRANCHISE_ORIGINS) {
-    assert.equal(entry.sfwOrigins.length, 3, `${entry.name} should have 3 SFW origins`);
-    assert.equal(entry.matureOrigins.length, 3, `${entry.name} should have 3 Mature origins`);
+    assert.ok(entry.origins.length >= 6, `${entry.name} should have at least 6 origins`);
   }
 });
 
@@ -200,7 +199,6 @@ test('Perks, Drawbacks, and Drawbacks Meta polarity filters separate items clean
   const metaGroups = filterGroups(CYOA_GROUPS, state, FRANCHISE_ORIGINS, {
     searchQuery: '',
     selectedTag: 'All',
-    ratingFilter: 'all',
     selectionFilter: 'all',
     chapterFilter: 'All',
     polarityFilter: 'drawbacks-meta',
@@ -212,7 +210,6 @@ test('Perks, Drawbacks, and Drawbacks Meta polarity filters separate items clean
   const perksOnly = filterGroups(CYOA_GROUPS, state, FRANCHISE_ORIGINS, {
     searchQuery: '',
     selectedTag: 'All',
-    ratingFilter: 'all',
     selectionFilter: 'all',
     chapterFilter: 'All',
     polarityFilter: 'perks',
@@ -319,7 +316,6 @@ test('inline entryOverrides update card Title, Universe, Primary Tag, Prerequisi
   const filtered = filterGroups(CYOA_GROUPS, state, FRANCHISE_ORIGINS, {
     searchQuery: 'Earth Bet (Revised)',
     selectedTag: 'Species',
-    ratingFilter: 'all',
     selectionFilter: 'selected',
     chapterFilter: 'All',
     polarityFilter: 'drawbacks',
@@ -646,7 +642,6 @@ test('custom group option lifecycle: update, delete with cascade, and group remo
         universe: 'Universal',
         tags: ['System'],
         cpDelta: 0,
-        rating: 'sfw',
         description: 'parent',
         isCustom: true,
       },
@@ -656,7 +651,6 @@ test('custom group option lifecycle: update, delete with cascade, and group remo
         universe: 'Universal',
         tags: ['System'],
         cpDelta: -5,
-        rating: 'sfw',
         requires: ['Custom Parent'],
         description: 'child',
         isCustom: true,
@@ -733,7 +727,6 @@ function makeCustomEntry(
     universe: 'Universal',
     categoryLabel: 'Meta Perk',
     cpDelta: -5,
-    rating: 'sfw',
     description: 'A forged entry.',
     isCustom: true,
     ...overrides,

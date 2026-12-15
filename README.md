@@ -22,7 +22,7 @@ setting modifiers, entry overrides, and a 32-franchise origins compendium with
 - **Compendium** — 31 `CyoaGroup`s with tag/category filtering
   (`filterGroups`, `CompendiumFilters`).
 - **Franchise origins compendium** — 32 franchises (`src/data/franchiseOrigins.ts`)
-  with SFW and mature origin lists; origin selection overrides the CP baseline.
+  with a six-origin pool per franchise; origin selection overrides the CP baseline.
 - **Custom Forge** — author custom chapters (options, powers, entries) that are
   stored in the build state as `customGroups`, forge entries directly into any
   CYOA section (Meta, Difficulty, Scenario, Character, Powers Origin, Powers

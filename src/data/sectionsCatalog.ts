@@ -125,7 +125,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Self-Contained Awareness',
     categoryLabel: 'Meta · Awareness',
     cpDelta: 0,
-    rating: 'sfw',
     description:
       'Only you know choices were selected before arrival. Natives perceive your abilities through whatever origin or mask you adopt.',
   },
@@ -135,7 +134,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Unbound Drop-In',
     categoryLabel: 'Meta · Continuity',
     cpDelta: -5,
-    rating: 'sfw',
     description:
       'Arrive completely free of prior local debts, forced family obligations, or embarrassing canonical backstory entanglement.',
   },
@@ -145,7 +143,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Companion Meta Transparency',
     categoryLabel: 'Meta · Awareness',
     cpDelta: 4,
-    rating: 'sfw',
     description:
       'Your closest companions and sharpest local investigators instinctively realize your power origins lie outside their cosmos.',
   },
@@ -155,7 +152,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Curated Benefactor Lens',
     categoryLabel: 'Meta · Oversight',
     cpDelta: 6,
-    rating: 'sfw',
     description:
       'An unseen cosmic curator tracks your choices for entertainment, subtly nudging dramatic encounters and rival arrivals.',
   },
@@ -167,7 +163,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Custom Form & Appearance',
     categoryLabel: 'Character · Identity',
     cpDelta: -3,
-    rating: 'sfw',
     customInputLabel: 'Target Form / Age / Build',
     customInputPlaceholder: 'e.g., 22-year-old silver-eyed scholar',
     description:
@@ -179,7 +174,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Ageless Peak Vitality',
     categoryLabel: 'Character · Longevity',
     cpDelta: -5,
-    rating: 'sfw',
     description:
       'Freezes physical aging in your chosen healthy prime while purging chronic fatigue and congenital ailments.',
   },
@@ -189,7 +183,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Authenticated Cover History',
     categoryLabel: 'Character · Legal',
     cpDelta: -4,
-    rating: 'sfw',
     description:
       'Local registries, transit guilds, and academic archives hold spotless records backing your traveler credentials and credit.',
   },
@@ -199,7 +192,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Distinctive Crest & Aura',
     categoryLabel: 'Character · Visibility',
     cpDelta: 4,
-    rating: 'mature',
     description:
       'An ornate filigree birthmark or luminous collar trace makes you memorable in every tavern, court, or surveillance sweep.',
   },
@@ -211,7 +203,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Innate Awakened Spark',
     categoryLabel: 'Powers Origin · Self',
     cpDelta: 0,
-    rating: 'sfw',
     grantsTags: ['Spark'],
     description:
       'Your powers stem directly from your own crystallized soul and willpower—no external patron or maintenance rig can revoke them.',
@@ -222,7 +213,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Harmonic Shard Trigger',
     categoryLabel: 'Powers Origin · Parahumans',
     cpDelta: -4,
-    rating: 'sfw',
     grantsTags: ['Shard', 'Parahumans'],
     description:
       'A benevolent, conflict-free extradimensional Shard node supplies energy across universes without warping your judgment.',
@@ -233,7 +223,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Bio-Chrome Synthetic Core',
     categoryLabel: 'Powers Origin · Artifice',
     cpDelta: -4,
-    rating: 'sfw',
     grantsTags: ['Cyborg', 'Artifice'],
     description:
       'Micro-forged neural conduits and nanite relays power your capabilities, cleanly satisfying mechanical augmentation prerequisites.',
@@ -244,7 +233,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Grimoire Bloodline Seal',
     categoryLabel: 'Powers Origin · Mystic',
     cpDelta: -5,
-    rating: 'sfw',
     grantsTags: ['Arcane', 'Mystic'],
     description:
       'An engraved astral lineage harmonizes incantations, runic circuits, and spirit weaving across incompatible magic systems.',
@@ -255,7 +243,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Patron Covenant Conduit',
     categoryLabel: 'Powers Origin · Pact',
     cpDelta: 6,
-    rating: 'sfw',
     grantsTags: ['Patron'],
     description:
       'A sovereign cosmic force funds extra Choice Points in exchange for periodic quests, decorum, and theatrical victories.',
@@ -268,7 +255,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Martial & Close-Quarters Upload',
     categoryLabel: 'Skills · Combat',
     cpDelta: -5,
-    rating: 'sfw',
     description:
       'Direct neural imprint of swordsmanship, grappling, pressure-point escapes, and tactical disarming reflexes.',
   },
@@ -278,7 +264,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Master Artificer & Metallurgy',
     categoryLabel: 'Skills · Craft',
     cpDelta: -6,
-    rating: 'sfw',
     description:
       'Hands-on fluency in smithing, enchanted circuitry, precision machining, and tailoring adaptive gear under pressure.',
   },
@@ -288,7 +273,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Cryptology & Rapid Linguistics',
     categoryLabel: 'Skills · Intellect',
     cpDelta: -4,
-    rating: 'sfw',
     description:
       'Parse ancient glyphs, dead court dialects, encrypted comm packets, and body-language tells within hours.',
   },
@@ -298,7 +282,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Field Surgery & Pharmacopeia',
     categoryLabel: 'Skills · Medicine',
     cpDelta: -6,
-    rating: 'sfw',
     description:
       'Emergency trauma stabilization, toxin neutralization, cybernetic splice repair, and botanical alchemy.',
   },
@@ -308,7 +291,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Helm, Sail & Void Piloting',
     categoryLabel: 'Skills · Vehicles',
     cpDelta: -5,
-    rating: 'sfw',
     description:
       'Reflexive mastery of starships, orbital shuttles, mounted cavalry, and atmospheric wings in turbulent combat.',
   },
@@ -318,7 +300,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Etiquette & Statecraft Intrigue',
     categoryLabel: 'Skills · Social',
     cpDelta: -4,
-    rating: 'sfw',
     description:
       'Navigate imperial salons, spot subtle coercion, counterfeit formal seals cleanly, and command negotiating tables.',
   },
@@ -330,7 +311,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Adaptive Signature Costume',
     categoryLabel: 'Items · Wardrobe',
     cpDelta: -4,
-    rating: 'sfw',
     customInputLabel: 'Costume Style & Palette',
     customInputPlaceholder: 'e.g., Obsidian trenchcoat with gold trim',
     description:
@@ -342,7 +322,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Boundless Archive Satchel',
     categoryLabel: 'Items · Storage',
     cpDelta: -6,
-    rating: 'sfw',
     description:
       'Weightless extradimensional courier case preserving spare weapons, tools, rations, and tomes in clean stasis.',
   },
@@ -352,7 +331,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Gold-Threaded Ward Cloak',
     categoryLabel: 'Items · Defense',
     cpDelta: -5,
-    rating: 'sfw',
     description:
       'Deflects glancing projectiles, arcane sparks, and tracking scries without hindering acrobatics or sneaking.',
   },
@@ -362,7 +340,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Pocket Laboratory & Micro-Forge',
     categoryLabel: 'Items · Utility',
     cpDelta: -7,
-    rating: 'sfw',
     description:
       'Unfolds into a self-powered diagnostic bench stocked with optical loupes, solderers, and reagent vials.',
   },
@@ -372,7 +349,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Master Restraint & Sigil Key',
     categoryLabel: 'Items · Specialty',
     cpDelta: -4,
-    rating: 'mature',
     description:
       "Discreet gold-etched key capable of safely tuning or unlocking enchanted collars such as an a'dam or Rada'Han.",
   },
@@ -384,7 +360,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Sworn Shield & Tactician',
     categoryLabel: 'Companions · Ally',
     cpDelta: -6,
-    rating: 'sfw',
     customInputLabel: 'Companion Name & Role',
     customInputPlaceholder: 'e.g., Lyra Vance — Shieldwarden',
     description:
@@ -396,7 +371,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Canon Companion Slot',
     categoryLabel: 'Companions · Crossover',
     cpDelta: -8,
-    rating: 'sfw',
     customInputLabel: 'Designated Native Character',
     customInputPlaceholder: 'e.g., Native ally from your selected setting',
     description:
@@ -408,7 +382,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Clockwork or Spirit Familiar',
     categoryLabel: 'Companions · Familiar',
     cpDelta: -4,
-    rating: 'sfw',
     customInputLabel: 'Familiar Form',
     customInputPlaceholder: 'e.g., Gilded brass owl',
     description:
@@ -420,7 +393,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Devoted Court Confidant',
     categoryLabel: 'Companions · Attendant',
     cpDelta: -5,
-    rating: 'mature',
     customInputLabel: 'Confidant Name',
     customInputPlaceholder: 'e.g., Seris — Court attendant',
     description:
@@ -432,7 +404,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Frenemy Rival Arrival',
     categoryLabel: 'Companions · Rival',
     cpDelta: 5,
-    rating: 'sfw',
     description:
       'A sharp-witted rival drops into the same world contesting your objectives—yet stubbornly intervenes if third parties threaten to kill you.',
   },
@@ -444,7 +415,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Survive the First Year Unbroken',
     categoryLabel: 'Missions · Endurance',
     cpDelta: 6,
-    rating: 'sfw',
     description:
       'Remain active inside the primary conflict zone for twelve full months without fleeing off-world or abandoning allies.',
   },
@@ -454,7 +424,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Defeat the Apex Threat',
     categoryLabel: 'Missions · Endgame',
     cpDelta: 15,
-    rating: 'sfw',
     description:
       'Neutralize or redeem the setting’s supreme apocalyptic threat (such as Zion or its local equivalent) before departure.',
   },
@@ -464,7 +433,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Reforge a Fractured Coalition',
     categoryLabel: 'Missions · Diplomacy',
     cpDelta: 8,
-    rating: 'sfw',
     description:
       'Broker a durable peace treaty between two bitter canonical factions without resorting to mind control.',
   },
@@ -474,7 +442,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Map Three Hidden Sanctuaries',
     categoryLabel: 'Missions · Exploration',
     cpDelta: 7,
-    rating: 'sfw',
     description:
       'Discover, survey, and survive three sealed ruins, forbidden libraries, or anomalous zones outside public maps.',
   },
@@ -484,7 +451,6 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
     title: 'Triumph Under Public Scrutiny',
     categoryLabel: 'Missions · Prestige',
     cpDelta: 9,
-    rating: 'mature',
     description:
       'Resolve a major canonical crisis while honoring visible social mandates or wardrobe/etiquette restrictions in full view of leadership.',
   },

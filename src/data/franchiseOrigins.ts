@@ -5,11 +5,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'wheel-of-time',
     name: 'The Wheel of Time',
     genre: 'High Fantasy',
-    sfwOrigins: [
+    origins: [
       {
         id: 'wot-1',
         title: 'White Tower Novice',
-        rating: 'sfw',
         cpDelta: -6,
         isListedArchetype: true,
         summary:
@@ -18,7 +17,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'wot-2',
         title: 'Seanchan',
-        rating: 'sfw',
         cpDelta: -4,
         isListedArchetype: true,
         grantsTags: ['Seanchan'],
@@ -28,17 +26,13 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'wot-3',
         title: 'Aiel Wise One Apprentice',
-        rating: 'sfw',
         cpDelta: -8,
         summary:
           'Trained across the Three-fold Land in ji’e’toh honor codes, Dreamwalking discipline, and harsh desert survival.',
       },
-    ],
-    matureOrigins: [
       {
         id: 'wot-4',
         title: 'Newly Collared Damane',
-        rating: 'mature',
         cpDelta: 12,
         summary:
           'Bound by a silver a’dam to a stern sul’dam handler, conditioned to equate channeling autonomy with terrifying taboo.',
@@ -46,7 +40,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'wot-5',
         title: "Ogier of the Stedding",
-        rating: 'mature',
         cpDelta: 9,
         summary:
           'TBD',
@@ -54,7 +47,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'wot-6',
         title: 'Gai’shain',
-        rating: 'mature',
         cpDelta: 7,
         summary:
           'Marked in white robes of captivity under a ruthless war-chief who refuses to recognize the traditional year-and-a-day release.',
@@ -65,11 +57,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'culture',
     name: "Iain Banks' Culture",
     genre: 'Post-Scarcity Space Opera',
-    sfwOrigins: [
+    origins: [
       {
         id: 'culture-1',
         title: 'Pan-Human Citizen',
-        rating: 'sfw',
         cpDelta: -6,
         isListedArchetype: true,
         summary:
@@ -78,7 +69,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'culture-2',
         title: 'Contact Diplomatic Liaison',
-        rating: 'sfw',
         cpDelta: -10,
         summary:
           'Assigned to General Systems Vehicles observing emerging civilizations with discreet drone backup and cultural fluency.',
@@ -86,17 +76,13 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'culture-3',
         title: 'GSV Orbital Architect',
-        rating: 'sfw',
         cpDelta: -5,
         summary:
           'A leisured artisan crafting megastructure parks, gravity sculptures, and simulation worlds alongside eccentric Minds.',
       },
-    ],
-    matureOrigins: [
       {
         id: 'culture-4',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 4,
         summary:
           'TBD',
@@ -104,7 +90,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'culture-5',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 8,
         summary:
           'TBD',
@@ -112,7 +97,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'culture-6',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 9,
         summary:
           'TBD',
@@ -123,11 +107,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'eclipse-phase',
     name: 'Eclipse Phase',
     genre: 'Transhumanist Biopunk',
-    sfwOrigins: [
+    origins: [
       {
         id: 'ep-1',
         title: 'Firewall Sentinel',
-        rating: 'sfw',
         cpDelta: -10,
         isListedArchetype: true,
         summary:
@@ -136,7 +119,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'ep-2',
         title: 'Gatecrasher Explorer',
-        rating: 'sfw',
         cpDelta: -8,
         isListedArchetype: true,
         summary:
@@ -145,17 +127,13 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'ep-3',
         title: 'Mesh Security Architect',
-        rating: 'sfw',
         cpDelta: -5,
         summary:
           'Stationed on Luna or Mars maintaining cortical stacks, augmented-reality meshes, and habitat life-support firewalls.',
       },
-    ],
-    matureOrigins: [
       {
         id: 'ep-4',
         title: 'Indentured Sleeve Fork',
-        rating: 'mature',
         cpDelta: 10,
         summary:
           'TBD',
@@ -163,7 +141,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'ep-5',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 9,
         summary:
           'TBD',
@@ -171,7 +148,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'ep-6',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 11,
         summary:
           'TBD',
@@ -182,11 +158,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'hazbin-hotel',
     name: 'Hazbin Hotel',
     genre: 'Infernal Musical Comedy',
-    sfwOrigins: [
+    origins: [
       {
         id: 'hh-1',
         title: 'Sinner',
-        rating: 'sfw',
         cpDelta: -4,
         isListedArchetype: true,
         summary:
@@ -195,7 +170,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'hh-2',
         title: 'TBD',
-        rating: 'sfw',
         cpDelta: -6,
         summary:
           'TBD',
@@ -203,17 +177,13 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'hh-3',
         title: 'Hellborn Theater Artisan',
-        rating: 'sfw',
         cpDelta: -3,
         summary:
           'TBD',
       },
-    ],
-    matureOrigins: [
       {
         id: 'hh-4',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 12,
         summary:
           'TBD',
@@ -221,7 +191,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'hh-5',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 10,
         summary:
           'TBD',
@@ -229,7 +198,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'hh-6',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 7,
         summary:
           'TBD',
@@ -240,11 +208,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'dune',
     name: 'Dune',
     genre: 'Feudal Space Opera',
-    sfwOrigins: [
+    origins: [
       {
         id: 'dune-1',
         title: 'Mentat',
-        rating: 'sfw',
         cpDelta: -10,
         isListedArchetype: true,
         summary:
@@ -253,7 +220,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'dune-2',
         title: 'Bene Gesserit',
-        rating: 'sfw',
         cpDelta: -12,
         isListedArchetype: true,
         grantsTags: ['Bene Gesserit'],
@@ -263,17 +229,13 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'dune-3',
         title: 'TBD',
-        rating: 'sfw',
         cpDelta: -7,
         summary:
           'TBD',
       },
-    ],
-    matureOrigins: [
       {
         id: 'dune-4',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 11,
         summary:
           'TBD',
@@ -281,7 +243,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'dune-5',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 10,
         summary:
           'TBD',
@@ -289,7 +250,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'dune-6',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 9,
         summary:
           'TBD',
@@ -300,11 +260,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'riordanverse',
     name: 'Riordanverse',
     genre: 'Modern Mythology',
-    sfwOrigins: [
+    origins: [
       {
         id: 'riordan-1',
         title: 'Demigod',
-        rating: 'sfw',
         cpDelta: -10,
         isListedArchetype: true,
         grantsTags: ['Demigod'],
@@ -314,7 +273,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'riordan-2',
         title: 'TBD',
-        rating: 'sfw',
         cpDelta: -8,
         summary:
           'TBD',
@@ -322,17 +280,13 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'riordan-3',
         title: 'TBD',
-        rating: 'sfw',
         cpDelta: -7,
         summary:
           'TBD',
       },
-    ],
-    matureOrigins: [
       {
         id: 'riordan-4',
         title: 'Aphrodite-Cursed Heartbreaker',
-        rating: 'mature',
         cpDelta: 7,
         grantsTags: ['Demigod'],
         summary:
@@ -341,7 +295,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'riordan-5',
         title: "TBD",
-        rating: 'mature',
         cpDelta: 9,
         summary:
           'TBD',
@@ -349,7 +302,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'riordan-6',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 6,
         summary:
           'TBD',
@@ -360,11 +312,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'pokegirl-world-project',
     name: 'Pokegirl World Project',
     genre: 'Urban Fantasy / Monster Taming',
-    sfwOrigins: [
+    origins: [
       {
         id: 'pwp-1',
         title: 'Licensed Tamer',
-        rating: 'sfw',
         cpDelta: -8,
         isListedArchetype: true,
         summary:
@@ -373,7 +324,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'pwp-2',
         title: 'Newly Thresholded',
-        rating: 'sfw',
         cpDelta: -5,
         summary:
           'TBD',
@@ -381,17 +331,13 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'pwp-3',
         title: 'TBD',
-        rating: 'sfw',
         cpDelta: -6,
         summary:
           'TBD',
       },
-    ],
-    matureOrigins: [
       {
         id: 'pwp-4',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 12,
         isListedArchetype: true,
         grantsTags: ['Pokegirl', 'Demi-Human'],
@@ -401,7 +347,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'pwp-5',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 10,
         grantsTags: ['Pokegirl', 'Demi-Human'],
         summary:
@@ -410,7 +355,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'pwp-6',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 11,
         grantsTags: ['Pokegirl', 'Demi-Human'],
         summary:
@@ -422,11 +366,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'monster-girl-encyclopedia',
     name: 'Monster Girl Encyclopedia',
     genre: 'Dark-Comedic Monster Fantasy',
-    sfwOrigins: [
+    origins: [
       {
         id: 'mge-1',
         title: 'Order',
-        rating: 'sfw',
         cpDelta: -6,
         isListedArchetype: true,
         summary:
@@ -435,7 +378,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'mge-2',
         title: 'Wandering',
-        rating: 'sfw',
         cpDelta: -4,
         isListedArchetype: true,
         summary:
@@ -444,17 +386,13 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'mge-3',
         title: 'Fallen Knight',
-        rating: 'sfw',
         cpDelta: -5,
         summary:
           'TBD',
       },
-    ],
-    matureOrigins: [
       {
         id: 'mge-4',
         title: 'Mamono',
-        rating: 'mature',
         cpDelta: 6,
         isListedArchetype: true,
         grantsTags: ['Mamono'],
@@ -464,7 +402,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'mge-5',
         title: 'Lorekeeper',
-        rating: 'mature',
         cpDelta: 9,
         summary:
           'TBD',
@@ -472,7 +409,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'mge-6',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 10,
         summary:
           'TBD',
@@ -483,11 +419,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'the-magicians',
     name: 'The Magicians',
     genre: 'Contemporary Dark Fantasy',
-    sfwOrigins: [
+    origins: [
       {
         id: 'mag-1',
         title: 'Magician',
-        rating: 'sfw',
         cpDelta: -10,
         isListedArchetype: true,
         summary:
@@ -496,7 +431,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'mag-2',
         title: 'Hedge Witch Outsider',
-        rating: 'sfw',
         cpDelta: -6,
         isListedArchetype: true,
         summary:
@@ -505,17 +439,13 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'mag-3',
         title: 'TBD',
-        rating: 'sfw',
         cpDelta: -5,
         summary:
           'TBD',
       },
-    ],
-    matureOrigins: [
       {
         id: 'mag-4',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 9,
         summary:
           'TBD',
@@ -523,7 +453,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'mag-5',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 8,
         summary:
           'TBD',
@@ -531,7 +460,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'mag-6',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 10,
         summary:
           'TBD',
@@ -542,11 +470,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'gor',
     name: 'Gor',
     genre: 'Sword & Planet',
-    sfwOrigins: [
+    origins: [
       {
         id: 'gor-1',
         title: 'Free Companion',
-        rating: 'sfw',
         cpDelta: -5,
         summary:
           'TBD',
@@ -554,7 +481,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'gor-2',
         title: 'Tarnsman',
-        rating: 'sfw',
         cpDelta: -7,
         summary:
           'TBD',
@@ -562,17 +488,13 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'gor-3',
         title: 'Merchant Prince',
-        rating: 'sfw',
         cpDelta: -4,
         summary:
           'TBD',
       },
-    ],
-    matureOrigins: [
       {
         id: 'gor-4',
         title: 'Kajira',
-        rating: 'mature',
         cpDelta: 12,
         isListedArchetype: true,
         grantsTags: ['Kajira'],
@@ -582,7 +504,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'gor-5',
         title: 'Panther Girl',
-        rating: 'mature',
         cpDelta: 10,
         grantsTags: ['Kajira'],
         summary:
@@ -591,7 +512,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'gor-6',
         title: 'Earth Transportee',
-        rating: 'mature',
         cpDelta: 11,
         grantsTags: ['Kajira'],
         summary:
@@ -603,11 +523,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'handmaids-tale',
     name: "The Handmaid's Tale",
     genre: 'Dystopian Speculative',
-    sfwOrigins: [
+    origins: [
       {
         id: 'tht-1',
         title: 'Mayday Underground Courier',
-        rating: 'sfw',
         cpDelta: -5,
         summary:
           'TBD',
@@ -615,7 +534,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'tht-2',
         title: 'Handmaid',
-        rating: 'sfw',
         cpDelta: 17,
         summary:
           'TBD',
@@ -623,17 +541,13 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'tht-3',
         title: 'Wife of a Commander',
-        rating: 'sfw',
         cpDelta: 3,
         summary:
           'TBD',
       },
-    ],
-    matureOrigins: [
       {
         id: 'tht-4',
         title: 'Commander',
-        rating: 'mature',
         cpDelta: -12,
         isListedArchetype: true,
         summary:
@@ -642,7 +556,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'tht-5',
         title: "TBD",
-        rating: 'mature',
         cpDelta: 11,
         summary:
           'TBD',
@@ -650,7 +563,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'tht-6',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 9,
         summary:
           'TBD',
@@ -661,11 +573,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'vampire-diaries',
     name: 'The Vampire Diaries',
     genre: 'Supernatural Romance',
-    sfwOrigins: [
+    origins: [
       {
         id: 'tvd-1',
         title: 'Bennett Line Witch',
-        rating: 'sfw',
         cpDelta: -10,
         isListedArchetype: true,
         summary:
@@ -674,7 +585,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'tvd-2',
         title: 'Siphoner',
-        rating: 'sfw',
         cpDelta: -8,
         isListedArchetype: true,
         summary:
@@ -683,18 +593,14 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'tvd-3',
         title: 'Vampire',
-        rating: 'sfw',
         cpDelta: -11,
         isListedArchetype: true,
         summary:
           'TBD',
       },
-    ],
-    matureOrigins: [
       {
         id: 'tvd-4',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 9,
         summary:
           'TBD',
@@ -702,7 +608,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'tvd-5',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 10,
         summary:
           'TBD',
@@ -710,7 +615,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'tvd-6',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 8,
         summary:
           'TBD',
@@ -721,11 +625,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'sabrina',
     name: 'Chilling Adventures of Sabrina',
     genre: 'Gothic Occult',
-    sfwOrigins: [
+    origins: [
       {
         id: 'caos-1',
         title: 'Academy of Unseen Arts Student',
-        rating: 'sfw',
         cpDelta: -8,
         isListedArchetype: true,
         summary:
@@ -734,7 +637,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'caos-2',
         title: 'TBD',
-        rating: 'sfw',
         cpDelta: -4,
         summary:
           'TBD',
@@ -742,17 +644,13 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'caos-3',
         title: 'TBD',
-        rating: 'sfw',
         cpDelta: -5,
         summary:
           'TBD',
       },
-    ],
-    matureOrigins: [
       {
         id: 'caos-3',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 8,
         summary:
           'TBD',
@@ -760,7 +658,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'caos-5',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 9,
         summary:
           'TBD',
@@ -768,7 +665,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'caos-6',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 10,
         summary:
           'TBD',
@@ -779,11 +675,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'spider-so-what',
     name: "So I'm a Spider, So What?",
     genre: 'LitRPG Isekai',
-    sfwOrigins: [
+    origins: [
       {
         id: 'kumo-1',
         title: 'Reincarnated Student',
-        rating: 'sfw',
         cpDelta: -8,
         isListedArchetype: true,
         summary:
@@ -792,7 +687,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'kumo-2',
         title: 'TBD',
-        rating: 'sfw',
         cpDelta: -6,
         summary:
           'TBD',
@@ -800,17 +694,13 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'kumo-3',
         title: 'TBD',
-        rating: 'sfw',
         cpDelta: -7,
         summary:
           'TBD',
       },
-    ],
-    matureOrigins: [
       {
         id: 'kumo-4',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 10,
         summary:
           'TBD',
@@ -818,7 +708,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'kumo-5',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 9,
         summary:
           'TBD',
@@ -826,7 +715,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'kumo-6',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 8,
         summary:
           'TBD',
@@ -837,11 +725,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'exalted-creation',
     name: 'Exalted: Creation & Celestials',
     genre: 'Mythic Epic Fantasy',
-    sfwOrigins: [
+    origins: [
       {
         id: 'Exalted-1',
         title: 'Solar Character',
-        rating: 'sfw',
         cpDelta: -18,
         isListedArchetype: true,
         summary:
@@ -850,7 +737,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'Exalted-2',
         title: 'Terrestrial Character',
-        rating: 'sfw',
         cpDelta: -10,
         isListedArchetype: true,
         summary:
@@ -859,18 +745,14 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'Exalted-3',
         title: 'Spirit Character',
-        rating: 'sfw',
         cpDelta: -12,
         isListedArchetype: true,
         summary:
           'Celestial or elemental deity woven from pure Essence, governing shrines, weather, or bureaucratic Yu-Shan offices.',
       },
-    ],
-    matureOrigins: [
       {
         id: 'Exalted-4',
         title: 'Godblooded Character',
-        rating: 'mature',
         cpDelta: 4,
         isListedArchetype: true,
         summary:
@@ -879,7 +761,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'Exalted-5',
         title: 'Mortal Character',
-        rating: 'mature',
         cpDelta: 12,
         isListedArchetype: true,
         summary:
@@ -888,7 +769,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'Exalted-6',
         title: 'Raksha Character',
-        rating: 'mature',
         cpDelta: 6,
         isListedArchetype: true,
         summary:
@@ -897,7 +777,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'Exalted-7',
         title: 'Lunar Character',
-        rating: 'sfw',
         cpDelta: -15,
         isListedArchetype: true,
         summary:
@@ -906,7 +785,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'Exalted-8',
         title: 'Dragon King Character',
-        rating: 'sfw',
         cpDelta: -12,
         isListedArchetype: true,
         summary:
@@ -915,18 +793,14 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'Exalted-9',
         title: 'Ghost Character',
-        rating: 'sfw',
         cpDelta: -6,
         isListedArchetype: true,
         summary:
           'Resolute shade anchored in the Underworld by Fetters and Passions, mastering Arcanoi arts.',
       },
-    ],
-    matureOrigins: [
       {
         id: 'Exalted-10',
         title: 'Abyssal Character',
-        rating: 'mature',
         cpDelta: 8,
         isListedArchetype: true,
         summary:
@@ -935,7 +809,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'Exalted-11',
         title: 'Akuma Character',
-        rating: 'mature',
         cpDelta: 12,
         isListedArchetype: true,
         summary:
@@ -944,7 +817,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'Exalted-12',
         title: 'Infernal Character',
-        rating: 'mature',
         cpDelta: 7,
         isListedArchetype: true,
         summary:
@@ -956,11 +828,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'the-domination',
     name: 'The Domination',
     genre: 'Alternate History Sci-Fi',
-    sfwOrigins: [
+    origins: [
       {
         id: 'Domination-1',
         title: 'Citizen',
-        rating: 'sfw',
         cpDelta: -6,
         isListedArchetype: true,
         summary:
@@ -969,7 +840,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'Domination-2',
         title: 'Alliance Intelligence Liaison',
-        rating: 'sfw',
         cpDelta: -7,
         summary:
           'Covert Alliance operative deploying counter-espionage tech and emancipation networks across contested borders.',
@@ -977,17 +847,13 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'Domination-3',
         title: 'Asteroid Belt Pilot',
-        rating: 'sfw',
         cpDelta: -5,
         summary:
           'Zero-G astrogator maneuvering kinetic freighters between Earth orbit and outer colonies.',
       },
-    ],
-    matureOrigins: [
       {
         id: 'Domination-4',
         title: 'Serf',
-        rating: 'mature',
         cpDelta: 12,
         isListedArchetype: true,
         summary:
@@ -996,7 +862,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'Domination-5',
         title: 'Conditioned Household Attendant',
-        rating: 'mature',
         cpDelta: 10,
         summary:
           'Assigned to an Archona’s villa with strict curfews, biometric collar tags, and ceremonial bowing etiquette.',
@@ -1004,7 +869,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'Domination-6',
         title: 'Captured Alliance Envoy',
-        rating: 'mature',
         cpDelta: 9,
         summary:
           'Reclassified after border capture, adapting to coercive estate discipline while concealing old loyalties.',
@@ -1015,11 +879,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: '12-monkeys',
     name: '12 Monkeys',
     genre: 'Temporal Thriller',
-    sfwOrigins: [
+    origins: [
       {
         id: '12m-1',
         title: 'Splinter Operative',
-        rating: 'sfw',
         cpDelta: -9,
         isListedArchetype: true,
         summary:
@@ -1028,7 +891,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: '12m-2',
         title: 'The Witness',
-        rating: 'sfw',
         cpDelta: -11,
         isListedArchetype: true,
         summary:
@@ -1037,17 +899,13 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: '12m-3',
         title: 'CDC Temporal Virologist',
-        rating: 'sfw',
         cpDelta: -5,
         summary:
           'Relentless medical investigator tracking engineered strains through archival records and quarantine zones.',
       },
-    ],
-    matureOrigins: [
       {
         id: '12m-4',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 8,
         summary:
           'TBD',
@@ -1055,7 +913,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: '12m-5',
         title: 'Timeline-Locked Trophy',
-        rating: 'mature',
         cpDelta: 9,
         summary:
           'TBD',
@@ -1063,7 +920,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: '12m-6',
         title: 'Titan Citadel Attendant',
-        rating: 'mature',
         cpDelta: 7,
         summary:
           'TBD',
@@ -1074,11 +930,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'lost-girl',
     name: 'Lost Girl',
     genre: 'Urban Supernatural Noir',
-    sfwOrigins: [
+    origins: [
       {
         id: 'LostGirl-1',
         title: 'Light Fae',
-        rating: 'sfw',
         cpDelta: -8,
         isListedArchetype: true,
         summary:
@@ -1087,7 +942,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'LostGirl-2',
         title: 'Dark Fae',
-        rating: 'sfw',
         cpDelta: -8,
         isListedArchetype: true,
         summary:
@@ -1096,17 +950,13 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'LostGirl-3',
         title: 'Dal Riata Broker',
-        rating: 'sfw',
         cpDelta: -6,
         summary:
           'Neutral underworld fixer operating out of Trick’s tavern, keeping peace between rival Fae clans.',
       },
-    ],
-    matureOrigins: [
       {
         id: 'LostGirl-4',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 10,
         summary:
           'TBD',
@@ -1114,7 +964,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'LostGirl-5',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 9,
         summary:
           'TBD',
@@ -1122,7 +971,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'LostGirl-6',
         title: 'Norn-Marked Thrall',
-        rating: 'mature',
         cpDelta: 8,
         summary:
           'TBD',
@@ -1133,11 +981,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'shield-hero',
     name: 'Rising of the Shield Hero',
     genre: 'Dark Fantasy Isekai',
-    sfwOrigins: [
+    origins: [
       {
         id: 'shield-hero-1',
         title: 'Noble',
-        rating: 'sfw',
         cpDelta: -7,
         isListedArchetype: true,
         summary:
@@ -1146,7 +993,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'shield-hero-2',
         title: 'TBD',
-        rating: 'sfw',
         cpDelta: -5,
         summary:
           'TBD',
@@ -1154,17 +1000,13 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'shield-hero-3',
         title: 'TBD',
-        rating: 'sfw',
         cpDelta: -6,
         summary:
           'TBD',
       },
-    ],
-    matureOrigins: [
       {
         id: 'shield-hero-4',
         title: 'Slave-Crested Demi-Human',
-        rating: 'mature',
         cpDelta: 12,
         isListedArchetype: true,
         summary:
@@ -1173,7 +1015,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'shield-hero-5',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 10,
         summary:
           'TBD',
@@ -1181,7 +1022,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'shield-hero-6',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 11,
         summary:
           'TBD',
@@ -1192,11 +1032,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'the-witcher',
     name: 'The Witcher',
     genre: 'Grimdark Slavic Fantasy',
-    sfwOrigins: [
+    origins: [
       {
         id: 'witcher-1',
         title: 'Witcher',
-        rating: 'sfw',
         cpDelta: -12,
         isListedArchetype: true,
         summary:
@@ -1205,7 +1044,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'witcher-2',
         title: 'Sorceress',
-        rating: 'sfw',
         cpDelta: -14,
         isListedArchetype: true,
         summary:
@@ -1214,17 +1052,13 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'witcher-3',
         title: 'TBD',
-        rating: 'sfw',
         cpDelta: -5,
         summary:
           'TBD',
       },
-    ],
-    matureOrigins: [
       {
         id: 'witcher-4',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 11,
         summary:
           'TBD',
@@ -1232,7 +1066,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'witcher-4',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 8,
         summary:
           'TBD',
@@ -1240,7 +1073,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'witcher-5',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 7,
         summary:
           'TBD',
@@ -1251,11 +1083,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'american-horror-story',
     name: 'American Horror Story',
     genre: 'Gothic Anthology Horror',
-    sfwOrigins: [
+    origins: [
       {
         id: 'ahs-1',
         title: 'Coven Academy Initiate',
-        rating: 'sfw',
         cpDelta: -9,
         isListedArchetype: true,
         summary:
@@ -1264,7 +1095,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'ahs-2',
         title: 'Asylum Orderly',
-        rating: 'sfw',
         cpDelta: -4,
         isListedArchetype: true,
         summary:
@@ -1273,17 +1103,13 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'ahs-3',
         title: 'Occult Detective',
-        rating: 'sfw',
         cpDelta: -6,
         summary:
           'TBD',
       },
-    ],
-    matureOrigins: [
       {
         id: 'ahs-4',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 9,
         summary:
           'TBD',
@@ -1291,7 +1117,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'ahs-5',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 10,
         summary:
           'TBD',
@@ -1299,7 +1124,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'ahs-6',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 8,
         summary:
           'TBD',
@@ -1310,11 +1134,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'sword-of-truth',
     name: 'Sword of Truth',
     genre: 'Epic Fantasy',
-    sfwOrigins: [
+    origins: [
       {
         id: 'sot-1',
         title: 'Seeker of Truth',
-        rating: 'sfw',
         cpDelta: -12,
         isListedArchetype: true,
         summary:
@@ -1323,7 +1146,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'sot-2',
         title: 'Wizard of the First Order',
-        rating: 'sfw',
         cpDelta: -14,
         isListedArchetype: true,
         summary:
@@ -1332,18 +1154,14 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'sot-3',
         title: 'Confessor',
-        rating: 'sfw',
         cpDelta: -11,
         isListedArchetype: true,
         summary:
           'White-gowned Midland arbiter whose touch commands absolute devotion, balanced by razor-sharp diplomatic authority.',
       },
-    ],
-    matureOrigins: [
       {
         id: 'sot-4',
         title: 'Mord-Sith Novice',
-        rating: 'mature',
         cpDelta: 9,
         isListedArchetype: true,
         summary:
@@ -1352,7 +1170,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'sot-5',
         title: "Sisters of the Dark",
-        rating: 'mature',
         cpDelta: 12,
         summary:
           'TBD',
@@ -1360,7 +1177,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'sot-6',
         title: 'Sisters of the Light',
-        rating: 'mature',
         cpDelta: 10,
         summary:
           'TBD',
@@ -1371,11 +1187,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'lexx',
     name: 'Lexx',
     genre: 'Surreal Sci-Fi',
-    sfwOrigins: [
+    origins: [
       {
         id: 'lexx-1',
         title: 'TBD',
-        rating: 'sfw',
         cpDelta: -6,
         summary:
           'TBD',
@@ -1383,7 +1198,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'lexx-2',
         title: 'TBD',
-        rating: 'sfw',
         cpDelta: -8,
         summary:
           'TBD',
@@ -1391,17 +1205,13 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'lexx-3',
         title: 'TBD',
-        rating: 'sfw',
         cpDelta: -3,
         summary:
           'TBD',
       },
-    ],
-    matureOrigins: [
       {
         id: 'lexx-4',
         title: 'Love Slave',
-        rating: 'mature',
         cpDelta: 12,
         isListedArchetype: true,
         summary:
@@ -1410,7 +1220,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'lexx-5',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 10,
         summary:
           'TBD',
@@ -1418,7 +1227,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'lexx-6',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 9,
         summary:
           'TBD',
@@ -1429,11 +1237,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'stargate',
     name: 'Stargate',
     genre: 'Military Sci-Fi',
-    sfwOrigins: [
+    origins: [
       {
         id: 'Stargate-1',
         title: 'SG Team Specialist',
-        rating: 'sfw',
         cpDelta: -9,
         isListedArchetype: true,
         summary:
@@ -1442,7 +1249,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'Stargate-2',
         title: 'Jaffa',
-        rating: 'sfw',
         cpDelta: -8,
         isListedArchetype: true,
         summary:
@@ -1451,18 +1257,14 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'Stargate-3',
         title: "Tok'ra",
-        rating: 'sfw',
         cpDelta: -10,
         isListedArchetype: true,
         summary:
           'True symbiotic partnership granting centuries of intelligence, crystal-tunnel craft, and poison immunity.',
       },
-    ],
-    matureOrigins: [
       {
         id: 'Stargate-4',
         title: "Goa'uld",
-        rating: 'mature',
         cpDelta: -6,
         isListedArchetype: true,
         summary:
@@ -1471,7 +1273,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'Stargate-5',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 11,
         summary:
           'TBD',
@@ -1479,7 +1280,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'Stargate-6',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 9,
         summary:
           'TBD',
@@ -1490,11 +1290,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'avatar',
     name: 'Avatar',
     genre: 'Planetary Sci-Fi',
-    sfwOrigins: [
+    origins: [
       {
         id: 'Avatar-1',
         title: 'Avatar Driver',
-        rating: 'sfw',
         cpDelta: -9,
         isListedArchetype: true,
         summary:
@@ -1503,7 +1302,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'Avatar-2',
         title: 'Omatikaya Ikran',
-        rating: 'sfw',
         cpDelta: -8,
         summary:
           'TBD',
@@ -1511,17 +1309,13 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'Avatar-3',
         title: 'TBD',
-        rating: 'sfw',
         cpDelta: -7,
         summary:
           'TBD',
       },
-    ],
-    matureOrigins: [
       {
         id: 'Avatar-4',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 9,
         summary:
           'TBD',
@@ -1529,7 +1323,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'Avatar-5',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 7,
         summary:
           'TBD',
@@ -1537,7 +1330,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'Avatar-6',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 8,
         summary:
           'TBD',
@@ -1548,11 +1340,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'buffy',
     name: 'Buffy the Vampire Slayer',
     genre: 'Urban Fantasy',
-    sfwOrigins: [
+    origins: [
       {
         id: 'buffy-1',
         title: 'Sunnydale High Survivor',
-        rating: 'sfw',
         cpDelta: -6,
         isListedArchetype: true,
         summary:
@@ -1561,7 +1352,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'buffy-2',
         title: 'Hellgod',
-        rating: 'sfw',
         cpDelta: -7,
         summary:
           'TBD',
@@ -1569,17 +1359,13 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'buffy-3',
         title: 'TBD',
-        rating: 'sfw',
         cpDelta: -8,
         summary:
           'TBD',
       },
-    ],
-    matureOrigins: [
       {
         id: 'buffy-4',
         title: "TBD",
-        rating: 'mature',
         cpDelta: 9,
         summary:
           'TBD',
@@ -1587,7 +1373,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'buffy-5',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 8,
         summary:
           'TBD',
@@ -1595,7 +1380,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'buffy-6',
         title: "TBD",
-        rating: 'mature',
         cpDelta: 10,
         summary:
           'TBD',
@@ -1606,11 +1390,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'scream-queens',
     name: 'Scream Queens',
     genre: 'Satirical Slasher Comedy',
-    sfwOrigins: [
+    origins: [
       {
         id: 'ScreamQueens-1',
         title: 'Sorority Pledge',
-        rating: 'sfw',
         cpDelta: -4,
         isListedArchetype: true,
         summary:
@@ -1619,7 +1402,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'ScreamQueens-2',
         title: 'Numbered Chanel',
-        rating: 'sfw',
         cpDelta: -5,
         summary:
           'TBD',
@@ -1627,17 +1409,13 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'ScreamQueens-3',
         title: 'TBD',
-        rating: 'sfw',
         cpDelta: -6,
         summary:
           'TBD',
       },
-    ],
-    matureOrigins: [
       {
         id: 'ScreamQueens-4',
         title: 'Numbered Chanel Attendant',
-        rating: 'mature',
         cpDelta: 8,
         summary:
           'TBD',
@@ -1645,7 +1423,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'ScreamQueens-5',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 9,
         summary:
           'TBD',
@@ -1653,7 +1430,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'ScreamQueens-6',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 10,
         summary:
           'TBD',
@@ -1664,11 +1440,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'motherland-fort-salem',
     name: 'Motherland: Fort Salem',
     genre: 'Alternate Military Fantasy',
-    sfwOrigins: [
+    origins: [
       {
         id: 'mfs-1',
         title: 'Fort Salem Cadet',
-        rating: 'sfw',
         cpDelta: -9,
         isListedArchetype: true,
         summary:
@@ -1677,7 +1452,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'mfs-2',
         title: 'Spree Infiltrator',
-        rating: 'sfw',
         cpDelta: -8,
         isListedArchetype: true,
         summary:
@@ -1686,17 +1460,13 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'mfs-3',
         title: 'TBD',
-        rating: 'sfw',
         cpDelta: -7,
         summary:
           'TBD',
       },
-    ],
-    matureOrigins: [
       {
         id: 'mfs-4',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 8,
         summary:
           'TBD',
@@ -1704,7 +1474,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'mfs-5',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 11,
         summary:
           'TBD',
@@ -1712,7 +1481,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'mfs-6',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 7,
         summary:
           'TBD',
@@ -1723,11 +1491,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'the-100',
     name: 'The 100',
     genre: 'Post-Apocalyptic Sci-Fi',
-    sfwOrigins: [
+    origins: [
       {
         id: 't100-1',
         title: 'Ark',
-        rating: 'sfw',
         cpDelta: -6,
         isListedArchetype: true,
         summary:
@@ -1736,7 +1503,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 't100-2',
         title: 'Grounder',
-        rating: 'sfw',
         cpDelta: -7,
         isListedArchetype: true,
         summary:
@@ -1745,18 +1511,14 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 't100-3',
         title: 'Mount Weather',
-        rating: 'sfw',
         cpDelta: -5,
         isListedArchetype: true,
         summary:
           'Subterranean bunker specialist possessing pre-war archival tech, filtration systems, and tactical logistics.',
       },
-    ],
-    matureOrigins: [
       {
         id: 't100-4',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 10,
         summary:
           'TBD',
@@ -1764,7 +1526,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 't100-5',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 9,
         summary:
           'TBD',
@@ -1772,7 +1533,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 't100-6',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 11,
         summary:
           'TBD',
@@ -1783,11 +1543,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'bobiverse',
     name: 'Bobiverse',
     genre: 'Hard Sci-Fi / Von Neumann',
-    sfwOrigins: [
+    origins: [
       {
         id: 'bob-1',
         title: 'Replicant',
-        rating: 'sfw',
         cpDelta: -12,
         isListedArchetype: true,
         summary:
@@ -1796,7 +1555,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'bob-2',
         title: 'TBD',
-        rating: 'sfw',
         cpDelta: -6,
         summary:
           'TBD',
@@ -1804,17 +1562,13 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'bob-3',
         title: 'TBD',
-        rating: 'sfw',
         cpDelta: -5,
         summary:
           'TBD',
       },
-    ],
-    matureOrigins: [
       {
         id: 'bob-4',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 10,
         summary:
           'TBD',
@@ -1822,7 +1576,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'bob-5',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 7,
         summary:
           'TBD',
@@ -1830,7 +1583,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'bob-6',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 8,
         summary:
           'TBD',
@@ -1841,11 +1593,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     id: 'primal-hunter',
     name: 'The Primal Hunter',
     genre: 'System Apocalypse LitRPG',
-    sfwOrigins: [
+    origins: [
       {
         id: 'PrimalHunter-1',
         title: 'Alchemist',
-        rating: 'sfw',
         cpDelta: -10,
         isListedArchetype: true,
         summary:
@@ -1854,7 +1605,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'PrimalHunter-2',
         title: 'TBD',
-        rating: 'sfw',
         cpDelta: -9,
         summary:
           'TBD',
@@ -1862,17 +1612,13 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'PrimalHunter-3',
         title: 'Order of the Viper Scribe',
-        rating: 'sfw',
         cpDelta: -8,
         summary:
           'TBD',
       },
-    ],
-    matureOrigins: [
       {
         id: 'PrimalHunter-4',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 9,
         summary:
           'TBD',
@@ -1880,7 +1626,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'PrimalHunter-5',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 8,
         summary:
           'TBD',
@@ -1888,7 +1633,6 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       {
         id: 'PrimalHunter-6',
         title: 'TBD',
-        rating: 'mature',
         cpDelta: 10,
         summary:
           'TBD',
