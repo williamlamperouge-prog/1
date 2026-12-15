@@ -7,8 +7,6 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     title: 'Psychic',
     subtitle: 'Mental fortresses, cognitive discipline, and involuntary telepathic leaks',
     chapter: 'Mind & Psyche',
-    plateImage: '/src/assets/images/plate_mind_palace_1797141549766.jpg',
-    plateCaption: 'Plate I — Architectural Mnemonics and Cognitive Chambers',
     options: [
       {
         id: 'Mind-Psyche-1',
@@ -859,8 +857,6 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     title: 'Light Bondage',
     subtitle: 'Restrictive couture, cuffs, and weighted ornaments',
     chapter: 'Wardrobe & Restraint',
-    plateImage: '/src/assets/images/plate_curio_cabinet_1797141550382.jpg',
-    plateCaption: 'Plate III — Curio Cabinet of Restraints, Ribbons, and Amber Seals',
     options: [
       {
         id: 'Light-Bondage-1',
@@ -1026,8 +1022,6 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     title: 'Species Transformation',
     subtitle: 'Full morphological conversion across celestial, alien, and mythic clades',
     chapter: 'Form & Species',
-    plateImage: '/src/assets/images/plate_species_atlas_1797141550813.jpg',
-    plateCaption: 'Plate II — Comparative Morphology of Outer-Realm Lineages',
     options: [
       {
         id: 'species-1',

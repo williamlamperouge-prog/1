@@ -109,7 +109,7 @@ export interface SectionEntryOption {
   /** Domain label for forged Powers (PowerCategory) or Setting (SettingCategory) entries. */
   category?: string;
   cpDelta: number;
-  rating: ContentRating;
+  rating?: ContentRating;
   requires?: string[];
   grantsTags?: string[];
   customInputLabel?: string;
@@ -188,7 +188,7 @@ export interface CyoaOption {
   /** Prerequisites matched against selected option IDs/titles or active origin grantsTags/title. */
   requires?: string[];
   description: string;
-  rating: ContentRating;
+  rating?: ContentRating;
   maxRank?: number;
   rankLabels?: string[];
   customInputLabel?: string;
@@ -209,8 +209,6 @@ export interface CyoaGroup {
     | 'Fate & Systems'
     | 'Drawbacks Meta';
   polarity?: 'perk' | 'drawback' | 'mixed';
-  plateImage?: string;
-  plateCaption?: string;
   options: CyoaOption[];
   isCustom?: boolean;
 }
