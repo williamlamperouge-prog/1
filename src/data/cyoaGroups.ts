@@ -894,7 +894,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         universe: 'Gor',
         tags: ['Behaviour'],
         cpDelta: 5,
-        requires: ['gor-kajira'],
+        requires: ['Kajira'],
         description:
           'Strict Gorean discipline locks your gaze politely downward in the presence of free citizens unless explicitly commanded to look up.',
       },

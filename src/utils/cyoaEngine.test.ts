@@ -172,7 +172,7 @@ test('Scenario, Setting Modifiers, 15 Powers categories, and Drawbacks Meta Coun
 
   let state = createEmptyState(100);
   state = selectScenario(state, 'scenario-mid-crisis');
-  state = toggleSettingModifierSelection(state, 'set-rich-ether');
+  state = toggleSettingModifierSelection(state, 'set-World-&-Reality-1');
   state = toggleOptionSelection(state, 'meta-countdown', CYOA_GROUPS, FRANCHISE_ORIGINS).nextState;
 
   const blockedFusion = togglePowerSelection(state, 'pwr-mind-sanctum-fusion', CYOA_GROUPS, FRANCHISE_ORIGINS);
@@ -190,7 +190,7 @@ test('Scenario, Setting Modifiers, 15 Powers categories, and Drawbacks Meta Coun
 
   const md = exportBuildMarkdown(state, CYOA_GROUPS, FRANCHISE_ORIGINS);
   assert.match(md, /Scenario: Mid-Crisis/);
-  assert.match(md, /High-Density Leylines/);
+  assert.match(md, /Separated Universe/);
   assert.match(md, /Palace-Sanctum Synthesis/);
   assert.match(md, /Countdown/);
 });

@@ -395,7 +395,7 @@ You may even generate abilities unique to yourself through enough experience and
     category: 'Fusions & Upgrades',
     universe: 'Universal',
     cpDelta: -12,
-    requires: ['mind-palace'],
+    requires: ['Mind-Palace'],
     description:
       'Fuses your Mind-Palace with physical space, allowing you to summon physical furniture, ink archives, and defensive golems out of memory.',
   },
