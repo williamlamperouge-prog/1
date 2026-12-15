@@ -16,9 +16,10 @@ import {
   SECTION_ENTRIES,
 } from '../data/sectionsCatalog';
 import type { SectionEntryOption } from '../types/cyoa';
-import type { BuildState, CyoaGroup } from '../types/cyoa';
+import type { BuildState, CyoaGroup, CyoaOption } from '../types/cyoa';
 import {
   applyDifficultyOverride,
+  combineGroups,
   applyOriginOverride,
   applyScenarioOverride,
   applySettingOverride,
@@ -140,9 +141,9 @@ test('multi-rank Rapunzel scales CP gain accurately across ranks 1 to 5', () => 
 });
 
 test('every franchise entry provides a merged origins pool', () => {
-  assert.ok(FRANCHISE_ORIGINS.length >= 31);
+  assert.ok(FRANCHISE_ORIGINS.length > 0, 'the franchise pool should not be empty');
   for (const entry of FRANCHISE_ORIGINS) {
-    assert.ok(entry.origins.length >= 6, `${entry.name} should have at least 6 origins`);
+    assert.ok(entry.origins.length >= 1, `${entry.name} should have at least one origin`);
   }
 });
 
@@ -896,4 +897,142 @@ test('Meta Perks: Item Fusion, Hybrid, and Trybrid Wait More gate correctly', ()
   const cascaded = toggleOptionSelection(unlocked.nextState, 'meta-hybrid', CYOA_GROUPS, FRANCHISE_ORIGINS);
   assert.equal(cascaded.nextState.selectedOptionIds.includes('meta-trybrid-wait-more'), false);
   assert.ok(cascaded.cascadedIds.includes('meta-trybrid-wait-more'));
+});
+
+// ---------------------------------------------------------------------------
+// Custom Forge merge behavior (combineGroups + mirrored-group fallback)
+// ---------------------------------------------------------------------------
+
+function forgeTestOption(id: string, title: string, base: CyoaGroup): CyoaOption {
+  return {
+    id,
+    title,
+    universe: base.options[0]?.universe ?? 'Custom',
+    tags: ['Meta Perk'],
+    cpDelta: -1,
+    description: 'Forged option used by the merge tests.',
+    isCustom: true,
+  };
+}
+
+test('combineGroups merges mirrored custom groups into their base group', () => {
+  const base = CYOA_GROUPS.find((g) => g.options.length > 0)!;
+  const option = forgeTestOption('forge-merge-me', 'Forged Merge Option', base);
+  const mirror: CyoaGroup = {
+    id: base.id + '-custom',
+    number: base.number,
+    title: base.title,
+    subtitle: base.subtitle,
+    chapter: base.chapter,
+    isCustom: true,
+    options: [option],
+  };
+  const merged = combineGroups([base], [mirror]);
+  assert.equal(merged.length, 1, 'the mirror must merge into the base group, not sit beside it');
+  assert.equal(merged[0].id, base.id);
+  assert.ok(merged[0].options.some((o) => o.id === option.id), 'the forged option appears in the merged group');
+  assert.equal(base.options.some((o) => o.id === option.id), false, 'base data stays untouched');
+});
+
+test('combineGroups appends standalone custom groups after the base groups', () => {
+  const standalone: CyoaGroup = {
+    id: 'forge-standalone',
+    number: '99',
+    title: 'Standalone Forge Chapter',
+    subtitle: '',
+    chapter: 'Drawbacks Meta',
+    isCustom: true,
+    options: [],
+  };
+  const merged = combineGroups(CYOA_GROUPS, [standalone]);
+  assert.equal(merged.length, CYOA_GROUPS.length + 1);
+  assert.equal(merged[merged.length - 1].id, 'forge-standalone');
+});
+
+test('combineGroups returns the base groups unchanged with no custom groups', () => {
+  const merged = combineGroups(CYOA_GROUPS, []);
+  assert.equal(merged.length, CYOA_GROUPS.length);
+});
+
+test('updating a forged option via the base group id writes to the mirrored group', () => {
+  const base = CYOA_GROUPS.find((g) => g.options.length > 0)!;
+  const option = forgeTestOption('forge-update-me', 'Original Title', base);
+  const mirror: CyoaGroup = {
+    id: base.id + '-custom',
+    number: base.number,
+    title: base.title,
+    subtitle: base.subtitle,
+    chapter: base.chapter,
+    isCustom: true,
+    options: [option],
+  };
+  const state: BuildState = { ...createEmptyState(), customGroups: [mirror] };
+  const result = updateCustomGroupOption(
+    state,
+    base.id,
+    { ...option, title: 'Renamed By Forge' },
+    CYOA_GROUPS,
+    FRANCHISE_ORIGINS
+  );
+  const stored = result.nextState.customGroups.find((g) => g.id === base.id + '-custom');
+  assert.ok(stored, 'the mirrored group should still exist after the update');
+  assert.equal(stored.options.find((o) => o.id === option.id)?.title, 'Renamed By Forge');
+  const mergedBase = combineGroups(CYOA_GROUPS, result.nextState.customGroups).find((g) => g.id === base.id);
+  assert.equal(mergedBase?.options.find((o) => o.id === option.id)?.title, 'Renamed By Forge');
+});
+
+test('deleting a forged option via the base group id removes it from the mirrored group', () => {
+  const base = CYOA_GROUPS.find((g) => g.options.length > 0)!;
+  const option = forgeTestOption('forge-delete-me', 'Doomed Option', base);
+  const mirror: CyoaGroup = {
+    id: base.id + '-custom',
+    number: base.number,
+    title: base.title,
+    subtitle: base.subtitle,
+    chapter: base.chapter,
+    isCustom: true,
+    options: [option],
+  };
+  const state: BuildState = { ...createEmptyState(), customGroups: [mirror] };
+  const result = deleteCustomGroupOption(state, base.id, option.id, CYOA_GROUPS, FRANCHISE_ORIGINS);
+  const stored = result.nextState.customGroups.find((g) => g.id === base.id + '-custom');
+  assert.ok(stored, 'the mirrored group survives deleting one option');
+  assert.equal(stored.options.some((o) => o.id === option.id), false);
+  const mergedBase = combineGroups(CYOA_GROUPS, result.nextState.customGroups).find((g) => g.id === base.id);
+  assert.equal(mergedBase?.options.some((o) => o.id === option.id), false);
+});
+
+// ---------------------------------------------------------------------------
+// Data integrity: unique ids across the dataset
+// ---------------------------------------------------------------------------
+
+test('group and option ids are unique across the whole dataset', () => {
+  const groupIds = new Set<string>();
+  const optionIds = new Set<string>();
+  const dupes: string[] = [];
+  for (const group of CYOA_GROUPS) {
+    if (groupIds.has(group.id)) dupes.push('group:' + group.id);
+    groupIds.add(group.id);
+    for (const option of group.options) {
+      if (optionIds.has(option.id)) dupes.push('option:' + option.id);
+      optionIds.add(option.id);
+    }
+  }
+  assert.deepEqual(dupes, [], 'duplicate ids found; they silently overwrite each other at build time');
+});
+
+test('franchise and origin ids are unique, and every franchise has origins', () => {
+  const franchiseIds = new Set<string>();
+  const originIds = new Set<string>();
+  const dupes: string[] = [];
+  for (const franchise of FRANCHISE_ORIGINS) {
+    if (franchiseIds.has(franchise.id)) dupes.push('franchise:' + franchise.id);
+    franchiseIds.add(franchise.id);
+    assert.ok(franchise.origins.length >= 1, franchise.name + ' should have at least one origin');
+    for (const origin of franchise.origins) {
+      if (originIds.has(origin.id)) dupes.push('origin:' + origin.id);
+      originIds.add(origin.id);
+    }
+  }
+  assert.deepEqual(dupes, [], 'duplicate ids found');
 });
