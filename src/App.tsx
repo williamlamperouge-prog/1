@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { pruneOrphanedStateKeysWithReport } from './utils/cyoaEngine';
 import { CYOA_GROUPS, PERSISTED_EDITS } from './data/cyoaGroups';
 import { FRANCHISE_ORIGINS } from './data/franchiseOrigins';
 import { POWER_OPTIONS, SCENARIO_OPTIONS, SETTING_MODIFIER_OPTIONS } from './data/powersAndSetting';
@@ -64,29 +65,13 @@ import { BuildLedgerSidebar } from './components/BuildLedgerSidebar';
 import { ExportSheetModal } from './components/ExportSheetModal';
 
 const STORAGE_KEY = 'multiverse_codex_build_v1';
+/** Bump when the persisted shape changes; newer payloads fall back to defaults. */
+const PERSISTED_SCHEMA_VERSION = 2;
 
-const CYOA_TAG_VALUES: CyoaTag[] = [
-  'Mental',
-  'Physical',
-  'Wardrobe',
-  'Enemy',
-  'Movement',
-  'Social',
-  'Behaviour',
-  'Species',
-  'Power',
-  'Device',
-  'System',
-  'Meta Perk',
-];
+import { CYOA_CHAPTER_VALUES as CHAPTER_VALUES_SRC, CYOA_TAG_VALUES as TAG_VALUES_SRC, ENTRY_SECTIONS } from './data/constants';
 
-const CYOA_CHAPTER_VALUES: CyoaGroup['chapter'][] = [
-  'Mind & Psyche',
-  'Form & Species',
-  'Wardrobe & Restraint',
-  'Fate & Systems',
-  'Drawbacks Meta',
-];
+const CYOA_TAG_VALUES: readonly CyoaTag[] = TAG_VALUES_SRC;
+const CYOA_CHAPTER_VALUES: readonly CyoaGroup['chapter'][] = CHAPTER_VALUES_SRC;
 
 function isRecord(val: unknown): val is Record<string, unknown> {
   return typeof val === 'object' && val !== null && !Array.isArray(val);
@@ -210,19 +195,7 @@ const DEFAULT_STATE: BuildState = {
   entryOverrides: entryOverrideMapOrEmpty(PERSISTED_EDITS.entryOverrides),
 };
 
-const VALID_ENTRY_SECTIONS: EntrySectionType[] = [
-  'meta',
-  'character',
-  'powers-origin',
-  'skills',
-  'items',
-  'companions',
-  'missions',
-  'difficulty',
-  'scenario',
-  'powers',
-  'setting',
-];
+const VALID_ENTRY_SECTIONS: readonly EntrySectionType[] = ENTRY_SECTIONS;
 
 function customSectionEntriesOrEmpty(val: unknown): SectionEntryOption[] {
   if (!Array.isArray(val)) return [];
@@ -244,7 +217,10 @@ function loadInitialState(): BuildState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_STATE;
-    const parsed = JSON.parse(raw) as Partial<BuildState>;
+    const parsed = JSON.parse(raw) as Partial<BuildState> & { schemaVersion?: number };
+    if (typeof parsed.schemaVersion === 'number' && parsed.schemaVersion > PERSISTED_SCHEMA_VERSION) {
+      return DEFAULT_STATE; // Saved by a newer version of the app.
+    }
     return {
       characterName:
         typeof parsed.characterName === 'string'
@@ -304,9 +280,10 @@ function loadInitialState(): BuildState {
 }
 
 function AppShell() {
-  const [buildState, setBuildState] = useState<BuildState>(() =>
-    pruneOrphanedStateKeys(loadInitialState(), CYOA_GROUPS)
+  const [initialLoad] = useState(() =>
+    pruneOrphanedStateKeysWithReport(loadInitialState(), CYOA_GROUPS)
   );
+  const [buildState, setBuildState] = useState<BuildState>(initialLoad.nextState);
   const [activeWorkspace, setActiveWorkspace] = useState<WorkspaceTab>('deck');
   const [activeSection, setActiveSection] = useState<SectionId>('drawbacks');
   const [expandOriginsInAll, setExpandOriginsInAll] = useState(false);
@@ -322,12 +299,27 @@ function AppShell() {
   });
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(buildState));
-    } catch {
-      // Ignore storage quota errors
-    }
+    // Debounced so rapid edits do not thrash localStorage.
+    const timer = setTimeout(() => {
+      try {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({ schemaVersion: PERSISTED_SCHEMA_VERSION, ...buildState }),
+        );
+      } catch {
+        // Ignore storage quota errors
+      }
+    }, 400);
+    return () => clearTimeout(timer);
   }, [buildState]);
+
+  useEffect(() => {
+    if (initialLoad.prunedIds.length > 0) {
+      setNotice('Removed stale edits for: ' + initialLoad.prunedIds.join(', '));
+    }
+    // Mount-only: initialLoad comes from a lazy useState initializer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -873,7 +865,7 @@ function AppShell() {
                               : 'Choose a Franchise Origin'}
                           </h3>
                           <p className="mt-1 text-xs text-[#CBD5E1]">
-                            Select your origin from six choices across 32 franchises.
+                            {`Select your origin from ${FRANCHISE_ORIGINS.reduce((n, f) => n + f.origins.length, 0)} origins across ${FRANCHISE_ORIGINS.length} franchises.`}
                           </p>
                         </div>
                         <div className="flex items-center gap-2">
