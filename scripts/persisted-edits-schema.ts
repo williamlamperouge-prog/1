@@ -22,7 +22,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function sanitizeEntryOverrides(value: unknown): Record<string, Record<string, unknown>> {
+export function sanitizeEntryOverrides(value: unknown): Record<string, Record<string, unknown>> {
   if (!isRecord(value)) return {};
   const overrides: Record<string, Record<string, unknown>> = {};
   for (const [entryId, rawOverride] of Object.entries(value)) {
@@ -89,7 +89,7 @@ function sanitizeCyoaOption(value: unknown): Record<string, unknown> | null {
   return option;
 }
 
-function sanitizeCyoaGroup(value: unknown): Record<string, unknown> | null {
+export function sanitizeCyoaGroup(value: unknown): Record<string, unknown> | null {
   if (!isRecord(value)) return null;
   if (
     typeof value.id !== 'string' ||
@@ -117,7 +117,7 @@ function sanitizeCyoaGroup(value: unknown): Record<string, unknown> | null {
   return group;
 }
 
-function sanitizeSectionEntry(value: unknown): Record<string, unknown> | null {
+export function sanitizeSectionEntry(value: unknown): Record<string, unknown> | null {
   if (!isRecord(value)) return null;
   if (
     typeof value.id !== 'string' ||
@@ -164,7 +164,7 @@ function buildEditsBlock(edits: Record<string, unknown>): string {
   ].join('\n');
 }
 
-function writePersistedEdits(edits: Record<string, unknown>): boolean {
+export function writePersistedEdits(edits: Record<string, unknown>): boolean {
   if (!fs.existsSync(CYOA_GROUPS_SOURCE)) return false;
   const source = fs.readFileSync(CYOA_GROUPS_SOURCE, 'utf-8');
   const block = buildEditsBlock(edits);
