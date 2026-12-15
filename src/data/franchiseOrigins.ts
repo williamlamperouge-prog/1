@@ -7,7 +7,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'High Fantasy',
     sfwOrigins: [
       {
-        id: 'wot-white-tower-novice',
+        id: 'wot-1',
         title: 'White Tower Novice',
         rating: 'sfw',
         cpDelta: -6,
@@ -16,7 +16,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Admitted to Tar Valon in crisp white novice robes, training safely in Saidar weaves, Tower politics, and Warder lore.',
       },
       {
-        id: 'wot-seanchan',
+        id: 'wot-2',
         title: 'Seanchan',
         rating: 'sfw',
         cpDelta: -4,
@@ -26,7 +26,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Raised within the disciplined hierarchy of the Seanchan Empire as a Low Blood officer, sul’dam candidate, or imperial archivist.',
       },
       {
-        id: 'wot-aiel-apprentice',
+        id: 'wot-3',
         title: 'Aiel Wise One Apprentice',
         rating: 'sfw',
         cpDelta: -8,
@@ -36,7 +36,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     ],
     matureOrigins: [
       {
-        id: 'wot-damane-leash',
+        id: 'wot-4',
         title: 'Newly Collared Damane',
         rating: 'mature',
         cpDelta: 12,
@@ -44,16 +44,16 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Bound by a silver a’dam to a stern sul’dam handler, conditioned to equate channeling autonomy with terrifying taboo.',
       },
       {
-        id: 'wot-dacovale-attendant',
-        title: "Da'covale Court Property",
+        id: 'wot-5',
+        title: "Da'covale",
         rating: 'mature',
         cpDelta: 9,
         summary:
           'Garbed in sheer Seandar silk as an aristocratic household attendant navigating High Blood intrigue and strict obedience.',
       },
       {
-        id: 'wot-shaido-gai-shain',
-        title: 'Perpetual Gai’shain',
+        id: 'wot-6',
+        title: 'Gai’shain',
         rating: 'mature',
         cpDelta: 7,
         summary:
@@ -67,7 +67,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Post-Scarcity Space Opera',
     sfwOrigins: [
       {
-        id: 'culture-pan-human',
+        id: 'culture-1',
         title: 'Pan-Human Citizen',
         rating: 'sfw',
         cpDelta: -6,
@@ -76,7 +76,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Born on an Orbital ring with optimized longevity, neural lace readiness, and friendly Mind stewardship.',
       },
       {
-        id: 'culture-contact-envoy',
+        id: 'culture-2',
         title: 'Contact Diplomatic Liaison',
         rating: 'sfw',
         cpDelta: -10,
@@ -84,7 +84,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Assigned to General Systems Vehicles observing emerging civilizations with discreet drone backup and cultural fluency.',
       },
       {
-        id: 'culture-plate-architect',
+        id: 'culture-3',
         title: 'GSV Orbital Architect',
         rating: 'sfw',
         cpDelta: -5,
@@ -94,28 +94,28 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     ],
     matureOrigins: [
       {
-        id: 'culture-pleasure-barge',
-        title: 'Hedonist Pleasure-Barge Resident',
+        id: 'culture-4',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 4,
         summary:
-          'Living aboard an indulgent floating salon with unlocked sensory glands, bold body mods, and zero social inhibition.',
+          'TBD',
       },
       {
-        id: 'culture-gland-test',
-        title: 'Experimental Gland Volunteer',
+        id: 'culture-5',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 8,
         summary:
-          'Equipped with overactive prototype drug glands that flood your bloodstream with euphoria and compliance under stress.',
+          'TBD',
       },
       {
-        id: 'culture-sc-honeytrap',
-        title: 'Special Circumstances Captive Agent',
+        id: 'culture-6',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 9,
         summary:
-          'Infiltrating decadent off-world courts under deep cover where maintaining persona requires enduring aristocratic whims.',
+          'TBD',
       },
     ],
   },
@@ -125,7 +125,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Transhumanist Biopunk',
     sfwOrigins: [
       {
-        id: 'ep-firewall-sentinel',
+        id: 'ep-1',
         title: 'Firewall Sentinel',
         rating: 'sfw',
         cpDelta: -10,
@@ -134,7 +134,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Covert transhuman operative countering existential TITAN threats across habitats via ego-casting and encrypted dead-drops.',
       },
       {
-        id: 'ep-gatecrasher',
+        id: 'ep-2',
         title: 'Gatecrasher Explorer',
         rating: 'sfw',
         cpDelta: -8,
@@ -143,7 +143,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Frontier exoplanet surveyor stepping through Pandora Gates in custom environmental morphs to chart alien ruins.',
       },
       {
-        id: 'ep-hypercorp-mesh-engineer',
+        id: 'ep-3',
         title: 'Mesh Security Architect',
         rating: 'sfw',
         cpDelta: -5,
@@ -153,28 +153,28 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     ],
     matureOrigins: [
       {
-        id: 'ep-indentured-fork',
+        id: 'ep-4',
         title: 'Indentured Sleeve Fork',
         rating: 'mature',
         cpDelta: 10,
         summary:
-          'An alpha-forked ego leased into a debt-locked synthetic morph on a Jovian moon until contract credits are repaid.',
+          'TBD',
       },
       {
-        id: 'ep-pleasure-pod',
-        title: 'Exsurgent-Touched Pleasure Pod',
+        id: 'ep-5',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 9,
         summary:
-          'Resleeved into an upscale Extropian hospitality morph carrying subtle neural backdoors and heightened tactile sensitivity.',
+          'TBD',
       },
       {
-        id: 'ep-black-market-ego',
-        title: 'Auctioned Cortical Stack',
+        id: 'ep-6',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 11,
         summary:
-          'Recovered by Nine Lives ego-brokers who trade rare minds and custom behavioral overlays to clandestine collectors.',
+          'TBD',
       },
     ],
   },
@@ -184,7 +184,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Infernal Musical Comedy',
     sfwOrigins: [
       {
-        id: 'hh-sinner',
+        id: 'hh-1',
         title: 'Sinner',
         rating: 'sfw',
         cpDelta: -4,
@@ -193,46 +193,46 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Manifested in Pentagram City with a thematic demonic silhouette, turf instincts, and a chance at redemption.',
       },
       {
-        id: 'hh-hotel-staff',
-        title: 'Hazbin Redemption Resident',
+        id: 'hh-2',
+        title: 'TBD',
         rating: 'sfw',
         cpDelta: -6,
         summary:
-          'Enrolled under Charlie Morningstar’s wing, juggling trust-fall exercises, bizarre roommates, and Extermination survival.',
+          'TBD',
       },
       {
-        id: 'hh-imp-stagehand',
+        id: 'hh-3',
         title: 'Hellborn Theater Artisan',
         rating: 'sfw',
         cpDelta: -3,
         summary:
-          'Backstage pyrotechnics and wardrobe craftsperson navigating Overlord rivalries without risking your soul.',
+          'TBD',
       },
     ],
     matureOrigins: [
       {
-        id: 'hh-vee-contract',
-        title: 'Soul-Contracted Studio Star',
+        id: 'hh-4',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 12,
         summary:
-          'Bound by glowing chain-script to one of the Vees, obligated to perform on stage and camera whenever summoned.',
+          'TBD',
       },
       {
-        id: 'hh-overlord-pet',
-        title: 'Overlord Salon Trophy',
+        id: 'hh-5',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 10,
         summary:
-          'Kept as a prized ornamental companion in Cannibal Town or a Neon Tower penthouse under an immutable soul pact.',
+          'TBD',
       },
       {
-        id: 'hh-lust-ring-courier',
-        title: 'Lust Ring Velvet Courier',
+        id: 'hh-6',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 7,
         summary:
-          'Working Asmodeus’s neon clubs delivering arcane tonics and navigating intoxicating enchantments nightly.',
+          'TBD',
       },
     ],
   },
@@ -242,16 +242,16 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Feudal Space Opera',
     sfwOrigins: [
       {
-        id: 'dune-mentat',
+        id: 'dune-1',
         title: 'Mentat',
         rating: 'sfw',
         cpDelta: -10,
         isListedArchetype: true,
         summary:
-          'Human computer trained in Sapho-fueled deduction, strategic probability modeling, and flawless archival recall.',
+          'TBD',
       },
       {
-        id: 'dune-bene-gesserit',
+        id: 'dune-2',
         title: 'Bene Gesserit',
         rating: 'sfw',
         cpDelta: -12,
@@ -261,38 +261,38 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Sisterhood adept versed in prana-bindu muscle mastery, Truthsay perception, and the commanding Voice.',
       },
       {
-        id: 'dune-fremen-naib-scout',
-        title: 'Sietch Water-Scout',
+        id: 'dune-3',
+        title: 'TBD',
         rating: 'sfw',
         cpDelta: -7,
         summary:
-          'Blue-within-blue spice-adapted desert tracker skilled in stillsuit discipline, crysknife duels, and sandworm riding.',
+          'TBD',
       },
     ],
     matureOrigins: [
       {
-        id: 'dune-honored-matre-thrall',
-        title: 'Honored Matre Imprinted Envoy',
+        id: 'dune-4',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 11,
         summary:
-          'Ensnared by the Scattering’s ruthless sisterhood through intense biochemical imprinting and relentless obedience drills.',
+          'TBD',
       },
       {
-        id: 'dune-harkonnen-pleasure-slave',
-        title: 'Giedi Prime Court Captive',
+        id: 'dune-5',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 10,
         summary:
-          'Ornamental attendant navigating Baron Harkonnen’s treacherous obsidian halls under constant surveillance.',
+          'TBD',
       },
       {
-        id: 'dune-tleilaxu-conditioned',
-        title: 'Tleilaxu Conditioned Doll',
+        id: 'dune-6',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 9,
         summary:
-          'Deeply programmed by Bene Tleilax masters with hidden whistle-triggers and engineered emotional pliability.',
+          'TBD',
       },
     ],
   },
@@ -302,57 +302,57 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Modern Mythology',
     sfwOrigins: [
       {
-        id: 'riordan-demigod',
+        id: 'riordan-1',
         title: 'Demigod',
         rating: 'sfw',
         cpDelta: -10,
         isListedArchetype: true,
         grantsTags: ['Demigod'],
         summary:
-          'Claimed child of an Olympian or ancient deity, wielding Celestial Bronze reflexes and innate domain affinity.',
+          'Child of an Olympian or ancient deity.',
       },
       {
-        id: 'riordan-brooklyn-magician',
-        title: 'House of Life Initiate',
+        id: 'riordan-2',
+        title: 'TBD',
         rating: 'sfw',
         cpDelta: -8,
         summary:
-          'Path-of-the-Gods Egyptian scribe channeling hieroglyphic divine words and shabti servants.',
+          'TBD',
       },
       {
-        id: 'riordan-einherjar',
-        title: 'Hotel Valhalla Einherjar',
+        id: 'riordan-3',
+        title: 'TBD',
         rating: 'sfw',
         cpDelta: -7,
         summary:
-          'Heroic warrior training daily on Floor Nineteen with immortal combat recovery until Ragnarok.',
+          'TBD',
       },
     ],
     matureOrigins: [
       {
-        id: 'riordan-aphrodite-curse',
+        id: 'riordan-4',
         title: 'Aphrodite-Cursed Heartbreaker',
         rating: 'mature',
         cpDelta: 7,
         grantsTags: ['Demigod'],
         summary:
-          'Marked by divine mischief so mortal and mythical observers alike fixate obsessively on your every gesture.',
+          'TBD',
       },
       {
-        id: 'riordan-circe-island-pet',
-        title: "Circe's Island Menagerie",
+        id: 'riordan-5',
+        title: "TBD",
         rating: 'mature',
         cpDelta: 9,
         summary:
-          'Transformed or bound as an ornamental ward of Sea-of-Monsters enchantresses who collect stray heroes.',
+          'TBD',
       },
       {
-        id: 'riordan-calypso-exile',
-        title: 'Ogygian Companion',
+        id: 'riordan-6',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 6,
         summary:
-          'Tethered to a hidden mythological sanctuary where departure is impossible until the Fates decree otherwise.',
+          'TBD',
       },
     ],
   },
@@ -362,59 +362,59 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Urban Fantasy / Monster Taming',
     sfwOrigins: [
       {
-        id: 'pwp-licensed-tamer',
+        id: 'pwp-1',
         title: 'Licensed Tamer',
         rating: 'sfw',
         cpDelta: -8,
         isListedArchetype: true,
         summary:
-          'Certified League field researcher and partner-trainer equipped with containment gear and elemental strategy.',
+          'TBD',
       },
       {
-        id: 'pwp-sanctuary-caretaker',
-        title: 'Breeding Reserve Ranger',
+        id: 'pwp-2',
+        title: 'TBD',
         rating: 'sfw',
         cpDelta: -5,
         summary:
-          'Dedicated conservationist tending rare elemental breeds across protected parkland habitats.',
+          'TBD',
       },
       {
-        id: 'pwp-league-medic',
-        title: 'Center Field Physician',
+        id: 'pwp-3',
+        title: 'TBD',
         rating: 'sfw',
         cpDelta: -6,
         summary:
-          'Rapid-response healer versed in aura restoration, status antidotes, and emergency threshold containment.',
+          'TBD',
       },
     ],
     matureOrigins: [
       {
-        id: 'pwp-pokegirl',
+        id: 'pwp-4',
         title: 'Pokegirl',
         rating: 'mature',
         cpDelta: 12,
         isListedArchetype: true,
         grantsTags: ['Pokegirl', 'Demi-Human'],
         summary:
-          'Elemental humanoid breed governed by League taming instincts, collar registration, and fierce bond loyalty.',
+          'TBD',
       },
       {
-        id: 'pwp-threshold-feral',
-        title: 'Threshold-Drunk Stray',
+        id: 'pwp-5',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 10,
         grantsTags: ['Pokegirl', 'Demi-Human'],
         summary:
-          'Freshly emerged from an elemental rift with uncalibrated instincts and heightened susceptibility to Alpha commands.',
+          'TBD',
       },
       {
-        id: 'pwp-dark-tamer-prize',
-        title: 'Black-Market Prize Breed',
+        id: 'pwp-6',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 11,
         grantsTags: ['Pokegirl', 'Demi-Human'],
         summary:
-          'Sought relentlessly by rogue syndicates for rare shiny coloration and obedient conditioning.',
+          'TBD',
       },
     ],
   },
@@ -424,58 +424,58 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Dark-Comedic Monster Fantasy',
     sfwOrigins: [
       {
-        id: 'mge-order',
+        id: 'mge-1',
         title: 'Order',
         rating: 'sfw',
         cpDelta: -6,
         isListedArchetype: true,
         summary:
-          'Sworn paladin, cleric, or inquisitor of the Chief God’s Order defending frontier towns with purified steel and wards.',
+          'TBD',
       },
       {
-        id: 'mge-wandering',
+        id: 'mge-2',
         title: 'Wandering',
         rating: 'sfw',
         cpDelta: -4,
         isListedArchetype: true,
         summary:
-          'Unaligned caravan scholar and mapmaker navigating neutral trade roads between Lescatie and Zipangu.',
+          'TBD',
       },
       {
-        id: 'mge-lescatie-herbalist',
-        title: 'Guild Apothecary',
+        id: 'mge-3',
+        title: 'TBD',
         rating: 'sfw',
         cpDelta: -5,
         summary:
-          'Skilled brewer of resistance tonics and barrier charms who keeps travelers safe from ambient demonic mana.',
+          'TBD',
       },
     ],
     matureOrigins: [
       {
-        id: 'mge-mamono',
+        id: 'mge-4',
         title: 'Mamono',
         rating: 'mature',
         cpDelta: 6,
         isListedArchetype: true,
         grantsTags: ['Mamono'],
         summary:
-          'Reborn as an enchanting demon-realm species driven by mana magnetism, playful obsession, and devotion to a chosen partner.',
+          'TBD',
       },
       {
-        id: 'mge-incubus-transformed',
-        title: 'Sabbath-Bound Consort',
+        id: 'mge-5',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 9,
         summary:
-          'Claimed inside a Demon Lord’s court where demonic mana continuously softens resistance and deepens loyalty.',
+          'TBD',
       },
       {
-        id: 'mge-cursed-hero',
-        title: 'Corrupted Knight-Errant',
+        id: 'mge-6',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 10,
         summary:
-          'An Order champion whose enchanted armor now carries persistent warmth and irresistible allure to wandering monsters.',
+          'TBD',
       },
     ],
   },
@@ -485,56 +485,56 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Contemporary Dark Fantasy',
     sfwOrigins: [
       {
-        id: 'mag-brakebills',
+        id: 'mag-1',
         title: 'Magician',
         rating: 'sfw',
         cpDelta: -10,
         isListedArchetype: true,
         summary:
-          'Brakebills graduate mastering intricate finger-tutting Circumstances, disciplinary wards, and Fillory lore.',
+          'TBD',
       },
       {
-        id: 'mag-hedge-witch',
+        id: 'mag-2',
         title: 'Hedge Witch Outsider',
         rating: 'sfw',
         cpDelta: -6,
         isListedArchetype: true,
         summary:
-          'Self-taught safehouse spellcaster trading underground stars and improvised street-magic rituals.',
+          'TBD',
       },
       {
-        id: 'mag-fillory-royal-archivist',
-        title: 'Whitespire Chronicler',
+        id: 'mag-3',
+        title: 'TBD',
         rating: 'sfw',
         cpDelta: -5,
         summary:
-          'Keeper of talking-animal treaties, clock-tree maps, and enchanted Wellspring ledgers across Fillory.',
+          'TBD',
       },
     ],
     matureOrigins: [
       {
-        id: 'mag-fairy-bargain',
-        title: 'Fairy-Bargained Thrall',
+        id: 'mag-4',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 9,
         summary:
-          'Bound by ironclad Fair Realm contracts where every whispered favor leaves you indebted to unseen monarchs.',
+          'TBD',
       },
       {
-        id: 'mag-ember-devotee',
-        title: 'Dionysian Bacchanal Initiate',
+        id: 'mag-5',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 8,
         summary:
-          'Marked by old-god revelry magic that dissolves inhibitions whenever ambient music or wine flows.',
+          'TBD',
       },
       {
-        id: 'mag-niffin-vessel',
-        title: 'Captured Shade-Split Apprentice',
+        id: 'mag-6',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 10,
         summary:
-          'Operating with a dampened shade and binding sigil tattoos used by ruthless Library wardens.',
+          'TBD',
       },
     ],
   },
@@ -544,58 +544,58 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Sword & Planet',
     sfwOrigins: [
       {
-        id: 'gor-scribe-caste',
-        title: 'Blue-Caste Scribe',
+        id: 'gor-1',
+        title: 'Free Companion',
         rating: 'sfw',
         cpDelta: -5,
         summary:
-          'Free citizen of the Caste of Scribes preserving Counter-Earth geometry, cylinder politics, and High City treaties.',
+          'TBD',
       },
       {
-        id: 'gor-tarnsman',
-        title: 'Scarlet-Caste Tarnsman',
+        id: 'gor-2',
+        title: 'Tarnsman',
         rating: 'sfw',
         cpDelta: -7,
         summary:
-          'Free warrior trained to mount giant war-tarns and uphold the proud code of the Home Stone.',
+          'TBD',
       },
       {
-        id: 'gor-initiate-envoy',
-        title: 'Voyage Merchant',
+        id: 'gor-3',
+        title: 'Merchant',
         rating: 'sfw',
         cpDelta: -4,
         summary:
-          'Sea-rover of Port Kar trading paga, silks, and navigation charts across the Thassa.',
+          'TBD',
       },
     ],
     matureOrigins: [
       {
-        id: 'gor-kajira',
+        id: 'gor-4',
         title: 'Kajira',
         rating: 'mature',
         cpDelta: 12,
         isListedArchetype: true,
         grantsTags: ['Kajira'],
         summary:
-          'Collared bond-servant draped in scarlet silk, trained in graceful kneeling, serving rituals, and total deference.',
+          'TBD',
       },
       {
-        id: 'gor-panther-captive',
-        title: 'Captured Panther Girl',
+        id: 'gor-5',
+        title: 'Panther Girl',
         rating: 'mature',
         cpDelta: 10,
         grantsTags: ['Kajira'],
         summary:
-          'Once a fierce forest huntress, now newly collared and struggling against Gorean obedience training.',
+          'TBD',
       },
       {
-        id: 'gor-pleasure-silk',
-        title: 'High-Silk House Companion',
+        id: 'gor-6',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 11,
         grantsTags: ['Kajira'],
         summary:
-          'Prized trained dancer in Ar’s gilded pleasure houses whose every glance obeys a strict etiquette bell.',
+          'TBD',
       },
     ],
   },
@@ -605,55 +605,55 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Dystopian Speculative',
     sfwOrigins: [
       {
-        id: 'ht-mayday-courier',
+        id: 'tht-1',
         title: 'Mayday Underground Courier',
         rating: 'sfw',
         cpDelta: -5,
         summary:
-          'Clandestine resistance operative smuggling letters, forged transit passes, and refugees north across borders.',
+          'TBD',
       },
       {
-        id: 'ht-little-america-archivist',
-        title: 'Toronto Archival Witness',
+        id: 'tht-2',
+        title: 'Handmaid',
         rating: 'sfw',
         cpDelta: -4,
         summary:
-          'Human-rights researcher assembling smuggled testimony and satellite intelligence from beyond the border.',
+          'TBD',
       },
       {
-        id: 'ht-martha-network',
-        title: 'Kitchen Network Strategist',
+        id: 'tht-3',
+        title: 'TBD',
         rating: 'sfw',
         cpDelta: -3,
         summary:
-          'Discreet domestic staff member coordinating coded pantry messages right under Guardians’ noses.',
+          'TBD',
       },
     ],
     matureOrigins: [
       {
-        id: 'ht-handmaid',
-        title: 'Handmaid',
+        id: 'tht-4',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 12,
         isListedArchetype: true,
         summary:
-          'Clad in crimson robes and white wings under Red Center surveillance, navigating strict household scrutiny.',
+          'TBD',
       },
       {
-        id: 'ht-jezebels-host',
-        title: "Jezebel's Club Attendant",
+        id: 'tht-5',
+        title: "TBD",
         rating: 'mature',
         cpDelta: 11,
         summary:
-          'Confined to an illicit velvet-curtained lounge frequented by hypocritical Commanders while trading secrets for survival.',
+          'TBD',
       },
       {
-        id: 'ht-econowife-ward',
-        title: 'Probationary Household Ward',
+        id: 'tht-6',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 9,
         summary:
-          'Assigned under punitive guardian decree where a single misstep risks permanent posting to the Colonies.',
+          'TBD',
       },
     ],
   },
@@ -663,57 +663,57 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Supernatural Romance',
     sfwOrigins: [
       {
-        id: 'tvd-bennett-witch',
+        id: 'tvd-1',
         title: 'Bennett Line Witch',
         rating: 'sfw',
         cpDelta: -10,
         isListedArchetype: true,
         summary:
-          'Heir to one of Mystic Falls’ oldest ancestral covens, channeling Earth magic, pain infliction, and boundary spells.',
+          'TBD',
       },
       {
-        id: 'tvd-siphoner',
+        id: 'tvd-2',
         title: 'Siphoner',
         rating: 'sfw',
         cpDelta: -8,
         isListedArchetype: true,
         summary:
-          'Rare Gemini-covens variant able to drain external magic from enchanted artifacts, wards, or immortals.',
+          'TBD',
       },
       {
-        id: 'tvd-vampire',
+        id: 'tvd-3',
         title: 'Vampire',
         rating: 'sfw',
         cpDelta: -11,
         isListedArchetype: true,
         summary:
-          'Daylight-ringed immortal possessing super-speed, mind compulsion, and heightened sensory acuity.',
+          'TBD',
       },
     ],
     matureOrigins: [
       {
-        id: 'tvd-sired-bloodline',
-        title: 'Sire-Bonded Fledgling',
+        id: 'tvd-4',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 9,
         summary:
-          'Overwhelmingly devoted to your maker’s whims due to a rare psychological sire bond.',
+          'TBD',
       },
       {
-        id: 'tvd-blood-donor-pet',
-        title: 'Compelled Blood Vessel',
+        id: 'tvd-5',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 10,
         summary:
-          'Kept in an Original’s opulent manor under subtle compulsion as an ever-compliant private source.',
+          'TBD',
       },
       {
-        id: 'tvd-siren-thrall',
-        title: 'Siren-Tuned Servant',
+        id: 'tvd-6',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 8,
         summary:
-          'Psychically linked to ancient Arcadian sirens whose melodic commands override your hesitation.',
+          'TBD',
       },
     ],
   },
@@ -723,55 +723,55 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Gothic Occult',
     sfwOrigins: [
       {
-        id: 'cas-academy-student',
+        id: 'caos-1',
         title: 'Academy of Unseen Arts Student',
         rating: 'sfw',
         cpDelta: -8,
         isListedArchetype: true,
         summary:
-          'Enrolled in Greendale’s gothic Academy studying conjuration, necromancy, and familiar bonding.',
+          'TBD',
       },
       {
-        id: 'cas-baxter-occultist',
-        title: 'Baxter High Fright Club',
+        id: 'caos-2',
+        title: 'TBD',
         rating: 'sfw',
         cpDelta: -4,
         summary:
-          'Clever mortal sleuth armed with wards, salt circles, and fierce loyalty to your coven allies.',
+          'TBD',
       },
       {
-        id: 'cas-hedge-familiar',
-        title: 'Cerberus Books Assistant',
+        id: 'caos-3',
+        title: 'TBD',
         rating: 'sfw',
         cpDelta: -5,
         summary:
-          'Custodian of banned grimoires and astral mirrors tucked behind Greendale’s quietest bookshop.',
+          'TBD',
       },
     ],
     matureOrigins: [
       {
-        id: 'cas-dark-baptism-ward',
-        title: 'Book-Signed Choir Ward',
+        id: 'caos-3',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 8,
         summary:
-          'Bound by blood signature in the Book of the Beast, owed regular nocturnal attendance at Academy revels.',
+          'TBD',
       },
       {
-        id: 'cas-weird-sister-pet',
-        title: 'Harrowing Initiate',
+        id: 'caos-5',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 9,
         summary:
-          'Subjected to relentless hazing rituals and obedience charms by the Weird Sisters.',
+          'TBD',
       },
       {
-        id: 'cas-pandemonium-performer',
-        title: 'Pandemonium Throne Attendant',
+        id: 'caos-6',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 10,
         summary:
-          'Serving in Hell’s courtly masquerade under strict sumptuary dress and courtly bowing decrees.',
+          'TBD',
       },
     ],
   },
@@ -781,55 +781,55 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'LitRPG Isekai',
     sfwOrigins: [
       {
-        id: 'kumo-reincarnated-student',
+        id: 'kumo-1',
         title: 'Reincarnated Student',
         rating: 'sfw',
         cpDelta: -8,
         isListedArchetype: true,
         summary:
-          'Reborn into the System world with modern memories, unique Skill titles, and rapidly scaling Appraisal.',
+          'TBD',
       },
       {
-        id: 'kumo-labyrinth-scout',
-        title: 'Elroe Labyrinth Cartographer',
+        id: 'kumo-2',
+        title: 'TBD',
         rating: 'sfw',
         cpDelta: -6,
         summary:
-          'Resourceful human delver mastering Poison Resistance, thread-traps, and Middle Stratum evasion.',
+          'TBD',
       },
       {
-        id: 'kumo-academy-mage',
-        title: 'Analeit Royal Mage',
+        id: 'kumo-3',
+        title: 'TBD',
         rating: 'sfw',
         cpDelta: -7,
         summary:
-          'Scholar of the Word of God religion refining spatial magic and sword-mage formations.',
+          'TBD',
       },
     ],
     matureOrigins: [
       {
-        id: 'kumo-ruler-of-lust-touched',
-        title: 'Ruler-Skill Enthrallment',
+        id: 'kumo-4',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 10,
         summary:
-          'Influenced by a Seven Deadly Sins Skill holder whose aura inspires irresistible adoration and submission.',
+          'TBD',
       },
       {
-        id: 'kumo-puppet-taratect-ward',
-        title: 'Thread-Bound Puppet Companion',
+        id: 'kumo-5',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 9,
         summary:
-          'Articulated silk threads drape invisibly over your wrists, guiding posture whenever a Taratect master commands.',
+          'TBD',
       },
       {
-        id: 'kumo-demon-court-captive',
-        title: 'Demon Territory Tribute',
+        id: 'kumo-6',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 8,
         summary:
-          'Kept in high-rank demon quarters under mana-draining bracelets during border negotiations.',
+          'TBD',
       },
     ],
   },
@@ -839,7 +839,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Mythic Epic Fantasy',
     sfwOrigins: [
       {
-        id: 'ex-solar',
+        id: 'Exalted-1',
         title: 'Solar Character',
         rating: 'sfw',
         cpDelta: -18,
@@ -848,7 +848,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Chosen of the Unconquered Sun wielding golden Anima banners, peerless Excellency charms, and heroic legend.',
       },
       {
-        id: 'ex-terrestrial',
+        id: 'Exalted-2',
         title: 'Terrestrial Character',
         rating: 'sfw',
         cpDelta: -10,
@@ -857,7 +857,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Dragon-Blooded scion of the Scarlet Realm commanding elemental Essence and Dynastic House networks.',
       },
       {
-        id: 'ex-spirit',
+        id: 'Exalted-3',
         title: 'Spirit Character',
         rating: 'sfw',
         cpDelta: -12,
@@ -868,7 +868,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     ],
     matureOrigins: [
       {
-        id: 'ex-godblooded',
+        id: 'Exalted-4',
         title: 'Godblooded Character',
         rating: 'mature',
         cpDelta: 4,
@@ -877,7 +877,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Half-mortal, half-divine progeny often bound by celestial court etiquette, allure mutations, or patron whims.',
       },
       {
-        id: 'ex-mortal',
+        id: 'Exalted-5',
         title: 'Mortal Character',
         rating: 'mature',
         cpDelta: 12,
@@ -886,7 +886,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Un-Exalted mortal navigating a world of demigods, relying on wit or serving inside extravagant Dynastic courts.',
       },
       {
-        id: 'ex-raksha',
+        id: 'Exalted-6',
         title: 'Raksha Character',
         rating: 'mature',
         cpDelta: 6,
@@ -894,15 +894,8 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         summary:
           'Fair Folk glamour weaver feeding on mortal dreams and passions through intoxicating Wyld masquerades.',
       },
-    ],
-  },
-  {
-    id: 'exalted-shadow',
-    name: 'Exalted: Shadowlands & Malfeas',
-    genre: 'Mythic Dark Fantasy',
-    sfwOrigins: [
       {
-        id: 'ex-lunar',
+        id: 'Exalted-7',
         title: 'Lunar Character',
         rating: 'sfw',
         cpDelta: -15,
@@ -911,7 +904,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Shapeshifting Steward of Luna sporting silver moonsilver tattoos and fierce wilderness totems.',
       },
       {
-        id: 'ex-dragon-king',
+        id: 'Exalted-8',
         title: 'Dragon King Character',
         rating: 'sfw',
         cpDelta: -12,
@@ -920,7 +913,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Ancient primordial saurian sage wielding crystal-starlight Essence Paths from forgotten First Age jungles.',
       },
       {
-        id: 'ex-ghost',
+        id: 'Exalted-9',
         title: 'Ghost Character',
         rating: 'sfw',
         cpDelta: -6,
@@ -931,7 +924,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     ],
     matureOrigins: [
       {
-        id: 'ex-abyssal',
+        id: 'Exalted-10',
         title: 'Abyssal Character',
         rating: 'mature',
         cpDelta: 8,
@@ -940,7 +933,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Deathknight bound to a Neverborn’s dark whispers, clad in soulsteel regalia and tragic crimson beauty.',
       },
       {
-        id: 'ex-akuma',
+        id: 'Exalted-11',
         title: 'Akuma Character',
         rating: 'mature',
         cpDelta: 12,
@@ -949,7 +942,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Exalt who surrendered autonomy to a Yozi’s demonic Urge in exchange for forbidden Infernal might.',
       },
       {
-        id: 'ex-infernal',
+        id: 'Exalted-12',
         title: 'Infernal Character',
         rating: 'mature',
         cpDelta: 7,
@@ -965,7 +958,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Alternate History Sci-Fi',
     sfwOrigins: [
       {
-        id: 'dom-citizen',
+        id: 'Domination-1',
         title: 'Citizen',
         rating: 'sfw',
         cpDelta: -6,
@@ -974,7 +967,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Archon-educated member of the Draka elite trained in military tactics, industrial administration, and hard-nosed statecraft.',
       },
       {
-        id: 'dom-alliance-agent',
+        id: 'Domination-2',
         title: 'Alliance Intelligence Liaison',
         rating: 'sfw',
         cpDelta: -7,
@@ -982,7 +975,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Covert Alliance operative deploying counter-espionage tech and emancipation networks across contested borders.',
       },
       {
-        id: 'dom-orbital-navigator',
+        id: 'Domination-3',
         title: 'Asteroid Belt Pilot',
         rating: 'sfw',
         cpDelta: -5,
@@ -992,7 +985,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     ],
     matureOrigins: [
       {
-        id: 'dom-serf',
+        id: 'Domination-4',
         title: 'Serf',
         rating: 'mature',
         cpDelta: 12,
@@ -1001,7 +994,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Legally categorized estate subject trained from youth to obey Citizen mandates without question.',
       },
       {
-        id: 'dom-janissary-ward',
+        id: 'Domination-5',
         title: 'Conditioned Household Attendant',
         rating: 'mature',
         cpDelta: 10,
@@ -1009,7 +1002,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Assigned to an Archona’s villa with strict curfews, biometric collar tags, and ceremonial bowing etiquette.',
       },
       {
-        id: 'dom-captive-defector',
+        id: 'Domination-6',
         title: 'Captured Alliance Envoy',
         rating: 'mature',
         cpDelta: 9,
@@ -1024,7 +1017,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Temporal Thriller',
     sfwOrigins: [
       {
-        id: '12m-splinter-operative',
+        id: '12m-1',
         title: 'Splinter Operative',
         rating: 'sfw',
         cpDelta: -9,
@@ -1033,7 +1026,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Tethered chrono-traveler jumping across fractured timelines with Paradox immunity and Raritan lab backing.',
       },
       {
-        id: '12m-the-witness',
+        id: '12m-2',
         title: 'The Witness',
         rating: 'sfw',
         cpDelta: -11,
@@ -1042,7 +1035,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Temporal prophet seeing causal loops out of linear order through Red Forest visions and prophetic journals.',
       },
       {
-        id: '12m-virologist',
+        id: '12m-3',
         title: 'CDC Temporal Virologist',
         rating: 'sfw',
         cpDelta: -5,
@@ -1052,28 +1045,28 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     ],
     matureOrigins: [
       {
-        id: '12m-red-tea-initiate',
-        title: 'Red Forest Tea Thrall',
+        id: '12m-4',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 8,
         summary:
-          'Conditioned by crimson hallucinogenic brews so your devotion belongs irrevocably to the Army of the 12 Monkeys.',
+          'TBD',
       },
       {
-        id: '12m-emerson-captive',
+        id: '12m-5',
         title: 'Timeline-Locked Trophy',
         rating: 'mature',
         cpDelta: 9,
         summary:
-          'Stolen out of your native era by a temporal collector who holds your tether device as leverage.',
+          'TBD',
       },
       {
-        id: '12m-pallid-attendant',
+        id: '12m-6',
         title: 'Titan Citadel Attendant',
         rating: 'mature',
         cpDelta: 7,
         summary:
-          'Garbed in ceremonial robes inside Titan’s shifting corridors, serving as a quiet witness to paradoxes.',
+          'TBD',
       },
     ],
   },
@@ -1083,7 +1076,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Urban Supernatural Noir',
     sfwOrigins: [
       {
-        id: 'lg-light-fae',
+        id: 'LostGirl-1',
         title: 'Light Fae',
         rating: 'sfw',
         cpDelta: -8,
@@ -1092,7 +1085,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Sworn citizen of the Ash’s gilded Fae society wielding elemental gifts, courtly immunity, and ancient oaths.',
       },
       {
-        id: 'lg-dark-fae',
+        id: 'LostGirl-2',
         title: 'Dark Fae',
         rating: 'sfw',
         cpDelta: -8,
@@ -1101,7 +1094,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Unapologetic Morrigan-aligned Fae thriving on ruthless ambition, shadow bargains, and nocturnal hunts.',
       },
       {
-        id: 'lg-unaligned-investigator',
+        id: 'LostGirl-3',
         title: 'Dal Riata Broker',
         rating: 'sfw',
         cpDelta: -6,
@@ -1111,28 +1104,28 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     ],
     matureOrigins: [
       {
-        id: 'lg-succubus-enthrallment',
-        title: 'Chi-Starved Unaligned',
+        id: 'LostGirl-4',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 10,
         summary:
-          'Driven by relentless supernatural hunger that compels close physical contact to recharge your vitality.',
+          'TBD',
       },
       {
-        id: 'lg-morrigan-pet',
-        title: 'Morrigan Salon Companion',
+        id: 'LostGirl-5',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 9,
         summary:
-          'Bound by a blood-inked Dark Fae favor, obligated to grace velvet VIP booths on command.',
+          'TBD',
       },
       {
-        id: 'lg-una-mens-vessel',
+        id: 'LostGirl-6',
         title: 'Norn-Marked Thrall',
         rating: 'mature',
         cpDelta: 8,
         summary:
-          'Enchanted by ancient Fae glamour so rivals’ whispered commands feel impossibly persuasive.',
+          'TBD',
       },
     ],
   },
@@ -1142,7 +1135,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Dark Fantasy Isekai',
     sfwOrigins: [
       {
-        id: 'sh-noble',
+        id: 'shield-hero-1',
         title: 'Noble',
         rating: 'sfw',
         cpDelta: -7,
@@ -1151,47 +1144,47 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Titled aristocrat of Melromarc or Siltvelt commanding estate guards, royal court etiquette, and Dragon Hourglass funds.',
       },
       {
-        id: 'sh-vassal-scholar',
-        title: 'Adventurer Guild Tactician',
+        id: 'shield-hero-2',
+        title: 'TBD',
         rating: 'sfw',
         cpDelta: -5,
         summary:
-          'Wave-preparation veteran skilled in magic-crystal crafting, Soul Eater defense, and monster-material forging.',
+          'TBD',
       },
       {
-        id: 'sh-siltvelt-envoy',
-        title: 'Siltvelt Free Envoy',
+        id: 'shield-hero-3',
+        title: 'TBD',
         rating: 'sfw',
         cpDelta: -6,
         summary:
-          'Proud demi-human emissary bearing diplomatic seals and ancestral martial-arts lineages.',
+          'TBD',
       },
     ],
     matureOrigins: [
       {
-        id: 'sh-slave-crested',
+        id: 'shield-hero-4',
         title: 'Slave-Crested Demi-Human',
         rating: 'mature',
         cpDelta: 12,
         isListedArchetype: true,
         summary:
-          'Marked across the chest by an arcane slave crest that enforces direct orders and boosts shared combat growth.',
+          'TBD',
       },
       {
-        id: 'sh-disgraced-noble',
-        title: 'Crested Fallen Noble',
+        id: 'shield-hero-5',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 10,
         summary:
-          'Stripped of titles after court betrayal and bound under punitive royal servitude.',
+          'TBD',
       },
       {
-        id: 'sh-zeltoble-arena-ward',
-        title: 'Zeltoble Coliseum Prize',
+        id: 'shield-hero-6',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 11,
         summary:
-          'Exhibited under gilded merchant contracts in Zeltoble’s grand auction halls.',
+          'TBD',
       },
     ],
   },
@@ -1201,7 +1194,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Grimdark Slavic Fantasy',
     sfwOrigins: [
       {
-        id: 'witcher-witcher',
+        id: 'witcher-1',
         title: 'Witcher',
         rating: 'sfw',
         cpDelta: -12,
@@ -1210,7 +1203,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Trial-of-the-Grasses survivor bearing cat-like eyes, silver-sword mastery, Signs, and alchemy tolerance.',
       },
       {
-        id: 'witcher-sorceress',
+        id: 'witcher-2',
         title: 'Sorceress',
         rating: 'sfw',
         cpDelta: -14,
@@ -1219,38 +1212,38 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Aretuza-trained Chaos wielder commanding portals, illusions, ageless glamour, and Lodge intrigue.',
       },
       {
-        id: 'witcher-skellige-skald',
-        title: 'Skellige Skald & Navigator',
+        id: 'witcher-3',
+        title: 'TBD',
         rating: 'sfw',
         cpDelta: -5,
         summary:
-          'Hardy sea-raider and chronicler immune to harsh northern gales and political cowardice.',
+          'TBD',
       },
     ],
     matureOrigins: [
       {
-        id: 'witcher-dimeritium-captive',
-        title: 'Dimeritium-Collared Mage',
+        id: 'witcher-4',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 11,
         summary:
-          'Apprehended by Witch Hunters and kept under cold dimeritium shackles that suppress Chaos and force compliance.',
+          'TBD',
       },
       {
-        id: 'witcher-passiflora-confidant',
-        title: 'Passiflora Velvet Informant',
+        id: 'witcher-4',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 8,
         summary:
-          'Novigrad’s most coveted high-society courtesan-spy trading secrets with kings and syndicate bosses.',
+          'TBD',
       },
       {
-        id: 'witcher-dryad-captive',
-        title: 'Brokilon Forest Ward',
+        id: 'witcher-5',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 7,
         summary:
-          'Altered by Waters of Brokilon into a forest-bound companion devoted to dryad queens.',
+          'TBD',
       },
     ],
   },
@@ -1260,7 +1253,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Gothic Anthology Horror',
     sfwOrigins: [
       {
-        id: 'ahs-coven-initiate',
+        id: 'ahs-1',
         title: 'Coven Academy Initiate',
         rating: 'sfw',
         cpDelta: -9,
@@ -1269,47 +1262,47 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Student at Miss Robichaux’s Academy awakening the Seven Wonders—telekinesis, concilium, and pyrokinesis.',
       },
       {
-        id: 'ahs-asylum-orderly',
+        id: 'ahs-2',
         title: 'Asylum Orderly',
         rating: 'sfw',
         cpDelta: -4,
         isListedArchetype: true,
         summary:
-          'Steel-nerved Briarcliff staff survivor skilled in crisis de-escalation, lockpicking, and seeing through gaslighting.',
+          'TBD',
       },
       {
-        id: 'ahs-cortez-investigator',
+        id: 'ahs-3',
         title: 'Occult Detective',
         rating: 'sfw',
         cpDelta: -6,
         summary:
-          'Paranormal journalist tracking haunted architecture with silver wards and unflinching composure.',
+          'TBD',
       },
     ],
     matureOrigins: [
       {
-        id: 'ahs-rubber-suit-bound',
-        title: 'Murder House Fetish Specter',
+        id: 'ahs-4',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 9,
         summary:
-          'Bound to an infamous haunted estate inside glossy dark attire that draws living guests into obsessive drama.',
+          'TBD',
       },
       {
-        id: 'ahs-cortez-pet',
-        title: 'Hotel Cortez Suite Companion',
+        id: 'ahs-5',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 10,
         summary:
-          'Kept in the Countess’s velvet penthouse under blood-oath glamour and strict nocturnal dress codes.',
+          'TBD',
       },
       {
-        id: 'ahs-freakshow-curio',
-        title: 'Cabinet of Curiosities Headliner',
+        id: 'ahs-6',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 8,
         summary:
-          'Exhibited beneath carnival spotlights in ornate costume while eccentric patrons bid for private viewings.',
+          'TBD',
       },
     ],
   },
@@ -1319,7 +1312,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Epic Fantasy',
     sfwOrigins: [
       {
-        id: 'sot-seeker',
+        id: 'sot-1',
         title: 'Seeker of Truth',
         rating: 'sfw',
         cpDelta: -12,
@@ -1328,7 +1321,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Bearer of the Sword of Truth guided by righteous intuition, battle-fury precision, and moral clarity.',
       },
       {
-        id: 'sot-wizard',
+        id: 'sot-2',
         title: 'Wizard of the First Order',
         rating: 'sfw',
         cpDelta: -14,
@@ -1337,7 +1330,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Master of both Additive and Subtractive Magic trained in the Keep of the Wizards’ ancient wards.',
       },
       {
-        id: 'sot-confessor',
+        id: 'sot-3',
         title: 'Confessor',
         rating: 'sfw',
         cpDelta: -11,
@@ -1348,29 +1341,29 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     ],
     matureOrigins: [
       {
-        id: 'sot-mord-sith-novice',
+        id: 'sot-4',
         title: 'Mord-Sith Novice',
         rating: 'mature',
         cpDelta: 9,
         isListedArchetype: true,
         summary:
-          'Clad in tight red leather and wielding an Agiel, conditioned through agonizing loyalty trials to serve Lord Rahl.',
+          'TBD',
       },
       {
-        id: 'sot-rada-han-captive',
-        title: "Rada'Han Collared Gifted",
+        id: 'sot-5',
+        title: "TBD",
         rating: 'mature',
         cpDelta: 12,
         summary:
-          'Fitted with a Sister-of-the-Light iron Rada’Han collar that answers unapproved spellcasting with searing discipline.',
+          'TBD',
       },
       {
-        id: 'sot-broken-confessor-thrall',
-        title: 'Confessed Devotee',
+        id: 'sot-6',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 10,
         summary:
-          'Touched by a Confessor’s power, leaving your entire will blissfully dedicated to protecting and obeying your mistress.',
+          'TBD',
       },
     ],
   },
@@ -1380,55 +1373,55 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Surreal Sci-Fi',
     sfwOrigins: [
       {
-        id: 'lexx-bridge-pilot',
-        title: 'Organic Moth Navigator',
+        id: 'lexx-1',
+        title: 'TBD',
         rating: 'sfw',
         cpDelta: -6,
         summary:
-          'Clever Light-Zone pilot commanding bio-mechanical vessels across bizarre twin universes.',
+          'TBD',
       },
       {
-        id: 'lexx-brunnen-g-duelist',
-        title: 'Brunnen-G Poet Warrior',
+        id: 'lexx-2',
+        title: 'TBD',
         rating: 'sfw',
         cpDelta: -8,
         summary:
-          'Resplendent space-opera duelist wielding high-tech blades and haunting martial ballads.',
+          'TBD',
       },
       {
-        id: 'lexx-cluster-archivist',
-        title: 'League Sub-Bureaucrat',
+        id: 'lexx-3',
+        title: 'TBD',
         rating: 'sfw',
         cpDelta: -3,
         summary:
-          'Wry survivor of the Divine Order’s absurd paperwork who always keeps an emergency escape pod fueled.',
+          'TBD',
       },
     ],
     matureOrigins: [
       {
-        id: 'lexx-love-slave',
+        id: 'lexx-4',
         title: 'Love Slave',
         rating: 'mature',
         cpDelta: 12,
         isListedArchetype: true,
         summary:
-          'Processed through the Cluster’s Lusticon chamber with heightened devotion drives and whimsical sci-fi conditioning.',
+          'TBD',
       },
       {
-        id: 'lexx-cluster-specimen',
-        title: 'Divine Shadow Trophy',
+        id: 'lexx-5',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 10,
         summary:
-          'Preserved inside shimmering bio-amber chambers aboard the Cluster for eccentric Court spectacles.',
+          'TBD',
       },
       {
-        id: 'lexx-giggerota-banquet',
-        title: 'Lust-District Entertainer',
+        id: 'lexx-6',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 9,
         summary:
-          'Stranded on a decadent Dark Zone pleasure station wearing futuristic vinyl couture.',
+          'TBD',
       },
     ],
   },
@@ -1438,7 +1431,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Military Sci-Fi',
     sfwOrigins: [
       {
-        id: 'sg-team-specialist',
+        id: 'Stargate-1',
         title: 'SG Team Specialist',
         rating: 'sfw',
         cpDelta: -9,
@@ -1447,7 +1440,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Cheyenne Mountain off-world operative fluent in Ancient dialects, P90 tactics, and dialing protocols.',
       },
       {
-        id: 'sg-jaffa',
+        id: 'Stargate-2',
         title: 'Jaffa',
         rating: 'sfw',
         cpDelta: -8,
@@ -1456,8 +1449,8 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Staff-weapon-wielding warrior possessing kelno’reem meditative healing and fierce Free Jaffa pride.',
       },
       {
-        id: 'sg-tokra',
-        title: "Tok'ra Infiltrator",
+        id: 'Stargate-3',
+        title: "Tok'ra",
         rating: 'sfw',
         cpDelta: -10,
         isListedArchetype: true,
@@ -1467,29 +1460,29 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     ],
     matureOrigins: [
       {
-        id: 'sg-goauld',
+        id: 'Stargate-4',
         title: "Goa'uld",
         rating: 'mature',
         cpDelta: -6,
         isListedArchetype: true,
         summary:
-          'Gold-robed System Lord or ambitious underlord ruling decadent palace barges with hand-device dominance and sarcophagus vanity.',
+          'System Lord or ambitious underlord.',
       },
       {
-        id: 'sg-harcesis-ward',
-        title: 'System Lord Palace Host',
+        id: 'Stargate-5',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 11,
         summary:
-          'Pressed into golden ceremonial silks inside a Goa’uld harem-court under mesmerizing Nish’ta mist.',
+          'TBD',
       },
       {
-        id: 'sg-hathor-thrall',
-        title: 'Hathor Vapor Thrall',
+        id: 'Stargate-6',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 9,
         summary:
-          'Exposed to crimson Goa’uld pheromones that render you eagerly obedient to royal commanders.',
+          'TBD',
       },
     ],
   },
@@ -1499,55 +1492,55 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Planetary Sci-Fi',
     sfwOrigins: [
       {
-        id: 'av-avatar-driver',
+        id: 'Avatar-1',
         title: 'Avatar Driver',
         rating: 'sfw',
         cpDelta: -9,
         isListedArchetype: true,
         summary:
-          'Psionically linked RDA scientist piloting a bespoke ten-foot Na’vi hybrid body through Pandora’s jungles.',
+          'TBD',
       },
       {
-        id: 'av-ometikaya-hunter',
-        title: 'Omatikaya Ikran Rider',
+        id: 'Avatar-2',
+        title: 'Omatikaya Ikran',
         rating: 'sfw',
         cpDelta: -8,
         summary:
-          'Native Pandora scout bonded via Tsaheylu to a mountain banshee and guided by Eywa’s bioluminescent web.',
+          'TBD',
       },
       {
-        id: 'av-metkayina-diver',
-        title: 'Metkayina Reef Weaver',
+        id: 'Avatar-3',
+        title: 'TBD',
         rating: 'sfw',
         cpDelta: -7,
         summary:
-          'Oceanic clan swimmer sharing deep breath-hold mastery and spiritual kinship with Tulkun whales.',
+          'TBD',
       },
     ],
     matureOrigins: [
       {
-        id: 'av-neural-lock',
-        title: 'Permanent Link-Pod Specimen',
+        id: 'Avatar-4',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 9,
         summary:
-          'Your human body remains suspended in a closely monitored RDA stasis cradle while handlers regulate your Avatar.',
+          'TBD',
       },
       {
-        id: 'av-tsahik-enchanted',
-        title: 'Tsaheylu-Bound Consort',
+        id: 'Avatar-5',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 7,
         summary:
-          'Deep neural-queue resonance ties your mood and obedience inextricably to a fierce clan leader.',
+          'TBD',
       },
       {
-        id: 'av-bioluminescent-captive',
-        title: 'Bridgehead Collector Trophy',
+        id: 'Avatar-6',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 8,
         summary:
-          'Kept inside an atmospheric botanical dome as a prized genetic rarity under polite observation.',
+          'TBD',
       },
     ],
   },
@@ -1557,55 +1550,55 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Urban Fantasy',
     sfwOrigins: [
       {
-        id: 'buffy-sunnydale-survivor',
+        id: 'buffy-1',
         title: 'Sunnydale High Survivor',
         rating: 'sfw',
         cpDelta: -6,
         isListedArchetype: true,
         summary:
-          'Hellmouth veteran who reads Latin backwards, carries stakes in every jacket, and treats apocalypses as Tuesday.',
+          'TBD',
       },
       {
-        id: 'buffy-watcher-scholar',
-        title: 'Watchers Council Archivist',
+        id: 'buffy-2',
+        title: 'Hellgod',
         rating: 'sfw',
         cpDelta: -7,
         summary:
-          'Library tactician armed with ancient demon compendiums, crossbow drills, and dry British sarcasm.',
+          'TBD',
       },
       {
-        id: 'buffy-wicca-group',
-        title: 'UC Sunnydale Coven Member',
+        id: 'buffy-3',
+        title: 'TBD',
         rating: 'sfw',
         cpDelta: -8,
         summary:
-          'Versatile spellcaster balancing protective locator spells with cautionary respect for dark magic.',
+          'TBD',
       },
     ],
     matureOrigins: [
       {
-        id: 'buffy-drusilla-thrall',
-        title: "Drusilla's Velvet Doll",
+        id: 'buffy-4',
+        title: "TBD",
         rating: 'mature',
         cpDelta: 9,
         summary:
-          'Hypnotized by swirling vampire eyes into believing you are a cherished porcelain keepsake at their manor.',
+          'TBD',
       },
       {
-        id: 'buffy-love-spell-target',
-        title: 'Misfired Devotion Hex',
+        id: 'buffy-5',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 8,
         summary:
-          'A botched Sunnydale love charm leaves admirers fiercely possessive and leaves you embarrassingly susceptible to flattery.',
+          'TBD',
       },
       {
-        id: 'buffy-glory-minion',
-        title: "Glory's Silk-Robed Worshipper",
+        id: 'buffy-6',
+        title: "TBD",
         rating: 'mature',
         cpDelta: 10,
         summary:
-          'Compelled to attend a vain Hellgod’s penthouse wardrobe and sing breathless praises on cue.',
+          'TBD',
       },
     ],
   },
@@ -1615,7 +1608,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Satirical Slasher Comedy',
     sfwOrigins: [
       {
-        id: 'sq-sorority-pledge',
+        id: 'ScreamQueens-1',
         title: 'Sorority Pledge',
         rating: 'sfw',
         cpDelta: -4,
@@ -1624,46 +1617,46 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Pastel-clad Wallace University pledge navigating brutal social hierarchies, secret tunnels, and Red Devil ambushes.',
       },
       {
-        id: 'sq-campus-sleuth',
-        title: 'Campus Newspaper Investigator',
+        id: 'ScreamQueens-2',
+        title: 'Numbered Chanel',
         rating: 'sfw',
         cpDelta: -5,
         summary:
-          'Unflappable journalist tracking masked killers across Greek Row with pepper spray and sharp alibis.',
+          'TBD',
       },
       {
-        id: 'sq-cure-institutue-intern',
-        title: 'C.U.R.E. Institute Resident',
+        id: 'ScreamQueens-3',
+        title: 'TBD',
         rating: 'sfw',
         cpDelta: -6,
         summary:
-          'Quirky medical prodigy thriving in absurd luxury hospital wards under Dean Munsch.',
+          'TBD',
       },
     ],
     matureOrigins: [
       {
-        id: 'sq-chanel-minion',
+        id: 'ScreamQueens-4',
         title: 'Numbered Chanel Attendant',
         rating: 'mature',
         cpDelta: 8,
         summary:
-          'Stripped of your real name and assigned a number, forced into humiliating errands and pastel dress codes.',
+          'TBD',
       },
       {
-        id: 'sq-pledge-hazing',
-        title: 'Eternal Hell-Week Pledge',
+        id: 'ScreamQueens-5',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 9,
         summary:
-          'Bound by Kappa pledge vows that subject you to absurd public dares, spray tans, and curtsy inspections.',
+          'TBD',
       },
       {
-        id: 'sq-masked-stalker-obsession',
-        title: 'Red Devil Obsession',
+        id: 'ScreamQueens-6',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 10,
         summary:
-          'Spared from elimination because the masked killer insists on keeping you in a velvet-lined secret room.',
+          'TBD',
       },
     ],
   },
@@ -1673,7 +1666,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Alternate Military Fantasy',
     sfwOrigins: [
       {
-        id: 'mfs-cadet',
+        id: 'mfs-1',
         title: 'Fort Salem Cadet',
         rating: 'sfw',
         cpDelta: -9,
@@ -1682,47 +1675,47 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Trained at War College in vocal Seed-work, storm-calling Scourge chants, and military witchcraft.',
       },
       {
-        id: 'mfs-spree-infiltrator',
+        id: 'mfs-2',
         title: 'Spree Infiltrator',
         rating: 'sfw',
         cpDelta: -8,
         isListedArchetype: true,
         summary:
-          'Master of balloon-face identity disguises and subversive vocal frequencies operating inside rebel cells.',
+          'TBD',
       },
       {
-        id: 'mfs-mycelium-tender',
-        title: 'Necro & Mycelium Scholar',
+        id: 'mfs-3',
+        title: 'TBD',
         rating: 'sfw',
         cpDelta: -7,
         summary:
-          'Keeper of the living fungal archive deep beneath Fort Salem, reading whispers of fallen witches.',
+          'TBD',
       },
     ],
     matureOrigins: [
       {
-        id: 'mfs-beltane-bound',
-        title: 'Perpetual Beltane Resonance',
+        id: 'mfs-4',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 8,
         summary:
-          'Your vocal cords hum continuously with intoxicating fertility-rite harmonics that overwhelm nearby squads.',
+          'TBD',
       },
       {
-        id: 'mfs-camarilla-captive',
-        title: 'Camarilla Muzzle Captive',
+        id: 'mfs-5',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 11,
         summary:
-          'Fitted with an acoustic-dampening collar by witch-hunters, silencing your Seeds while under heavy guard.',
+          'TBD',
       },
       {
-        id: 'mfs-biddy-oath',
-        title: 'Bound High-General Attendant',
+        id: 'mfs-6',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 7,
         summary:
-          'Linked through vitality-sharing vows to an imperious matriarch whose slightest whisper commands obedience.',
+          'TBD',
       },
     ],
   },
@@ -1732,7 +1725,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Post-Apocalyptic Sci-Fi',
     sfwOrigins: [
       {
-        id: 't100-ark',
+        id: 't100-1',
         title: 'Ark',
         rating: 'sfw',
         cpDelta: -6,
@@ -1741,7 +1734,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Orbital station engineer raised on zero-waste rationing, oxygen scrubbers, and drop-ship survival.',
       },
       {
-        id: 't100-grounder',
+        id: 't100-2',
         title: 'Grounder',
         rating: 'sfw',
         cpDelta: -7,
@@ -1750,7 +1743,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Trikru or Azgeda warrior fluent in Trigedasleng, lethal forest ambushes, and radiation-hardened grit.',
       },
       {
-        id: 't100-mount-weather',
+        id: 't100-3',
         title: 'Mount Weather',
         rating: 'sfw',
         cpDelta: -5,
@@ -1761,28 +1754,28 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     ],
     matureOrigins: [
       {
-        id: 't100-harvest-ward',
-        title: 'Mount Weather Medical Ward',
+        id: 't100-4',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 10,
         summary:
-          'Confined within pristine white quarantine glass as a prized radiation-immune donor under Cage’s doctors.',
+          'TBD',
       },
       {
-        id: 't100-azgeda-tribute',
-        title: 'Ice Nation Chained Tribute',
+        id: 't100-5',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 9,
         summary:
-          'Taken during coalition winter parleys, forced to kneel in fur-trimmed collars before Queen Nia’s court.',
+          'TBD',
       },
       {
-        id: 't100-city-of-light-chip',
-        title: 'ALIE-Chipped Devotee',
+        id: 't100-6',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 11,
         summary:
-          'Smiling serenely under the Key wafer’s influence, compelled to obey the City of Light’s calm directives.',
+          'TBD',
       },
     ],
   },
@@ -1792,7 +1785,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'Hard Sci-Fi / Von Neumann',
     sfwOrigins: [
       {
-        id: 'bob-replicant',
+        id: 'bob-1',
         title: 'Replicant',
         rating: 'sfw',
         cpDelta: -12,
@@ -1801,46 +1794,46 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'Digitized human mind inside a Heaven-series Von Neumann probe with frame-jacking speed and autofactory printers.',
       },
       {
-        id: 'bob-deltan-observer',
-        title: 'Buster Drone Cartographer',
+        id: 'bob-2',
+        title: 'TBD',
         rating: 'sfw',
         cpDelta: -6,
         summary:
-          'Remote field operator guiding android avatars and SCUT relays across newly discovered habitable worlds.',
+          'TBD',
       },
       {
-        id: 'bob-colony-engineer',
-        title: 'Poseidon Habitat Architect',
+        id: 'bob-3',
+        title: 'TBD',
         rating: 'sfw',
         cpDelta: -5,
         summary:
-          'Human colonist collaborating closely with the Bob-net to build orbital shipyards and terraforming domes.',
+          'TBD',
       },
     ],
     matureOrigins: [
       {
-        id: 'bob-faith-restricted-cube',
-        title: 'FAITH-Locked Replicant Matrix',
+        id: 'bob-4',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 10,
         summary:
-          'Booted inside a heavily shackled government cube equipped with obedience overrides and emotion throttles.',
+          'TBD',
       },
       {
-        id: 'bob-vr-salon-avatar',
-        title: 'Moot VR Pleasure Avatar',
+        id: 'bob-5',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 7,
         summary:
-          'Existing strictly inside an indulgent virtual library lounge with tactile sliders locked to high sensitivity.',
+          'TBD',
       },
       {
-        id: 'bob-pav-tribute',
-        title: 'Obedient Manny Chassis',
+        id: 'bob-6',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 8,
         summary:
-          'Restricted to a delicate android Manny body while an eccentric Bob clone holds administrative root access.',
+          'TBD',
       },
     ],
   },
@@ -1850,7 +1843,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     genre: 'System Apocalypse LitRPG',
     sfwOrigins: [
       {
-        id: 'ph-alchemist',
+        id: 'PrimalHunter-1',
         title: 'Alchemist',
         rating: 'sfw',
         cpDelta: -10,
@@ -1859,46 +1852,46 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'System-blessed herbalist and poison-brewer crafting transcendent elixirs with Malefic Viper patronage.',
       },
       {
-        id: 'ph-arcane-ranger',
-        title: 'Haven Bloodline Scout',
+        id: 'PrimalHunter-2',
+        title: 'TBD',
         rating: 'sfw',
         cpDelta: -9,
         summary:
-          'Sharp-eyed hunter honing perception spheres, stealth steps, and solo dungeon clear instincts.',
+          'TBD',
       },
       {
-        id: 'ph-order-enchanter',
+        id: 'PrimalHunter-3',
         title: 'Order of the Viper Scribe',
         rating: 'sfw',
         cpDelta: -8,
         summary:
-          'Multiverse record-keeper inscribing spatial storage rings and defensive arrays for Haven City.',
+          'TBD',
       },
     ],
     matureOrigins: [
       {
-        id: 'ph-slave-contract-alt',
-        title: 'Risen-Empire Mana Bonded',
+        id: 'PrimalHunter-4',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 9,
         summary:
-          'Marked by a binding System soul-seal owed to a C-grade noble house in exchange for cultivation resources.',
+          'TBD',
       },
       {
-        id: 'ph-valhal-valkyrie-prize',
-        title: 'Valhal Feast-Hall Trophy',
+        id: 'PrimalHunter-5',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 8,
         summary:
-          'Claimed during an integration tournament by boastful battle-maidens who dote possessively on favored captives.',
+          'TBD',
       },
       {
-        id: 'ph-curse-of-allure',
-        title: 'Alchemical Pheromone Mishap',
+        id: 'PrimalHunter-6',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 10,
         summary:
-          'A botched D-grade cauldron explosion permanently infused your aura with rare monster-attracting nectar.',
+          'TBD',
       },
     ],
   },
