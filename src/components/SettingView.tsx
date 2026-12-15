@@ -21,6 +21,7 @@ import {
   formatCpDelta,
   parseCpInput,
   parsePrerequisitesInput,
+  combineGroups,
 } from '../utils/cyoaEngine';
 import { CustomSectionEntryCard } from './CustomSectionEntryCard';
 import { InlineEditField } from './InlineEditField';
@@ -53,14 +54,7 @@ type UniverseGenreFilter =
   | 'Anime & Isekai'
   | 'Crossover Rules';
 
-const UNIVERSE_GENRE_TABS: UniverseGenreFilter[] = [
-  'ALL',
-  'Sci-Fi',
-  'Fantasy',
-  'Superhero',
-  'Anime & Isekai',
-  'Crossover Rules',
-];
+const UNIVERSE_GENRE_TABS: UniverseGenreFilter[] = ['ALL'];
 
 interface SettingPanelProps {
   state: BuildState;
@@ -94,7 +88,7 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
   const [universeSearch, setUniverseSearch] = useState('');
   const [selectedUniversesOnly, setSelectedUniversesOnly] = useState(false);
 
-  const allGroups = [...groups, ...state.customGroups];
+  const allGroups = combineGroups(groups, state.customGroups);
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
   const originHit = findOriginById(
     state.selectedOriginId,

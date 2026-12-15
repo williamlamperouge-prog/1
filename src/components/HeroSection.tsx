@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { codexHeroArchive } from '../assets/plateImages';
+import codexHeroArchive from '../assets/images/codex_hero_archive_1797141550097.jpg';
 import type { BuildMetrics } from '../types/cyoa';
 
 interface HeroSectionProps {

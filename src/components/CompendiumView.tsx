@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Search, RotateCcw } from 'lucide-react';
 import type {
   BuildState,
@@ -14,9 +14,9 @@ import {
   collectAllSelectedEntryIds,
   filterGroups,
   findOriginById,
+  combineGroups,
   type CompendiumFilters,
 } from '../utils/cyoaEngine';
-import { resolveCodexImage } from '../assets/plateImages';
 import { OptionCard } from './OptionCard';
 
 interface CompendiumViewProps {
@@ -75,8 +75,7 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
   onUpdateOverride,
   onClearOverride,
 }) => {
-  const [failedPlates, setFailedPlates] = useState<Record<string, boolean>>({});
-  const allGroups = [...groups, ...state.customGroups];
+  const allGroups = combineGroups(groups, state.customGroups);
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
   const originHit = findOriginById(
     state.selectedOriginId,
@@ -362,23 +361,6 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
               aria-labelledby={`heading-${group.id}`}
               className="space-y-5"
             >
-              {group.plateImage && !failedPlates[group.id] && (
-                <figure className="overflow-hidden rounded-md border border-[#856414] bg-[#060910]">
-                  <img
-                    src={resolveCodexImage(group.plateImage)}
-                    alt={group.plateCaption ?? group.title}
-                    onError={() =>
-                      setFailedPlates((prev) => ({ ...prev, [group.id]: true }))
-                    }
-                    className="h-52 w-full object-cover opacity-85 sm:h-60"
-                  />
-                  {group.plateCaption && (
-                    <figcaption className="border-t border-[#856414]/40 px-4 py-2 font-display text-sm italic text-[#CA8A04]">
-                      {group.plateCaption}
-                    </figcaption>
-                  )}
-                </figure>
-              )}
 
               <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-[#856414]/60 pb-3">
                 <div>
