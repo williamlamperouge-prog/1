@@ -45,11 +45,11 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       },
       {
         id: 'wot-5',
-        title: "Da'covale",
+        title: "Ogier of the Stedding",
         rating: 'mature',
         cpDelta: 9,
         summary:
-          'Garbed in sheer Seandar silk as an aristocratic household attendant navigating High Blood intrigue and strict obedience.',
+          'TBD',
       },
       {
         id: 'wot-6',
@@ -372,7 +372,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       },
       {
         id: 'pwp-2',
-        title: 'TBD',
+        title: 'Newly Thresholded',
         rating: 'sfw',
         cpDelta: -5,
         summary:
@@ -390,7 +390,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     matureOrigins: [
       {
         id: 'pwp-4',
-        title: 'Pokegirl',
+        title: 'TBD',
         rating: 'mature',
         cpDelta: 12,
         isListedArchetype: true,
@@ -443,7 +443,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       },
       {
         id: 'mge-3',
-        title: 'TBD',
+        title: 'Fallen Knight',
         rating: 'sfw',
         cpDelta: -5,
         summary:
@@ -463,7 +463,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       },
       {
         id: 'mge-5',
-        title: 'TBD',
+        title: 'Lorekeeper',
         rating: 'mature',
         cpDelta: 9,
         summary:
@@ -561,7 +561,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       },
       {
         id: 'gor-3',
-        title: 'Merchant',
+        title: 'Merchant Prince',
         rating: 'sfw',
         cpDelta: -4,
         summary:
@@ -590,7 +590,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       },
       {
         id: 'gor-6',
-        title: 'TBD',
+        title: 'Earth Transportee',
         rating: 'mature',
         cpDelta: 11,
         grantsTags: ['Kajira'],
@@ -616,15 +616,15 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         id: 'tht-2',
         title: 'Handmaid',
         rating: 'sfw',
-        cpDelta: -4,
+        cpDelta: 17,
         summary:
           'TBD',
       },
       {
         id: 'tht-3',
-        title: 'TBD',
+        title: 'Wife of a Commander',
         rating: 'sfw',
-        cpDelta: -3,
+        cpDelta: 3,
         summary:
           'TBD',
       },
@@ -632,9 +632,9 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     matureOrigins: [
       {
         id: 'tht-4',
-        title: 'TBD',
+        title: 'Commander',
         rating: 'mature',
-        cpDelta: 12,
+        cpDelta: -12,
         isListedArchetype: true,
         summary:
           'TBD',
@@ -1351,7 +1351,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       },
       {
         id: 'sot-5',
-        title: "TBD",
+        title: "Sisters of the Dark",
         rating: 'mature',
         cpDelta: 12,
         summary:
@@ -1359,7 +1359,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       },
       {
         id: 'sot-6',
-        title: 'TBD',
+        title: 'Sisters of the Light',
         rating: 'mature',
         cpDelta: 10,
         summary:
