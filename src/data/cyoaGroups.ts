@@ -51,7 +51,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         rating: 'sfw',
         grantsTags: ['Bene Gesserit'],
         description:
-          'Prana-bindu neural conditioning, Voice harmonic command, and heightened micro-expression reading honed to Sisterhood standards.',
+          'TBD',
       },
     ],
   },
@@ -80,7 +80,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         cpDelta: 4,
         rating: 'sfw',
         description:
-          'Additional functional eyes open across your brow or temples, widening your field of view while drawing immediate stares in polite company.',
+          'Additional functional eyes open across your brow or temples.',
       },
       {
         id: 'Monster-Appearance-3',
@@ -90,7 +90,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         cpDelta: 5,
         rating: 'sfw',
         description:
-          'Faceted insectoid lenses replace your standard irises and sclera, granting rapid motion tracking at the cost of uncanny expressionlessness.',
+          'TBD',
       },
       {
         id: 'Monster-Appearance-4',
@@ -100,7 +100,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         cpDelta: 6,
         rating: 'sfw',
         description:
-          'A single prominent central eye dominates your face, altering depth perception and making standard eyewear useless.',
+          'TBD',
       },
       {
         id: 'Monster-Appearance-5',
@@ -130,7 +130,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         cpDelta: 4,
         rating: 'sfw',
         description:
-          'Elongated or hyper-receptive ears amplify whispers and subtle touches alike, reacting visibly to temperature and tone.',
+          'Now your ears are a sensitive erogenous zone. You can even get a mild climax just by fiddling with your ears.',
       },
       {
         id: 'Monster-Appearance-8',
@@ -140,7 +140,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         cpDelta: 7,
         rating: 'sfw',
         description:
-          'Your features shift toward whoever last touched you, blending bone structure and voice cadence until another contact overwrites them.',
+          'Your features shift toward whoever last touched you, Until another contact overwrites them.',
       },
     ],
   },
@@ -162,7 +162,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Every garment you wear fits slightly off-cut at seams and collars, nagging your posture and demanding constant adjustment.',
       },
       {
-        id: 'Wardrobe-Malfunction-1',
+        id: 'Wardrobe-Malfunction-2',
         title: 'One Colour Law',
         universe: 'Universal',
         tags: ['Wardrobe'],
@@ -170,6 +170,16 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         rating: 'sfw',
         description:
           'All clothing, accessories, and gear you equip must adhere to a single uniform colour palette or refuse to stay fastened.',
+      },
+      {
+        id: 'Wardrobe-Malfunction-3',
+        title: 'Snug Fit',
+        universe: 'Universal',
+        tags: ['Wardrobe'],
+        cpDelta: 3,
+        rating: 'sfw',
+        description:
+          'No matter what you wear, any clothing will now become tightly fitted to your body.',
       },
     ],
   },
@@ -217,7 +227,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         cpDelta: 6,
         rating: 'mature',
         description:
-          'Portals, teleports, and spatial jumps consistently leave worn garments and carried satchels behind at the point of departure.',
+          'when you travel with Portals, teleports, and spatial jumps. You also arrive naked.',
       },
       {
         id: 'Teleportation-Portal-2',
@@ -240,7 +250,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     options: [
       {
         id: 'Humiliation-1',
-        title: 'Status Tattoos',
+        title: 'Womb Tattoo',
         universe: 'Universal',
         tags: ['Social'],
         cpDelta: 7,
@@ -260,14 +270,109 @@ export const CYOA_GROUPS: CyoaGroup[] = [
       },
       {
         id: 'Humiliation-3',
+        title: 'Character Sheet',
+        universe: 'Universal',
+        tags: ['Social'],
+        cpDelta: 1,
+        requires: ['Womb Tattoo'],
+        rating: 'mature',
+        description:
+          'You can read the mark see generic information about the gene subject like how old or strong they are, what their skill set might be, even moral leanings',
+      },
+      {
+        id: 'Humiliation-4',
+        title: 'Stats',
+        universe: 'Universal',
+        tags: ['Social'],
+        cpDelta: 2,
+        requires: ['Womb Tattoo'],
+        rating: 'mature',
+        description:
+          'The mark will keep track of a statistic you decide upon when activated. For example, it could tell you how many hours it has been since they last had sex, a running total of orgasms',
+      },
+      {
+        id: 'Humiliation-5',
+        title: 'TBD',
+        universe: 'Universal',
+        tags: ['Physical'],
+        cpDelta: 2,
+        requires: ['Womb Tattoo'],
+        rating: 'sfw',
+        description:
+          'A mark that shows every kink you're into. It displays a collection of distinct symbols—each representing a different fetish—whose meanings are instantly understood by anyone who sees them.',
+      },
+      {
+        id: 'Humiliation-6',
+        title: 'TBD',
+        universe: 'Universal',
+        tags: ['Social'],
+        cpDelta: 1,
+        requires: ['Womb Tattoo'],
+        rating: 'mature',
+        description:
+          'TBD',
+      },
+      {
+        id: 'Humiliation-7',
+        title: 'TBD',
+        universe: 'Universal',
+        tags: ['Social'],
+        cpDelta: 7,
+        rating: 'mature',
+        description:
+          'TBD',
+      },
+      {
+        id: 'Humiliation-8',
+        title: 'TBD',
+        universe: 'Universal',
+        tags: ['Physical'],
+        cpDelta: 4,
+        rating: 'sfw',
+        description:
+          'TBD',
+      },
+      {
+        id: 'Humiliation-9',
         title: 'Scoreboard',
         universe: 'Universal',
         tags: ['Social'],
         cpDelta: 1,
-        requires: ['Status Tattoos'],
+        requires: ['Womb Tattoo'],
         rating: 'mature',
         description:
-          'Your tattoos update in real time with live tallies: Current Arousal %, Embarrassment Level %, Rules Broken Today, Peak Moments Today, Stray Thoughts Today, and Rulebook Violations.',
+          'TBD',
+      },
+      {
+        id: 'Humiliation-10',
+        title: 'TBD',
+        universe: 'Universal',
+        tags: ['Social'],
+        cpDelta: 7,
+        rating: 'mature',
+        description:
+          'TBD',
+      },
+      {
+        id: 'Humiliation-11',
+        title: 'TBD',
+        universe: 'Universal',
+        tags: ['Physical'],
+        cpDelta: 4,
+        rating: 'sfw',
+        description:
+          'TBD',
+      },
+      {
+        id: 'Humiliation-12',
+        title: 'TBD',
+        universe: 'Universal',
+        tags: ['Social'],
+        cpDelta: 1,
+        requires: ['Womb Tattoo'],
+        rating: 'mature',
+        description:
+          'TBD',
       },
     ],
   },
