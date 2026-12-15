@@ -22,6 +22,16 @@ if (-not (Test-Path $HtmlPath)) {
         }
       }
     }
+    Write-Host 'Typechecking (tsc --noEmit)...'
+    npm run typecheck
+    if ($LASTEXITCODE -ne 0) {
+      throw "typecheck failed with exit code $LASTEXITCODE"
+    }
+    Write-Host 'Running engine tests...'
+    npm test
+    if ($LASTEXITCODE -ne 0) {
+      throw "tests failed with exit code $LASTEXITCODE"
+    }
     npm run build
     if ($LASTEXITCODE -ne 0) {
       throw "npm run build failed with exit code $LASTEXITCODE"

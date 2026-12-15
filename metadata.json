@@ -1,6 +1,4 @@
 {
   "name": "Multiverse Codex — Interactive CYOA",
-  "description": "An interactive Choice-Point CYOA character builder, prerequisite engine, and 31-franchise origins compendium.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "description": "An interactive Choice-Point CYOA character builder, prerequisite engine, and franchise origins compendium."
 }

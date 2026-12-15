@@ -1,0 +1,6 @@
+dist
+node_modules
+package-lock.json
+src/data/cyoaGroups.ts
+src/data/powersAndSetting.ts
+src/data/franchiseOrigins.ts

@@ -2,8 +2,8 @@
 
 An interactive Choice-Point (CP) character builder for choose-your-own-adventure
 style builds: a prerequisite engine, difficulty tiers, scenarios, powers,
-setting modifiers, entry overrides, and a 32-franchise origins compendium with
-192 origins, plus a Custom Forge for authoring your own chapters.
+setting modifiers, entry overrides, and a franchise origins compendium with
+all origins, plus a Custom Forge for authoring your own chapters.
 
 ## Features
 
@@ -21,8 +21,8 @@ setting modifiers, entry overrides, and a 32-franchise origins compendium with
   (`SectionId` in `src/types/cyoa.ts`), browsed from a hub.
 - **Compendium** — 31 `CyoaGroup`s with tag/category filtering
   (`filterGroups`, `CompendiumFilters`).
-- **Franchise origins compendium** — 32 franchises (`src/data/franchiseOrigins.ts`)
-  with a six-origin pool per franchise; origin selection overrides the CP baseline.
+- **Franchise origins compendium** — the full franchise pool (`src/data/franchiseOrigins.ts`)
+  with a origins pool per franchise; origin selection overrides the CP baseline.
 - **Custom Forge** — author custom chapters (options, powers, entries) that are
   stored in the build state as `customGroups`, forge entries directly into any
   CYOA section (Meta, Difficulty, Scenario, Character, Powers Origin, Powers
@@ -126,7 +126,7 @@ checks, selection toggles, overrides, metrics, and data-catalog invariants.
     │   └── cyoaEngine.test.ts    Engine unit tests (node:test + tsx)
     ├── data/                     Static catalogs
     │   ├── cyoaGroups.ts         31 option groups (perks, drawbacks, skills, …)
-    │   ├── franchiseOrigins.ts   32 franchises / 192 origins
+    │   ├── franchiseOrigins.ts   the full franchise pool / all origins
     │   ├── powersAndSetting.ts   Powers, scenarios, setting modifiers, glossary
     │   └── sectionsCatalog.ts    Section metadata, difficulties, section entries
     └── components/               Views & UI (SectionsHub, CompendiumView,
