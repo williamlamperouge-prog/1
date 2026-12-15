@@ -475,12 +475,6 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
                         onUpdateOverride(entry.id, { primaryTag: nextVal })
                       }
                     />
-                    {entry.rating === 'mature' && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="text-[#FB923C]">Mature</span>
-                      </>
-                    )}
                   </div>
                   <span className={`font-mono font-semibold whitespace-nowrap shrink-0 ${cpTone}`}>
                     <InlineEditField

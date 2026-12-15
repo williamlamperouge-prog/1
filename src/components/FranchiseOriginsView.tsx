@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { Check, Lock, RotateCcw, Search } from 'lucide-react';
 import type {
   BuildState,
-  ContentRating,
   CyoaGroup,
   EntryOverride,
   FranchiseEntry,
@@ -22,8 +21,6 @@ import { InlineEditField } from './InlineEditField';
 import { LoreText } from './LoreText';
 
 const ORIGIN_TAG_OPTIONS: string[] = [
-  'SFW Origin',
-  'Mature Origin',
   'Listed Archetype',
   'Species',
   'Social',
@@ -52,7 +49,6 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
   onClearOverride,
 }) => {
   const [search, setSearch] = useState('');
-  const [ratingView, setRatingView] = useState<'all' | ContentRating>('all');
   const [listedOnly, setListedOnly] = useState(false);
 
   const allGroups = combineGroups(groups, state.customGroups);
@@ -62,7 +58,7 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
   const filteredFranchises = useMemo(() => {
     const q = search.trim().toLowerCase();
     return franchises.filter((f) => {
-      const allOrigins = [...f.sfwOrigins, ...f.matureOrigins].map((o) =>
+      const allOrigins = f.origins.map((o) =>
         applyOriginOverride(o, state.entryOverrides)
       );
       if (listedOnly && !allOrigins.some((o) => o.isListedArchetype)) {
@@ -91,8 +87,7 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
     const isSelected = state.selectedOriginId === origin.id;
     const hasOverride = Boolean(state.entryOverrides?.[origin.id]);
     const universeLabel = origin.universe ?? franchiseName;
-    const defaultTag = origin.rating === 'sfw' ? 'SFW Origin' : 'Mature Origin';
-    const primaryTag = origin.primaryTag ?? defaultTag;
+    const primaryTag = origin.primaryTag ?? 'Origin';
     const requiresValue = (origin.requires ?? []).join(', ');
     const reqCheck = areRequirementsMet(
       origin,
@@ -303,13 +298,13 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-medium uppercase tracking-widest text-[#CA8A04]">
-              Franchise Directory · 3 SFW & 3 NSFW / Mature per Setting
+              Franchise Directory · World Origins
             </p>
             <h2 className="font-display mt-1 text-3xl font-semibold text-[#FACC15]">
               Franchise Origins Atlas
             </h2>
             <p className="mt-1 max-w-2xl text-sm text-[#CBD5E1]">
-              Each franchise provides three SFW origins and three mature-toned origins.
+              Each franchise provides six world origins.
               Selecting an origin grants its world archetype and automatically unlocks
               matching codex prerequisites such as Kajira or Demigod.
             </p>
@@ -343,34 +338,6 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
             </div>
           </div>
 
-          <div className="md:col-span-4">
-            <span className="block text-xs font-medium text-[#CBD5E1]">
-              Origin Track View
-            </span>
-            <div className="mt-1.5 flex items-center gap-1 rounded border border-[#856414] bg-[#0B0F19] p-1">
-              {(
-                [
-                  { id: 'all', label: 'All (3 + 3)' },
-                  { id: 'sfw', label: 'SFW (3)' },
-                  { id: 'mature', label: 'NSFW / Mature (3)' },
-                ] as { id: 'all' | ContentRating; label: string }[]
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setRatingView(tab.id)}
-                  className={`flex-1 rounded px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-                    ratingView === tab.id
-                      ? 'border border-[#FACC15]/70 bg-[#1B2B5C] text-[#FACC15]'
-                      : 'text-[#CBD5E1] hover:text-[#FACC15]'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
           <div className="flex items-end md:col-span-2">
             <button
               type="button"
@@ -400,10 +367,7 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
       ) : (
         <div className="space-y-10">
           {filteredFranchises.map((franchise) => {
-            const sfwList = franchise.sfwOrigins.filter(
-              (o) => !listedOnly || o.isListedArchetype
-            );
-            const matureList = franchise.matureOrigins.filter(
+            const originList = franchise.origins.filter(
               (o) => !listedOnly || o.isListedArchetype
             );
 
@@ -426,37 +390,22 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
                     </h3>
                   </div>
                   <span className="text-xs text-[#CA8A04]">
-                    3 SFW · 3 NSFW / Mature
+                    {originList.length} origins
                   </span>
                 </div>
 
-                {(ratingView === 'all' || ratingView === 'sfw') &&
-                  sfwList.length > 0 && (
-                    <div className="space-y-2.5">
-                      <h4 className="text-xs font-semibold uppercase tracking-wider text-[#93C5FD]">
-                        SFW Origins
-                      </h4>
-                      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                        {sfwList.map((origin) =>
-                          renderOriginItem(origin, franchise.name)
-                        )}
-                      </div>
+                {originList.length > 0 && (
+                  <div className="space-y-2.5">
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-[#93C5FD]">
+                      Origins
+                    </h4>
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                      {originList.map((origin) =>
+                        renderOriginItem(origin, franchise.name)
+                      )}
                     </div>
-                  )}
-
-                {(ratingView === 'all' || ratingView === 'mature') &&
-                  matureList.length > 0 && (
-                    <div className="space-y-2.5 pt-2">
-                      <h4 className="text-xs font-semibold uppercase tracking-wider text-[#FB923C]">
-                        NSFW / Mature Origins
-                      </h4>
-                      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                        {matureList.map((origin) =>
-                          renderOriginItem(origin, franchise.name)
-                        )}
-                      </div>
-                    </div>
-                  )}
+                  </div>
+                )}
               </section>
             );
           })}

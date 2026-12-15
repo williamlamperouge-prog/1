@@ -108,12 +108,6 @@ export const OptionCard: React.FC<OptionCardProps> = ({
             {secondaryTags.length > 0 && (
               <span>/ {secondaryTags.join(' / ')}</span>
             )}
-            {option.rating === 'mature' && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className="text-[#FB923C]">Mature</span>
-              </>
-            )}
           </div>
           <span className={`font-mono text-xs font-semibold whitespace-nowrap ${costToneClass}`}>
             {onUpdateOverride ? (

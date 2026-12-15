@@ -50,12 +50,6 @@ export const CustomSectionEntryCard: React.FC<CustomSectionEntryCardProps> = ({
                 <span className="text-[#94A3B8]">{entry.category}</span>
               </>
             )}
-            {entry.rating === 'mature' && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className="text-[#FB923C]">Mature</span>
-              </>
-            )}
             <span aria-hidden="true">·</span>
             <span className="rounded border border-[#856414]/60 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-[#CA8A04]">
               Forged

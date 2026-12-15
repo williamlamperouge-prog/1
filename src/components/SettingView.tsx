@@ -415,12 +415,6 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
                                 onUpdateOverride(mod.id, { primaryTag: nextVal })
                               }
                             />
-                            {mod.rating === 'mature' && (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <span className="text-[#FB923C]">Mature</span>
-                              </>
-                            )}
                           </div>
                           <span
                             className={`font-mono font-semibold whitespace-nowrap shrink-0 ${cpTone}`}
