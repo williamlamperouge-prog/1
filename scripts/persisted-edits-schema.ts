@@ -7,13 +7,13 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { CYOA_CHAPTER_VALUES, CYOA_TAG_VALUES, ENTRY_SECTIONS } from '../src/data/constants';
+import { CYOA_CHAPTER_VALUES, CYOA_TAG_VALUES, ENTRY_SECTIONS } from '../src/data/constants.ts';
 
 export const CYOA_GROUPS_SOURCE = path.resolve(import.meta.dirname, '..', 'src/data/cyoaGroups.ts');
 
 const EDITS_BLOCK_START = '/* PERSISTED_EDITS_START';
 const EDITS_BLOCK_END = '/* PERSISTED_EDITS_END */';
-const MAX_SAVE_BODY_BYTES = 8 * 1024 * 1024;
+export const MAX_SAVE_BODY_BYTES = 8 * 1024 * 1024;
 
 // Tag/chapter/section values come from the single source of truth.
 const ENTRY_SECTION_VALUES: readonly string[] = ENTRY_SECTIONS;
@@ -62,7 +62,7 @@ function sanitizeCyoaOption(value: unknown): Record<string, unknown> | null {
     universe: value.universe,
     tags: Array.isArray(value.tags)
       ? value.tags.filter(
-          (tag): tag is string => typeof tag === 'string' && (CYOA_TAG_VALUES as string[]).includes(tag)
+          (tag): tag is string => typeof tag === 'string' && (CYOA_TAG_VALUES as readonly string[]).includes(tag)
         )
       : [],
     cpDelta: Math.round(value.cpDelta),
@@ -97,7 +97,7 @@ export function sanitizeCyoaGroup(value: unknown): Record<string, unknown> | nul
     typeof value.title !== 'string' ||
     typeof value.subtitle !== 'string' ||
     typeof value.chapter !== 'string' ||
-    !(CYOA_CHAPTER_VALUES as string[]).includes(value.chapter) ||
+    !(CYOA_CHAPTER_VALUES as readonly string[]).includes(value.chapter) ||
     !Array.isArray(value.options)
   ) {
     return null;

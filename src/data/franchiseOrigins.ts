@@ -493,7 +493,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'TBD',
       },
       {
-        id: 'gor-4',
+        id: 'gor-kajira',
         title: 'Kajira',
         cpDelta: 12,
         isListedArchetype: true,
@@ -649,7 +649,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'TBD',
       },
       {
-        id: 'caos-3',
+        id: 'caos-4',
         title: 'TBD',
         cpDelta: 8,
         summary:
@@ -1064,14 +1064,14 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
           'TBD',
       },
       {
-        id: 'witcher-4',
+        id: 'witcher-5',
         title: 'TBD',
         cpDelta: 8,
         summary:
           'TBD',
       },
       {
-        id: 'witcher-5',
+        id: 'witcher-6',
         title: 'TBD',
         cpDelta: 7,
         summary:

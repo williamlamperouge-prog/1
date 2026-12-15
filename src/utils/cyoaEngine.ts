@@ -1809,9 +1809,11 @@ export interface PruneReport {
  * Same as pruneOrphanedStateKeys, but also reports which persisted keys were removed,
  * so the UI can surface a notice ("Removed stale edits for: ...").
  */
-export function pruneOrphanedStateKeysWithReport(state: BuildState, state: BuildState,
+export function pruneOrphanedStateKeysWithReport(
+  state: BuildState,
   groups: CyoaGroup[],
-  extraKnownIds: Iterable<string> = []): PruneReport {
+  extraKnownIds: Iterable<string> = []
+): PruneReport {
   const nextState = pruneOrphanedStateKeys(state, groups, extraKnownIds);
   const prunedIds: string[] = [];
   const collectRemoved = (before: Record<string, unknown>, after: Record<string, unknown>) => {

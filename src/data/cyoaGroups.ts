@@ -9,7 +9,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     chapter: 'Mind & Psyche',
     options: [
       {
-        id: 'Mind-Psyche-1',
+        id: 'mind-palace',
         title: 'Mind-Palace',
         universe: 'Universal',
         tags: ['Mental'],
@@ -18,27 +18,27 @@ export const CYOA_GROUPS: CyoaGroup[] = [
           'Your mind is a palace you have absolute control over; you are immune to all Mental abilities below Mythical level, and you can freely control your own mind, possess enhanced thought speed and perfect memory. In addition, you learn things much faster than the average person and can freely change your own mental scape.',
       },
       {
-        id: 'Mind-Psyche-2',
+        id: 'open-book',
         title: 'Open Book (Surface Thoughts Only)',
         universe: 'Universal',
         tags: ['Mental'],
         cpDelta: 5,
-        requires: ['Mind-Palace'],
+        requires: ['mind-palace'],
         description:
           'Despite your inner sanctum, your outermost cognitive courtyard broadcasts unguarded surface impressions to nearby telepaths and perceptive observers.',
       },
       {
-        id: 'Mind-Psyche-3',
+        id: 'empathic-sponge',
         title: 'Empathic Sponge',
         universe: 'Universal',
         tags: ['Mental'],
         cpDelta: 6,
-        requires: ['Mind-Palace'],
+        requires: ['mind-palace'],
         description:
           'You absorb the negative emotions of everyone within a 50-meter radius, forcing your mental palace to constantly process ambient distress.',
       },
       {
-        id: 'Mind-Psyche-4',
+        id: 'bene-gesserit',
         title: 'Bene Gesserit',
         universe: 'Dune',
         tags: ['Mental'],
@@ -55,9 +55,10 @@ export const CYOA_GROUPS: CyoaGroup[] = [
     title: 'Monster Appearance',
     subtitle: 'Anatomical anomalies, extra sensory organs, and shifting visages',
     chapter: 'Form & Species',
+    polarity: 'drawback',
     options: [
       {
-        id: 'Monster-Appearance-1',
+        id: 'case-53-visage',
         title: 'Case 53 Visage',
         universe: 'Parahumans',
         tags: ['Physical'],
@@ -712,7 +713,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'Objectification-1',
         title: 'Dronification',
         universe: 'Universal',
-        tags: ['Mental’, ’Wardrobe'],
+        tags: ['Mental', 'Wardrobe'],
         cpDelta: 10,
         description:
           'Visor-assisted conditioning reduces emotional noise into crisp numbered directives and obedient protocol states.',
@@ -721,7 +722,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'Objectification-2',
         title: 'Host Classification',
         universe: 'Westworld',
-        tags: ['System’, ’Mental'],
+        tags: ['System', 'Mental'],
         cpDelta: 12,
         description:
           'Diagnostic loops, narrative script hooks, and voice-command freeze privileges treat you as a park Host.',
@@ -882,7 +883,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'OS-2',
         title: "Slaver's Favourite",
         universe: 'Universal',
-        tags: ['Enemy’, ’Social'],
+        tags: ['Enemy', 'Social'],
         cpDelta: 9,
         description:
           'Guilds, syndicates, and traffickers across worlds consider you a prized acquisition and prioritize capturing you alive.',
@@ -928,7 +929,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'Power-Systems-3',
         title: 'Shadow Blink',
         universe: 'Universal',
-        tags: ['Power’, ’Movement'],
+        tags: ['Power', 'Movement'],
         cpDelta: -10,
         description:
           'Short-range line-of-sight spatial slips let you bypass locked thresholds and evade encirclement.',
@@ -1133,7 +1134,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'Devices-1',
         title: 'Dimeritium Collar & Shackle',
         universe: 'The Witcher',
-        tags: ['Device’, ’Wardrobe'],
+        tags: ['Device', 'Wardrobe'],
         cpDelta: 10,
         description:
           'Heavy dimeritium bands lock around your neck and wrists, dampening all supernatural channeling while leaving skin cold to the touch.',
@@ -1142,7 +1143,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'Devices-2',
         title: 'Leashed Damane',
         universe: 'Wheel of Time',
-        tags: ['Device’, ’Wardrobe'],
+        tags: ['Device', 'Wardrobe'],
         cpDelta: 14,
         description:
           'An intricate segmented silver a’dam encircles your throat, linking your channeling ability exclusively to whoever holds the matching bracelet.',
@@ -1250,7 +1251,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'Cages-Crates-1',
         title: 'Gilded Birdcage',
         universe: 'Universal',
-        tags: ['Social’, ’Device'],
+        tags: ['Social', 'Device'],
         cpDelta: 6,
         description:
           'High-ranking patrons prefer housing you in ornate locked parlors or suspended conservatory cages rather than open quarters.',
@@ -1259,7 +1260,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'Cages-Crates-2',
         title: 'Transit Crate Protocol',
         universe: 'Universal',
-        tags: ['Movement’, ’Device'],
+        tags: ['Movement', 'Device'],
         cpDelta: 5,
         description:
           'Custom regulations require you to travel in sealed cargo stasis or secured transport crates during interstellar crossings.',
@@ -1296,7 +1297,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'A-P-3',
         title: 'Ambient Arousal Field',
         universe: 'Universal',
-        tags: ['Enemy’, ’Social'],
+        tags: ['Enemy', 'Social'],
         cpDelta: 7,
         description:
           'An involuntary pheromone haze radiates outward in closed rooms, lowering inhibitions and sparking chaotic distractions.',
@@ -1332,7 +1333,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'Superhero-2',
         title: 'Magical Girl Transformation Sequence',
         universe: 'Universal',
-        tags: ['Wardrobe’, ’Social'],
+        tags: ['Wardrobe', 'Social'],
         cpDelta: 4,
         description:
           'Activating combat gear triggers a 12-second ribbon-and-spotlight transformation sequence visible to everyone nearby.',
@@ -1360,7 +1361,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'Body-Modification-2',
         title: 'DLO (Detachable Modular Limbs)',
         universe: 'Universal',
-        tags: ['Physical’, ’Device'],
+        tags: ['Physical', 'Device'],
         cpDelta: 8,
         requires: ['Cyborg'],
         description:
@@ -1370,7 +1371,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'Body-Modification-3',
         title: 'Joytoy Overhaul',
         universe: 'Cyberpunk 2077',
-        tags: ['Physical’, ’Social'],
+        tags: ['Physical', 'Social'],
         cpDelta: 10,
         description:
           'Chrome-laced sensory boosters, neon subdermal markings, and behavioral doll-chip routing designed for Night City pleasure districts.',
@@ -1428,7 +1429,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'Species-Quirks-5',
         title: 'Pon Farr',
         universe: 'Star Trek',
-        tags: ['Physical’, ’Mental'],
+        tags: ['Physical', 'Mental'],
         cpDelta: 6,
         requires: ['Vulcan'],
         description:
@@ -1438,7 +1439,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'Species-Quirks-6',
         title: 'Ardat-Yakshi',
         universe: 'Mass Effect',
-        tags: ['Mental’, ’Physical'],
+        tags: ['Mental', 'Physical'],
         cpDelta: 10,
         requires: ['Asari'],
         description:
@@ -1475,7 +1476,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         id: 'Costume-Transformation-3',
         title: 'Symbiote Suit',
         universe: 'Universal',
-        tags: ['Wardrobe’, ’Physical'],
+        tags: ['Wardrobe', 'Physical'],
         cpDelta: -8,
         grantsTags: ['Symbiote Suit'],
         description:

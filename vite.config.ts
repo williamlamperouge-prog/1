@@ -8,7 +8,8 @@ import {
   sanitizeCyoaGroup,
   sanitizeSectionEntry,
   writePersistedEdits,
-} from './scripts/persisted-edits-schema';
+  MAX_SAVE_BODY_BYTES,
+} from './scripts/persisted-edits-schema.ts';
 
 const CYOA_GROUPS_SOURCE = path.resolve(import.meta.dirname, 'src/data/cyoaGroups.ts');
 export default defineConfig(() => {
