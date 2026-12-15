@@ -63,7 +63,10 @@ export const PowersView: React.FC<PowersViewProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<PowerCategory | 'ALL'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const allGroups = combineGroups(groups, state.customGroups);
+  const allGroups = useMemo(
+    () => combineGroups(groups, state.customGroups),
+    [groups, state.customGroups],
+  );
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
   const originHit = findOriginById(
     state.selectedOriginId,

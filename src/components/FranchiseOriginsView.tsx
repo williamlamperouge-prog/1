@@ -51,7 +51,10 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
   const [search, setSearch] = useState('');
   const [listedOnly, setListedOnly] = useState(false);
 
-  const allGroups = combineGroups(groups, state.customGroups);
+  const allGroups = useMemo(
+    () => combineGroups(groups, state.customGroups),
+    [groups, state.customGroups],
+  );
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
   const entryIds = collectAllSelectedEntryIds(state);
 

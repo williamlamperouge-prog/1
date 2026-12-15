@@ -88,7 +88,10 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
   const [universeSearch, setUniverseSearch] = useState('');
   const [selectedUniversesOnly, setSelectedUniversesOnly] = useState(false);
 
-  const allGroups = combineGroups(groups, state.customGroups);
+  const allGroups = useMemo(
+    () => combineGroups(groups, state.customGroups),
+    [groups, state.customGroups],
+  );
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
   const originHit = findOriginById(
     state.selectedOriginId,

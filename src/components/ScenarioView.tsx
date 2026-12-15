@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Check, Lock, RotateCcw } from 'lucide-react';
 import type {
   BuildState,
@@ -54,7 +54,10 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
   onUpdateOverride,
   onClearOverride,
 }) => {
-  const allGroups = combineGroups(groups, state.customGroups);
+  const allGroups = useMemo(
+    () => combineGroups(groups, state.customGroups),
+    [groups, state.customGroups],
+  );
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
   const originHit = findOriginById(
     state.selectedOriginId,
