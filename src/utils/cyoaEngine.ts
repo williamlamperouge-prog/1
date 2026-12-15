@@ -1798,6 +1798,33 @@ export function filterGroups(
     .filter((group) => group.options.length > 0);
 }
 
+
+export interface PruneReport {
+  nextState: BuildState;
+  /** Persisted keys (ranks/inputs/overrides) that were removed because nothing references them. */
+  prunedIds: string[];
+}
+
+/**
+ * Same as pruneOrphanedStateKeys, but also reports which persisted keys were removed,
+ * so the UI can surface a notice ("Removed stale edits for: ...").
+ */
+export function pruneOrphanedStateKeysWithReport(state: BuildState, state: BuildState,
+  groups: CyoaGroup[],
+  extraKnownIds: Iterable<string> = []): PruneReport {
+  const nextState = pruneOrphanedStateKeys(state, groups, extraKnownIds);
+  const prunedIds: string[] = [];
+  const collectRemoved = (before: Record<string, unknown>, after: Record<string, unknown>) => {
+    for (const key of Object.keys(before)) {
+      if (!(key in after)) prunedIds.push(key);
+    }
+  };
+  collectRemoved(state.optionRanks ?? {}, nextState.optionRanks ?? {});
+  collectRemoved(state.customInputs ?? {}, nextState.customInputs ?? {});
+  collectRemoved(state.entryOverrides ?? {}, nextState.entryOverrides ?? {});
+  return { nextState, prunedIds };
+}
+
 export function pruneOrphanedStateKeys(
   state: BuildState,
   groups: CyoaGroup[],
