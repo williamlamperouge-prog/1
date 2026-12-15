@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { FRANCHISE_ORIGINS } from '../data/franchiseOrigins';
 import codexHeroArchive from '../assets/images/codex_hero_archive_1797141550097.jpg';
 import type { BuildMetrics } from '../types/cyoa';
 
@@ -34,7 +35,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           <div className="flex flex-col justify-between lg:col-span-7">
             <div>
               <p className="text-xs font-medium tracking-widest uppercase text-[#CA8A04]">
-                Interactive CYOA · 13 Sections · 32 Franchises
+                Interactive CYOA · 13 Sections · {FRANCHISE_ORIGINS.length} Franchises
               </p>
               <h1
                 className="font-display mt-2.5 text-4xl font-semibold leading-tight text-[#FACC15] sm:text-5xl"

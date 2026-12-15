@@ -3,17 +3,29 @@ import { Check, X } from 'lucide-react';
 import { useUiPreferences } from './UiPreferences';
 
 interface InlineEditFieldProps {
+  /** Current committed value rendered while the field is not being edited. */
   value: string;
+  /** Accessible field label; also drives special-casing (e.g. 'Prerequisites' honors the UI preference). */
   fieldLabel: string;
+  /** 'text' = inline input, 'textarea' = multi-line input, 'tag-select' = dropdown of selectOptions. */
   mode: 'text' | 'textarea' | 'tag-select';
+  /** Choices for mode='tag-select'. */
   selectOptions?: string[];
+  /** Placeholder text while the draft is empty. */
   placeholder?: string;
+  /** When true, committing an empty string is allowed (otherwise commit is refused). */
   allowEmpty?: boolean;
+  /** When true the field renders as a block element (full row) instead of inline. */
   block?: boolean;
+  /** Extra classes for the non-editing display element. */
   displayClassName?: string;
+  /** Extra classes for the editing input element. */
   inputClassName?: string;
+  /** data-testid for component tests. */
   testId?: string;
+  /** Optional custom display renderer; defaults to the plain value text. */
   renderDisplay?: () => React.ReactNode;
+  /** Called with the next value when the user commits an edit (Enter, blur, or select change). */
   onCommit: (nextValue: string) => void;
 }
 

@@ -1,6 +1,6 @@
 import { POWER_OPTIONS, SETTING_MODIFIER_OPTIONS } from '../data/powersAndSetting';
 import { SECTION_ENTRIES } from '../data/sectionsCatalog';
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Trash2, X } from 'lucide-react';
 import type { BuildMetrics, BuildState, CyoaGroup, FranchiseEntry } from '../types/cyoa';
 import {
@@ -58,7 +58,10 @@ export const BuildLedgerSidebar: React.FC<BuildLedgerSidebarProps> = ({
   onOpenPowersOrigin,
   onOpenSummary,
 }) => {
-  const allGroups = combineGroups(groups, state.customGroups);
+  const allGroups = useMemo(
+    () => combineGroups(groups, state.customGroups),
+    [groups, state.customGroups],
+  );
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
   const powerIndex = buildPowerIndex(POWER_OPTIONS, state.entryOverrides);
   const settingIndex = buildSettingIndex(SETTING_MODIFIER_OPTIONS, state.entryOverrides);
