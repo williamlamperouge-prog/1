@@ -103,7 +103,7 @@ export const IdRegistryModal: React.FC<IdRegistryModalProps> = ({
       push(entry.id, entry.title, 'Section Entries', 'builtin');
     }
     for (const franchise of FRANCHISE_ORIGINS) {
-      for (const origin of [...franchise.sfwOrigins, ...franchise.matureOrigins]) {
+      for (const origin of franchise.origins) {
         push(origin.id, origin.title, `${franchise.name} origin`, 'builtin');
       }
     }

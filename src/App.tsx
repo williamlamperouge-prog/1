@@ -4,7 +4,6 @@ import { FRANCHISE_ORIGINS } from './data/franchiseOrigins';
 import { POWER_OPTIONS, SCENARIO_OPTIONS, SETTING_MODIFIER_OPTIONS } from './data/powersAndSetting';
 import type {
   BuildState,
-  ContentRating,
   CyoaGroup,
   CyoaOption,
   CyoaTag,
@@ -89,8 +88,6 @@ const CYOA_CHAPTER_VALUES: CyoaGroup['chapter'][] = [
   'Drawbacks Meta',
 ];
 
-const RATING_VALUES: ContentRating[] = ['sfw', 'mature'];
-
 function isRecord(val: unknown): val is Record<string, unknown> {
   return typeof val === 'object' && val !== null && !Array.isArray(val);
 }
@@ -127,9 +124,7 @@ function cyoaOptionsOrEmpty(val: unknown): CyoaOption[] {
       typeof item.title !== 'string' ||
       typeof item.universe !== 'string' ||
       typeof item.description !== 'string' ||
-      typeof item.cpDelta !== 'number' ||
-      (item.rating !== undefined &&
-        !RATING_VALUES.includes(item.rating as ContentRating))
+      typeof item.cpDelta !== 'number'
     ) {
       continue;
     }
@@ -321,7 +316,6 @@ function AppShell() {
   const [filters, setFilters] = useState<CompendiumFilters>({
     searchQuery: '',
     selectedTag: 'All',
-    ratingFilter: 'all',
     selectionFilter: 'all',
     chapterFilter: 'All',
     polarityFilter: 'drawbacks',
@@ -879,7 +873,7 @@ function AppShell() {
                               : 'Choose a Franchise Origin'}
                           </h3>
                           <p className="mt-1 text-xs text-[#CBD5E1]">
-                            Select one of 3 SFW or 3 Mature origins across 32 franchises.
+                            Select your origin from six choices across 32 franchises.
                           </p>
                         </div>
                         <div className="flex items-center gap-2">

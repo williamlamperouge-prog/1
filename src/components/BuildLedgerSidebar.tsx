@@ -210,7 +210,6 @@ export const BuildLedgerSidebar: React.FC<BuildLedgerSidebarProps> = ({
               </p>
               <p className="text-xs text-[#CBD5E1]">
                 {originHit.franchise.name} ·{' '}
-                {originHit.origin.rating === 'sfw' ? 'SFW' : 'Mature'} ·{' '}
                 <span className="font-mono">
                   {formatCpDelta(originHit.origin.cpDelta)}
                 </span>

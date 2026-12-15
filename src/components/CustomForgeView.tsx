@@ -140,7 +140,7 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
       push(customEntry.id, `Custom · ${customEntry.section} (id)`);
     }
     for (const franchise of FRANCHISE_ORIGINS) {
-      for (const origin of [...franchise.sfwOrigins, ...franchise.matureOrigins]) {
+      for (const origin of franchise.origins) {
         push(origin.title, `${franchise.name} origin`);
       }
     }

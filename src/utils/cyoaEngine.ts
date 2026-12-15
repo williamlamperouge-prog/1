@@ -1,7 +1,6 @@
 import type {
   BuildMetrics,
   BuildState,
-  ContentRating,
   CyoaGroup,
   CyoaOption,
   CyoaTag,
@@ -91,7 +90,7 @@ export function findOriginById(
 ): { franchise: FranchiseEntry; origin: FranchiseOrigin } | null {
   if (!originId) return null;
   for (const franchise of franchises) {
-    const all = [...franchise.sfwOrigins, ...franchise.matureOrigins];
+    const all = franchise.origins;
     const match = all.find((o) => resolveOverrideId(o.id, overrides) === originId);
     if (match) {
       return { franchise, origin: applyOriginOverride(match, overrides) };
@@ -1723,7 +1722,6 @@ export function calculateBuildMetrics(
 export interface CompendiumFilters {
   searchQuery: string;
   selectedTag: CyoaTag | 'All';
-  ratingFilter: 'all' | ContentRating;
   selectionFilter: 'all' | 'selected' | 'unlocked';
   chapterFilter: CyoaGroup['chapter'] | 'All';
   polarityFilter: 'all' | 'perks' | 'drawbacks' | 'drawbacks-meta';
@@ -1758,9 +1756,6 @@ export function filterGroups(
           return false;
         }
         if (filters.polarityFilter === 'drawbacks' && opt.cpDelta <= 0) {
-          return false;
-        }
-        if (filters.ratingFilter !== 'all' && opt.rating !== filters.ratingFilter) {
           return false;
         }
         if (filters.selectedTag !== 'All' && !opt.tags.includes(filters.selectedTag)) {
@@ -2074,9 +2069,7 @@ export function exportBuildMarkdown(
 
   if (originHit) {
     lines.push(
-      `## Character Origin: ${originHit.origin.title} (${originHit.franchise.name}) [${
-        originHit.origin.rating === 'sfw' ? 'SFW' : 'Mature / NSFW'
-      }]`
+      `## Character Origin: ${originHit.origin.title} (${originHit.franchise.name})`
     );
     lines.push(`${originHit.origin.summary}`);
     lines.push('');

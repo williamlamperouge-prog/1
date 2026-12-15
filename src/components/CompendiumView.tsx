@@ -2,7 +2,6 @@ import React from 'react';
 import { Search, RotateCcw } from 'lucide-react';
 import type {
   BuildState,
-  ContentRating,
   CyoaGroup,
   CyoaTag,
   EntryOverride,
@@ -91,7 +90,6 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
     onUpdateFilters({
       searchQuery: '',
       selectedTag: 'All',
-      ratingFilter: 'all',
       selectionFilter: 'all',
       chapterFilter: 'All',
       polarityFilter: 'all',
@@ -218,34 +216,6 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
                 </option>
               ))}
             </select>
-          </div>
-
-          <div className="md:col-span-4">
-            <span className="block text-xs font-medium text-[#CBD5E1]">
-              Content Rating
-            </span>
-            <div className="mt-1.5 flex items-center gap-1 rounded border border-[#856414] bg-[#0B0F19] p-1">
-              {(
-                [
-                  { id: 'all', label: 'All' },
-                  { id: 'sfw', label: 'SFW' },
-                  { id: 'mature', label: 'Mature' },
-                ] as { id: 'all' | ContentRating; label: string }[]
-              ).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onUpdateFilters({ ratingFilter: item.id })}
-                  className={`flex-1 rounded px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-                    filters.ratingFilter === item.id
-                      ? 'bg-[#1B2B5C] text-[#FACC15] border border-[#FACC15]/70'
-                      : 'text-[#CBD5E1] hover:text-[#FACC15]'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
           </div>
         </div>
 

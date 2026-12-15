@@ -1,5 +1,3 @@
-export type ContentRating = 'sfw' | 'mature';
-
 export type SectionId =
   | 'all'
   | 'meta'
@@ -109,7 +107,6 @@ export interface SectionEntryOption {
   /** Domain label for forged Powers (PowerCategory) or Setting (SettingCategory) entries. */
   category?: string;
   cpDelta: number;
-  rating?: ContentRating;
   requires?: string[];
   grantsTags?: string[];
   customInputLabel?: string;
@@ -141,7 +138,6 @@ export interface PowerOption {
   universe: string;
   primaryTag?: string;
   cpDelta: number;
-  rating: ContentRating;
   requires?: string[];
   description: string;
 }
@@ -155,7 +151,6 @@ export interface SettingModifierOption {
   universe?: string;
   primaryTag?: string;
   cpDelta: number;
-  rating: ContentRating;
   requires?: string[];
   description: string;
 }
@@ -188,7 +183,6 @@ export interface CyoaOption {
   /** Prerequisites matched against selected option IDs/titles or active origin grantsTags/title. */
   requires?: string[];
   description: string;
-  rating?: ContentRating;
   maxRank?: number;
   rankLabels?: string[];
   customInputLabel?: string;
@@ -221,7 +215,6 @@ export interface FranchiseOrigin {
   universe?: string;
   primaryTag?: string;
   requires?: string[];
-  rating: ContentRating;
   cpDelta: number;
   summary: string;
   isListedArchetype?: boolean;
@@ -232,8 +225,7 @@ export interface FranchiseEntry {
   id: string;
   name: string;
   genre: string;
-  sfwOrigins: [FranchiseOrigin, FranchiseOrigin, FranchiseOrigin];
-  matureOrigins: [FranchiseOrigin, FranchiseOrigin, FranchiseOrigin];
+  origins: FranchiseOrigin[];
 }
 
 export interface BuildState {
