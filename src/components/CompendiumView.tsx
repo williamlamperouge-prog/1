@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, RotateCcw } from 'lucide-react';
 import type {
   BuildState,
@@ -74,7 +74,7 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
   onUpdateOverride,
   onClearOverride,
 }) => {
-  const allGroups = combineGroups(groups, state.customGroups);
+  const allGroups = useMemo(() => combineGroups(groups, state.customGroups), [groups, state.customGroups]);
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
   const originHit = findOriginById(
     state.selectedOriginId,
@@ -331,8 +331,8 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
               aria-labelledby={`heading-${group.id}`}
               className="space-y-5"
             >
-
-              <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-[#856414]/60 pb-3">
+              <LazyMount>
+                <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-[#856414]/60 pb-3">
                 <div>
                   <p className="text-xs font-medium uppercase tracking-widest text-[#CA8A04]">
                     Chapter {group.number} · {group.chapter}
@@ -384,7 +384,8 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
                     />
                   );
                 })}
-              </div>
+                </div>
+              </LazyMount>
             </section>
           ))}
         </div>
@@ -392,3 +393,47 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
     </div>
   );
 };
+
+/** Placeholder height keeps the page from jumping while group content is deferred. */
+const LAZY_PLACEHOLDER_HEIGHT = 320;
+
+/**
+ * Defers mounting expensive children until the placeholder scrolls near the viewport.
+ * Mounts once and stays mounted, so scroll-back never re-mounts or flickers.
+ */
+function LazyMount({
+  children,
+  minHeight = LAZY_PLACEHOLDER_HEIGHT,
+}: {
+  children: React.ReactNode;
+  minHeight?: number;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '600px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={ref} style={visible ? undefined : { minHeight }}>
+      {visible ? children : null}
+    </div>
+  );
+}

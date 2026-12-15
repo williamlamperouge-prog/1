@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { CYOA_TAG_VALUES } from '../data/constants';
 import { Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react';
 import type {
   CyoaGroup,
@@ -32,20 +33,65 @@ interface CustomForgeViewProps {
   onDeleteCustomSectionEntry: (entryId: string) => void;
 }
 
-const TAG_OPTIONS: CyoaTag[] = [
-  'Mental',
-  'Physical',
-  'Wardrobe',
-  'Enemy',
-  'Movement',
-  'Social',
-  'Behaviour',
-  'Species',
-  'Power',
-  'Device',
-  'System',
-  'Meta Perk',
-];
+const TAG_OPTIONS: readonly CyoaTag[] = CYOA_TAG_VALUES;
+
+interface ForgeOptionRowProps {
+  option: CyoaOption;
+  /** True when this row is the one currently being edited. */
+  isEditing: boolean;
+  onStartEdit: () => void;
+  onCancelEdit: () => void;
+  onDelete: () => void;
+}
+
+/** Shared Edit/Delete row for a forged option, used by both chapter lists below. */
+function ForgeOptionRow({ option, isEditing, onStartEdit, onCancelEdit, onDelete }: ForgeOptionRowProps) {
+  return (
+    <li className="flex items-center justify-between gap-2 text-xs">
+      <span className="min-w-0 truncate">
+        <span
+          className={`font-mono ${
+            option.cpDelta < 0 ? 'text-[#93C5FD]' : 'text-[#FBBF24]'
+          }`}
+        >
+          {option.cpDelta < 0
+            ? `-${Math.abs(option.cpDelta)}`
+            : `+${option.cpDelta}`}{' '}
+          CP
+        </span>{' '}
+        {option.title}
+      </span>
+      <span className="flex shrink-0 items-center gap-1.5">
+        <button
+          type="button"
+          onClick={onStartEdit}
+          aria-label={`Edit custom entry ${option.title}`}
+          className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-medium ${
+            isEditing
+              ? 'border-[#FACC15] bg-[#1B2B5C] text-[#FACC15]'
+              : 'border-[#856414] text-[#CBD5E1] hover:border-[#FACC15] hover:text-[#FACC15]'
+          }`}
+        >
+          <Pencil className="h-3 w-3" aria-hidden="true" />
+          <span>Edit</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (isEditing) onCancelEdit();
+            onDelete();
+          }}
+          aria-label={`Delete custom entry ${option.title}`}
+          className="inline-flex items-center gap-1 rounded border border-[#856414] px-2 py-0.5 font-medium text-[#CBD5E1] hover:border-[#FB923C] hover:text-[#FB923C]"
+        >
+          <Trash2 className="h-3 w-3" aria-hidden="true" />
+          <span>Delete</span>
+        </button>
+      </span>
+    </li>
+  );
+}
+
 
 const SECTION_TARGETS: { id: EntrySectionType; label: string; hint: string }[] = [
   { id: 'meta', label: 'Meta', hint: 'Continuity & knowledge rules' },
@@ -886,53 +932,14 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
                   {g.options.length > 0 && (
                     <ul className="mt-2 space-y-1.5 border-t border-[#856414]/30 pt-2">
                       {g.options.map((o) => (
-                        <li
-                          key={o.id}
-                          className="flex items-center justify-between gap-2 text-xs"
-                        >
-                          <span className="min-w-0 truncate">
-                            <span
-                              className={`font-mono ${
-                                o.cpDelta < 0 ? 'text-[#93C5FD]' : 'text-[#FBBF24]'
-                              }`}
-                            >
-                              {o.cpDelta < 0
-                                ? `-${Math.abs(o.cpDelta)}`
-                                : `+${o.cpDelta}`}{' '}
-                              CP
-                            </span>{' '}
-                            {o.title}
-                          </span>
-                          <span className="flex shrink-0 items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => startEditingGroupOption(g.id, o)}
-                              aria-label={`Edit custom entry ${o.title}`}
-                              className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-medium ${
-                                editing?.kind === 'group' && editing.optionId === o.id
-                                  ? 'border-[#FACC15] bg-[#1B2B5C] text-[#FACC15]'
-                                  : 'border-[#856414] text-[#CBD5E1] hover:border-[#FACC15] hover:text-[#FACC15]'
-                              }`}
-                            >
-                              <Pencil className="h-3 w-3" aria-hidden="true" />
-                              <span>Edit</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (editing?.kind === 'group' && editing.optionId === o.id) {
-                                  cancelEditing();
-                                }
-                                onDeleteCustomOption(g.id, o.id);
-                              }}
-                              aria-label={`Delete custom entry ${o.title}`}
-                              className="inline-flex items-center gap-1 rounded border border-[#856414] px-2 py-0.5 font-medium text-[#CBD5E1] hover:border-[#FB923C] hover:text-[#FB923C]"
-                            >
-                              <Trash2 className="h-3 w-3" aria-hidden="true" />
-                              <span>Delete</span>
-                            </button>
-                          </span>
-                        </li>
+                        <ForgeOptionRow
+                            key={o.id}
+                            option={o}
+                            isEditing={editing?.kind === 'group' && editing.optionId === o.id}
+                            onStartEdit={() => startEditingGroupOption(g.id, o)}
+                            onCancelEdit={cancelEditing}
+                            onDelete={() => onDeleteCustomOption(g.id, o.id)}
+                          />
                       ))}
                     </ul>
                   )}
@@ -963,53 +970,14 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
                     </span>
                     <ul className="mt-2 space-y-1.5 border-t border-[#856414]/30 pt-2">
                       {forged.map((o) => (
-                        <li
-                          key={o.id}
-                          className="flex items-center justify-between gap-2 text-xs"
-                        >
-                          <span className="min-w-0 truncate">
-                            <span
-                              className={`font-mono ${
-                                o.cpDelta < 0 ? 'text-[#93C5FD]' : 'text-[#FBBF24]'
-                              }`}
-                            >
-                              {o.cpDelta < 0
-                                ? `-${Math.abs(o.cpDelta)}`
-                                : `+${o.cpDelta}`}{' '}
-                              CP
-                            </span>{' '}
-                            {o.title}
-                          </span>
-                          <span className="flex shrink-0 items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => startEditingGroupOption(group.id, o)}
-                              aria-label={`Edit custom entry ${o.title}`}
-                              className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-medium ${
-                                editing?.kind === 'group' && editing.optionId === o.id
-                                  ? 'border-[#FACC15] bg-[#1B2B5C] text-[#FACC15]'
-                                  : 'border-[#856414] text-[#CBD5E1] hover:border-[#FACC15] hover:text-[#FACC15]'
-                              }`}
-                            >
-                              <Pencil className="h-3 w-3" aria-hidden="true" />
-                              <span>Edit</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (editing?.kind === 'group' && editing.optionId === o.id) {
-                                  cancelEditing();
-                                }
-                                onDeleteCustomOption(group.id, o.id);
-                              }}
-                              aria-label={`Delete custom entry ${o.title}`}
-                              className="inline-flex items-center gap-1 rounded border border-[#856414] px-2 py-0.5 font-medium text-[#CBD5E1] hover:border-[#FB923C] hover:text-[#FB923C]"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>Delete</span>
-                            </button>
-                          </span>
-                        </li>
+                        <ForgeOptionRow
+                            key={o.id}
+                            option={o}
+                            isEditing={editing?.kind === 'group' && editing.optionId === o.id}
+                            onStartEdit={() => startEditingGroupOption(group.id, o)}
+                            onCancelEdit={cancelEditing}
+                            onDelete={() => onDeleteCustomOption(group.id, o.id)}
+                          />
                       ))}
                     </ul>
                   </li>
