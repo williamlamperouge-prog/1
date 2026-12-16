@@ -32,5 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Unused `requestFramePermissions`/`majorCapabilities` metadata keys.
 
 ### Fixed
+- Drag-and-drop card reordering never started: the drag handle's mousedown handler canceled the browser's drag initiation. The handle is now the draggable element.
+- Quick-Add (and Forge) edits did not persist in the offline exe: the launcher now runs a loopback-only save server that stores edits in `%LocalAppData%\MultiverseCodex\codex-edits.json`, and the app merges that sidecar back in at startup.
 - Build-breaking unescaped apostrophes in lore strings.
 - Windows-unsafe `clean` script; `__dirname` usage replaced with `import.meta.dirname`.

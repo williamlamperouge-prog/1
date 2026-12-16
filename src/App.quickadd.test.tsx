@@ -2,7 +2,92 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
-import App from './App';
+import App, { mergeSidecarEdits } from './App';
+import type { BuildState } from './types/cyoa';
+
+describe('mergeSidecarEdits (offline exe sidecar)', () => {
+  const localState: BuildState = {
+    characterName: 'x',
+    startingBudget: 50,
+    selectedDifficultyId: null,
+    selectedOriginId: null,
+    selectedPowersOriginId: null,
+    selectedScenarioId: null,
+    selectedMetaIds: [],
+    selectedCharacterIds: [],
+    selectedPowerIds: [],
+    selectedSkillIds: [],
+    selectedItemIds: [],
+    selectedCompanionIds: [],
+    selectedMissionIds: [],
+    selectedSettingModifierIds: [],
+    selectedOptionIds: [],
+    optionRanks: {},
+    customInputs: {},
+    customGroups: [
+      {
+        id: 'group-1-custom',
+        number: '01',
+        title: 'Psychic',
+        subtitle: 'local',
+        chapter: 'Mind & Psyche',
+        options: [],
+        isCustom: true,
+      },
+    ],
+    customSectionEntries: [],
+    entryOverrides: { 'mind-palace': { title: 'Local Title' } },
+  };
+
+  it('adds sidecar-only content, skips duplicates, and lets local overrides win', () => {
+    const merged = mergeSidecarEdits(localState, {
+      entryOverrides: { 'mind-palace': { title: 'Sidecar Title' } },
+      customGroups: [
+        localState.customGroups[0],
+        {
+          id: 'group-2-custom',
+          number: '02',
+          title: 'Monster Appearance',
+          subtitle: 'sidecar',
+          chapter: 'Form & Species',
+          options: [
+            {
+              id: 'custom-opt-1',
+              title: 'Sidecar Choice',
+              universe: 'Universal',
+              tags: [],
+              cpDelta: -5,
+              description: 'from sidecar',
+              isCustom: true,
+            },
+          ],
+          isCustom: true,
+        },
+      ],
+      customSectionEntries: [
+        {
+          id: 'custom-sec-1',
+          section: 'items',
+          title: 'Sidecar Item',
+          universe: 'Universal',
+          categoryLabel: 'Custom',
+          cpDelta: 0,
+          description: 'from sidecar',
+          isCustom: true,
+        },
+      ],
+    });
+
+    expect(merged.customGroups.map((g) => g.id)).toEqual(['group-1-custom', 'group-2-custom']);
+    expect(merged.customSectionEntries.map((e) => e.id)).toEqual(['custom-sec-1']);
+    expect(merged.entryOverrides?.['mind-palace']?.title).toBe('Local Title');
+  });
+
+  it('returns the local state untouched for malformed sidecar payloads', () => {
+    expect(mergeSidecarEdits(localState, null)).toBe(localState);
+    expect(mergeSidecarEdits(localState, 'nope')).toBe(localState);
+  });
+});
 
 describe('App quick-add persistence chain', () => {
   beforeEach(() => {
