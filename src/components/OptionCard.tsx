@@ -209,11 +209,17 @@ export const OptionCard: React.FC<OptionCardProps> = ({
               fieldLabel="Description"
               mode="textarea"
               block
-              renderDisplay={() => (
-                <p>
-                  <LoreText text={option.description} />
-                </p>
-              )}
+              renderDisplay={() =>
+                option.description ? (
+                  <p>
+                    <LoreText text={option.description} />
+                  </p>
+                ) : (
+                  <p className="italic text-[#64748B]">
+                    Double-click to add a description
+                  </p>
+                )
+              }
               onCommit={(nextVal) =>
                 onUpdateOverride(option.id, { description: nextVal })
               }

@@ -866,6 +866,7 @@ function AppShell() {
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
                     onAddCustomSectionEntry={handleCreateCustomSectionEntry}
+                    onUpdateCustomSectionEntry={handleUpdateCustomSectionEntry}
                   />
                 )}
 
@@ -879,6 +880,7 @@ function AppShell() {
                     onDeleteCustomEntry={handleDeleteCustomSectionEntry}
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
+                    onUpdateCustomSectionEntry={handleUpdateCustomSectionEntry}
                   />
                 )}
 
@@ -912,6 +914,7 @@ function AppShell() {
                       onUpdateOverride={handleUpdateEntryOverride}
                       onClearOverride={handleClearEntryOverride}
                       onAddCustomSectionEntry={handleCreateCustomSectionEntry}
+                      onUpdateCustomSectionEntry={handleUpdateCustomSectionEntry}
                     />
 
                     {isAll && !expandOriginsInAll ? (
@@ -1008,6 +1011,7 @@ function AppShell() {
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
                     onAddCustomSectionEntry={handleCreateCustomSectionEntry}
+                    onUpdateCustomSectionEntry={handleUpdateCustomSectionEntry}
                   />
                 )}
 
@@ -1022,6 +1026,7 @@ function AppShell() {
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
                     onAddCustomSectionEntry={handleCreateCustomSectionEntry}
+                    onUpdateCustomSectionEntry={handleUpdateCustomSectionEntry}
                   />
                 )}
 
@@ -1041,6 +1046,7 @@ function AppShell() {
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
                     onAddCustomSectionEntry={handleCreateCustomSectionEntry}
+                    onUpdateCustomSectionEntry={handleUpdateCustomSectionEntry}
                   />
                 )}
 
@@ -1060,6 +1066,7 @@ function AppShell() {
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
                     onAddCustomSectionEntry={handleCreateCustomSectionEntry}
+                    onUpdateCustomSectionEntry={handleUpdateCustomSectionEntry}
                   />
                 )}
 
@@ -1079,6 +1086,7 @@ function AppShell() {
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
                     onAddCustomSectionEntry={handleCreateCustomSectionEntry}
+                    onUpdateCustomSectionEntry={handleUpdateCustomSectionEntry}
                   />
                 )}
 
@@ -1098,6 +1106,7 @@ function AppShell() {
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
                     onAddCustomSectionEntry={handleCreateCustomSectionEntry}
+                    onUpdateCustomSectionEntry={handleUpdateCustomSectionEntry}
                   />
                 )}
 
