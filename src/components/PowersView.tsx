@@ -53,6 +53,7 @@ interface PowersViewProps {
   onUpdateOverride: (entryId: string, patch: Partial<EntryOverride>) => void;
   onClearOverride: (entryId: string) => void;
   onAddCustomSectionEntry?: (entry: SectionEntryOption) => void;
+  onUpdateCustomSectionEntry?: (entry: SectionEntryOption) => void;
 }
 
 export const PowersView: React.FC<PowersViewProps> = ({
@@ -65,6 +66,7 @@ export const PowersView: React.FC<PowersViewProps> = ({
   onUpdateOverride,
   onClearOverride,
   onAddCustomSectionEntry,
+  onUpdateCustomSectionEntry,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<PowerCategory | 'ALL'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -391,11 +393,17 @@ export const PowersView: React.FC<PowersViewProps> = ({
                             fieldLabel="Description"
                             mode="textarea"
                             block
-                            renderDisplay={() => (
-                              <p>
-                                <LoreText text={power.description} />
-                              </p>
-                            )}
+                            renderDisplay={() =>
+                              power.description ? (
+                                <p>
+                                  <LoreText text={power.description} />
+                                </p>
+                              ) : (
+                                <p className="italic text-[#64748B]">
+                                  Double-click to add a description
+                                </p>
+                              )
+                            }
                             onCommit={(nextVal) =>
                               onUpdateOverride(power.id, { description: nextVal })
                             }
@@ -480,6 +488,7 @@ export const PowersView: React.FC<PowersViewProps> = ({
                             entry={entry}
                             isSelected={state.selectedPowerIds.includes(entry.id)}
                             missingRequirements={reqCheck.met ? [] : reqCheck.missing}
+                            onUpdate={onUpdateCustomSectionEntry}
                             onToggle={onToggleCustomEntry}
                             onDelete={onDeleteCustomEntry}
                           />

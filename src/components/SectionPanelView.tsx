@@ -57,6 +57,7 @@ interface DifficultySectionProps {
   onDeleteCustomEntry: (entryId: string) => void;
   onUpdateOverride: (entryId: string, patch: Partial<EntryOverride>) => void;
   onClearOverride: (entryId: string) => void;
+  onUpdateCustomSectionEntry?: (entry: SectionEntryOption) => void;
 }
 
 const DIFFICULTY_TAG_OPTIONS: string[] = [
@@ -76,6 +77,7 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
   onDeleteCustomEntry,
   onUpdateOverride,
   onClearOverride,
+  onUpdateCustomSectionEntry,
 }) => {
   const allGroups = useMemo(
     () => combineGroups(groups, state.customGroups),
@@ -243,11 +245,17 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
                     fieldLabel="Description"
                     mode="textarea"
                     block
-                    renderDisplay={() => (
-                      <p>
-                        <LoreText text={diff.summary} />
-                      </p>
-                    )}
+                    renderDisplay={() =>
+                      diff.summary ? (
+                        <p>
+                          <LoreText text={diff.summary} />
+                        </p>
+                      ) : (
+                        <p className="italic text-[#64748B]">
+                          Double-click to add a description
+                        </p>
+                      )
+                    }
                     onCommit={(nextVal) =>
                       onUpdateOverride(diff.id, { description: nextVal })
                     }
@@ -324,6 +332,7 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
                 missingRequirements={reqCheck.met ? [] : reqCheck.missing}
                 onToggle={onToggleCustomEntry}
                 onDelete={onDeleteCustomEntry}
+                onUpdate={onUpdateCustomSectionEntry}
               />
             );
           })}
@@ -347,6 +356,7 @@ interface GenericEntrySectionProps {
   onUpdateOverride: (entryId: string, patch: Partial<EntryOverride>) => void;
   onClearOverride: (entryId: string) => void;
   onAddCustomSectionEntry?: (entry: SectionEntryOption) => void;
+  onUpdateCustomSectionEntry?: (entry: SectionEntryOption) => void;
 }
 
 export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
@@ -364,6 +374,7 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
   onUpdateOverride,
   onClearOverride,
   onAddCustomSectionEntry,
+  onUpdateCustomSectionEntry,
 }) => {
   const [quickAddIndex, setQuickAddIndex] = useState<number | null>(null);
   const entries = SECTION_ENTRIES.filter((e) => e.section === section).map((e) =>
@@ -600,11 +611,17 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
                     fieldLabel="Description"
                     mode="textarea"
                     block
-                    renderDisplay={() => (
-                      <p>
-                        <LoreText text={entry.description} />
-                      </p>
-                    )}
+                    renderDisplay={() =>
+                      entry.description ? (
+                        <p>
+                          <LoreText text={entry.description} />
+                        </p>
+                      ) : (
+                        <p className="italic text-[#64748B]">
+                          Double-click to add a description
+                        </p>
+                      )
+                    }
                     onCommit={(nextVal) =>
                       onUpdateOverride(entry.id, { description: nextVal })
                     }
@@ -708,6 +725,7 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
                       missingRequirements={reqCheck.met ? [] : reqCheck.missing}
                       onToggle={onToggleCustomEntry}
                       onDelete={onDeleteCustomEntry}
+                      onUpdate={onUpdateCustomSectionEntry}
                     />
                   ),
                 };
