@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Pencil, Search, X } from 'lucide-react';
+import { Check, Download, Pencil, Search, X } from 'lucide-react';
 import type { BuildState, CyoaGroup, EntryOverride } from '../types/cyoa';
 import {
   DIFFICULTY_OPTIONS,
@@ -11,7 +11,13 @@ import {
   SETTING_MODIFIER_OPTIONS,
 } from '../data/powersAndSetting';
 import { FRANCHISE_ORIGINS } from '../data/franchiseOrigins';
-import { applyIdOverrideToId, combineGroups } from '../utils/cyoaEngine';
+import {
+  applyIdOverrideToId,
+  applyOverridesToGroups,
+  applyPowerOverride,
+  applySectionEntryOverride,
+  combineGroups,
+} from '../utils/cyoaEngine';
 
 interface IdRow {
   originalId: string;
@@ -131,6 +137,73 @@ export const IdRegistryModal: React.FC<IdRegistryModalProps> = ({
 
   if (!isOpen) return null;
 
+  const formatEntryLine = (
+    entryTitle: string,
+    universe: string | undefined,
+    requires: string[] | undefined
+  ): string =>
+    `${entryTitle} {${universe ?? 'Universal'}} {Req: ${
+      requires && requires.length > 0 ? requires.join(', ') : 'None'
+    }}`;
+
+  const handleExportList = () => {
+    const overrides = state.entryOverrides ?? {};
+    const effectiveGroups = applyOverridesToGroups(
+      combineGroups(groups, state.customGroups),
+      overrides
+    );
+    const perks = effectiveGroups.flatMap((g) =>
+      g.options
+        .filter((o) => o.cpDelta < 0)
+        .map((o) => formatEntryLine(o.title, o.universe, o.requires))
+    );
+    const drawbacks = effectiveGroups.flatMap((g) =>
+      g.options
+        .filter((o) => o.cpDelta > 0)
+        .map((o) => formatEntryLine(o.title, o.universe, o.requires))
+    );
+    const powers = [
+      ...POWER_OPTIONS.map((p) => applyPowerOverride(p, overrides)).map((p) =>
+        formatEntryLine(p.title, p.universe, p.requires)
+      ),
+      ...state.customSectionEntries
+        .filter((e) => e.section === 'powers')
+        .map((e) => formatEntryLine(e.title, e.universe, e.requires)),
+    ];
+    const items = [
+      ...SECTION_ENTRIES.filter((e) => e.section === 'items')
+        .map((e) => applySectionEntryOverride(e, overrides))
+        .map((e) => formatEntryLine(e.title, e.universe, e.requires)),
+      ...state.customSectionEntries
+        .filter((e) => e.section === 'items')
+        .map((e) => formatEntryLine(e.title, e.universe, e.requires)),
+    ];
+    const text = [
+      'Perks',
+      ...perks,
+      '',
+      'Drawbacks',
+      ...drawbacks,
+      '',
+      'Powers',
+      ...powers,
+      '',
+      'Items',
+      ...items,
+      '',
+    ].join('\n');
+
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'codex-entries.txt';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  };
+
   const commit = (row: IdRow) => {
     const nextId = (drafts[row.originalId] ?? '').trim();
     setError(null);
@@ -216,9 +289,21 @@ export const IdRegistryModal: React.FC<IdRegistryModalProps> = ({
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
-          <p className="mb-2 font-mono text-xs text-[#CA8A04]">
-            {filteredRows.length} {filteredRows.length === 1 ? 'entry' : 'entries'}
-          </p>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <p className="font-mono text-xs text-[#CA8A04]">
+              {filteredRows.length} {filteredRows.length === 1 ? 'entry' : 'entries'}
+            </p>
+            {mode === 'list' && (
+              <button
+                type="button"
+                onClick={handleExportList}
+                className="inline-flex items-center gap-1.5 rounded border border-[#CA8A04] px-2.5 py-1 text-[11px] font-medium text-[#FACC15] hover:border-[#FACC15] hover:bg-[#1B2B5C]"
+              >
+                <Download className="h-3 w-3" aria-hidden="true" />
+                <span>Export List</span>
+              </button>
+            )}
+          </div>
           <ul className="space-y-1.5">
             {filteredRows.map((row) => {
               const draft = drafts[row.originalId] ?? '';

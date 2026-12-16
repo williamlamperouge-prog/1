@@ -113,15 +113,34 @@ Author custom content without touching the built-in catalogs:
   menu (`SettingsMenu`) with:
   - **Id / Name List** — a searchable modal (`IdRegistryModal`) listing every
     entry ID with its display name and source across all catalogs, custom
-    chapters, and forged entries.
+    chapters, and forged entries. Its **Export List** button downloads a text
+    file (`codex-entries.txt`) with every Perk, Drawback, Power, and Item as
+    `Title {Universe} {Req: ...}` lines (grouped under section headers).
   - **ID Editor** — the same modal in edit mode: rename any entry ID (built-ins
     via id overrides, custom content via direct rename) with uniqueness checks.
   - **Text Scaling** — a 75–150% slider that scales the root font size.
   - **Show/Hide Editor** — disables the double-click inline editing affordance
     on every card while keeping values readable.
   - **Show/Hide Prerequisites** — hides the prerequisite rows on all cards.
+  - **Show/Hide Build Ledger** — shows or hides the build ledger sidebar;
+    the main column expands to full width while it is hidden.
   Preferences persist to `localStorage` under `multiverse_codex_ui_prefs_v1`
   via the `UiPreferencesProvider` context.
+
+## Card reordering & quick-add
+
+On the main deck view, card grids (chapters in the compendium, section panels,
+and powers domains) support:
+
+- **Drag-and-drop reordering** — grab a card by its handle (top-right, visible
+  on hover) and drop it on any other card; the gold insertion line shows where
+  it will land. Cards can move across rows, and the visual order persists to
+  `localStorage` under `multiverse_codex_card_order_v1` keyed per grid
+  (`ReorderableCardGrid` + `src/utils/cardOrder.ts`).
+- **Quick-Add Ghost Cards** — hovering between two cards reveals a subtle
+  **+** button; clicking it opens a small form (`QuickAddChoiceModal`) that
+  inserts a new custom choice (title, universe, CP, requirements, description)
+  right at that spot, stored as a custom entry and pinned to that position.
 
 ## Meta Perks (Drawbacks Meta)
 
@@ -137,8 +156,9 @@ Author custom content without touching the built-in catalogs:
 
 ## Build summary, ledger & export
 
-- `BuildLedgerSidebar` — always-visible sidebar with CP total, tags granted,
-  requirement warnings, and grouped selections.
+- `BuildLedgerSidebar` — sidebar with CP total, tags granted,
+  requirement warnings, and grouped selections (hide/show via the Settings
+  menu's Build Ledger toggle).
 - `BuildSummaryView` — full-page summary of the finished build with lore
   glossary (`LORE_GLOSSARY` in `src/data/powersAndSetting.ts:1360`).
 - `ExportSheetModal` — copies a Markdown character sheet

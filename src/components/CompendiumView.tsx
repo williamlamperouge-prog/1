@@ -3,6 +3,7 @@ import { Search, RotateCcw } from 'lucide-react';
 import type {
   BuildState,
   CyoaGroup,
+  CyoaOption,
   CyoaTag,
   EntryOverride,
   FranchiseEntry,
@@ -16,7 +17,10 @@ import {
   combineGroups,
   type CompendiumFilters,
 } from '../utils/cyoaEngine';
+import { insertCardIdAt } from '../utils/cardOrder';
 import { OptionCard } from './OptionCard';
+import { ReorderableCardGrid } from './ReorderableCardGrid';
+import { QuickAddChoiceModal, type QuickAddDraft } from './QuickAddChoiceModal';
 
 interface CompendiumViewProps {
   groups: CyoaGroup[];
@@ -34,6 +38,7 @@ interface CompendiumViewProps {
   onChangeCustomInput: (optionId: string, value: string) => void;
   onUpdateOverride: (entryId: string, patch: Partial<EntryOverride>) => void;
   onClearOverride: (entryId: string) => void;
+  onAddCustomOption?: (groupId: string, option: CyoaOption) => void;
 }
 
 const ALL_TAGS: (CyoaTag | 'All')[] = [
@@ -73,7 +78,13 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
   onChangeCustomInput,
   onUpdateOverride,
   onClearOverride,
+  onAddCustomOption,
 }) => {
+  const [quickAdd, setQuickAdd] = useState<{
+    groupId: string;
+    groupTitle: string;
+    index: number;
+  } | null>(null);
   const allGroups = useMemo(() => combineGroups(groups, state.customGroups), [groups, state.customGroups]);
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
   const originHit = findOriginById(
@@ -94,6 +105,32 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
       chapterFilter: 'All',
       polarityFilter: 'all',
     });
+  };
+
+  const handleQuickAddCreate = (draft: QuickAddDraft) => {
+    if (!quickAdd) return;
+    const id = `custom-opt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    const option: CyoaOption = {
+      id,
+      title: draft.title,
+      universe: draft.universe,
+      tags: [],
+      cpDelta: draft.cpDelta,
+      description: draft.description,
+      isCustom: true,
+    };
+    if (draft.requires.length > 0) option.requires = draft.requires;
+    onAddCustomOption?.(quickAdd.groupId, option);
+    const targetGroup = allGroups.find((g) => g.id === quickAdd.groupId);
+    if (targetGroup) {
+      insertCardIdAt(
+        `compendium:${targetGroup.id}`,
+        targetGroup.options.map((o) => o.id),
+        id,
+        quickAdd.index
+      );
+    }
+    setQuickAdd(null);
   };
 
   return (
@@ -351,8 +388,9 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {group.options.map((option) => {
+              <ReorderableCardGrid
+                orderKey={`compendium:${group.id}`}
+                items={group.options.map((option) => {
                   const isSelected = state.selectedOptionIds.includes(option.id);
                   const reqCheck = areRequirementsMet(
                     option,
@@ -366,30 +404,48 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
                     state.selectedScenarioId,
                     state.customSectionEntries
                   );
-                  return (
-                    <OptionCard
-                      key={option.id}
-                      option={option}
-                      isSelected={isSelected}
-                      rank={state.optionRanks[option.id] ?? 1}
-                      customValue={state.customInputs[option.id] ?? ''}
-                      requirementsMet={reqCheck.met}
-                      missingRequirements={reqCheck.missing}
-                      hasOverride={Boolean(state.entryOverrides?.[option.id])}
-                      onToggle={onToggleOption}
-                      onChangeRank={onChangeRank}
-                      onChangeCustomInput={onChangeCustomInput}
-                      onUpdateOverride={onUpdateOverride}
-                      onClearOverride={onClearOverride}
-                    />
-                  );
+                  return {
+                    id: option.id,
+                    node: (
+                      <OptionCard
+                        option={option}
+                        isSelected={isSelected}
+                        rank={state.optionRanks[option.id] ?? 1}
+                        customValue={state.customInputs[option.id] ?? ''}
+                        requirementsMet={reqCheck.met}
+                        missingRequirements={reqCheck.missing}
+                        hasOverride={Boolean(state.entryOverrides?.[option.id])}
+                        onToggle={onToggleOption}
+                        onChangeRank={onChangeRank}
+                        onChangeCustomInput={onChangeCustomInput}
+                        onUpdateOverride={onUpdateOverride}
+                        onClearOverride={onClearOverride}
+                      />
+                    ),
+                  };
                 })}
-                </div>
+                onQuickAdd={
+                  onAddCustomOption
+                    ? (index) => setQuickAdd({ groupId: group.id, groupTitle: group.title, index })
+                    : undefined
+                }
+              />
               </LazyMount>
             </section>
           ))}
         </div>
       )}
+
+      <QuickAddChoiceModal
+        isOpen={quickAdd !== null}
+        heading={
+          quickAdd
+            ? `Insert a custom choice into ${quickAdd.groupTitle} at position ${quickAdd.index + 1}.`
+            : ''
+        }
+        onClose={() => setQuickAdd(null)}
+        onCreate={handleQuickAddCreate}
+      />
     </div>
   );
 };

@@ -7,6 +7,7 @@ import type {
   EntryOverride,
   FranchiseEntry,
   PowerCategory,
+  SectionEntryOption,
 } from '../types/cyoa';
 import { POWER_CATEGORIES, POWER_OPTIONS } from '../data/powersAndSetting';
 import {
@@ -20,9 +21,12 @@ import {
   parsePrerequisitesInput,
   combineGroups,
 } from '../utils/cyoaEngine';
+import { insertCardIdAt } from '../utils/cardOrder';
 import { CustomSectionEntryCard } from './CustomSectionEntryCard';
 import { InlineEditField } from './InlineEditField';
 import { LoreText } from './LoreText';
+import { ReorderableCardGrid } from './ReorderableCardGrid';
+import { QuickAddChoiceModal, type QuickAddDraft } from './QuickAddChoiceModal';
 
 const PRIMARY_TAG_OPTIONS: CyoaTag[] = [
   'Power',
@@ -48,6 +52,7 @@ interface PowersViewProps {
   onDeleteCustomEntry: (entryId: string) => void;
   onUpdateOverride: (entryId: string, patch: Partial<EntryOverride>) => void;
   onClearOverride: (entryId: string) => void;
+  onAddCustomSectionEntry?: (entry: SectionEntryOption) => void;
 }
 
 export const PowersView: React.FC<PowersViewProps> = ({
@@ -59,9 +64,11 @@ export const PowersView: React.FC<PowersViewProps> = ({
   onDeleteCustomEntry,
   onUpdateOverride,
   onClearOverride,
+  onAddCustomSectionEntry,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<PowerCategory | 'ALL'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [quickAdd, setQuickAdd] = useState<{ categoryId: string; index: number } | null>(null);
 
   const allGroups = useMemo(
     () => combineGroups(groups, state.customGroups),
@@ -103,6 +110,32 @@ export const PowersView: React.FC<PowersViewProps> = ({
           customPowerEntries.some((e) => (e.category ?? '') === entry.category.id)
       );
   }, [selectedCategory, searchQuery, state.entryOverrides, customPowerEntries]);
+
+  const handleQuickAddCreate = (draft: QuickAddDraft) => {
+    if (!quickAdd) return;
+    const id = `custom-sec-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    const entry: SectionEntryOption = {
+      id,
+      section: 'powers',
+      title: draft.title,
+      universe: draft.universe,
+      category: quickAdd.categoryId,
+      categoryLabel: 'Custom',
+      cpDelta: draft.cpDelta,
+      description: draft.description,
+      isCustom: true,
+    };
+    if (draft.requires.length > 0) entry.requires = draft.requires;
+    onAddCustomSectionEntry?.(entry);
+    const currentIds = [
+      ...POWER_OPTIONS.filter((p) => p.category === quickAdd.categoryId).map((p) => p.id),
+      ...state.customSectionEntries
+        .filter((e) => e.section === 'powers' && (e.category ?? '') === quickAdd.categoryId)
+        .map((e) => e.id),
+    ];
+    insertCardIdAt(`powers:${quickAdd.categoryId}`, currentIds, id, quickAdd.index);
+    setQuickAdd(null);
+  };
 
   return (
     <div className="space-y-8">
@@ -219,8 +252,10 @@ export const PowersView: React.FC<PowersViewProps> = ({
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {items.map((power) => {
+              <ReorderableCardGrid
+                orderKey={`powers:${category.id}`}
+                items={[
+                  ...items.map((power) => {
                   const isSelected = state.selectedPowerIds.includes(power.id);
                   const hasOverride = Boolean(state.entryOverrides?.[power.id]);
                   const primaryTag = power.primaryTag ?? power.category;
@@ -237,7 +272,9 @@ export const PowersView: React.FC<PowersViewProps> = ({
                     state.selectedScenarioId,
                     state.customSectionEntries
                   );
-                  return (
+                  return {
+                    id: power.id,
+                    node: (
                     <article
                       key={power.id}
                       data-testid={`power-card-${power.id}`}
@@ -410,47 +447,67 @@ export const PowersView: React.FC<PowersViewProps> = ({
                         )}
                       </div>
                     </article>
-                  );
-                })}
+                    ),
+                  };
+                  }),
 
-                {customPowerEntries
-                  .filter((entry) => {
-                    if ((entry.category ?? '') !== category.id) return false;
-                    if (!searchQuery.trim()) return true;
-                    const q = searchQuery.trim().toLowerCase();
-                    return `${entry.title} ${entry.universe ?? ''} ${entry.categoryLabel} ${entry.description}`
-                      .toLowerCase()
-                      .includes(q);
-                  })
-                  .map((entry) => {
-                    const reqCheck = areRequirementsMet(
-                      entry,
-                      state.selectedOptionIds,
-                      optionIndex,
-                      activeOrigin,
-                      state.selectedPowerIds,
-                      entryIds,
-                      state.entryOverrides,
-                      state.selectedSettingModifierIds,
-                      state.selectedScenarioId,
-                      state.customSectionEntries
-                    );
-                    return (
-                      <CustomSectionEntryCard
-                        key={entry.id}
-                        entry={entry}
-                        isSelected={state.selectedPowerIds.includes(entry.id)}
-                        missingRequirements={reqCheck.met ? [] : reqCheck.missing}
-                        onToggle={onToggleCustomEntry}
-                        onDelete={onDeleteCustomEntry}
-                      />
-                    );
-                  })}
-              </div>
+                  ...customPowerEntries
+                    .filter((entry) => {
+                      if ((entry.category ?? '') !== category.id) return false;
+                      if (!searchQuery.trim()) return true;
+                      const q = searchQuery.trim().toLowerCase();
+                      return `${entry.title} ${entry.universe ?? ''} ${entry.categoryLabel} ${entry.description}`
+                        .toLowerCase()
+                        .includes(q);
+                    })
+                    .map((entry) => {
+                      const reqCheck = areRequirementsMet(
+                        entry,
+                        state.selectedOptionIds,
+                        optionIndex,
+                        activeOrigin,
+                        state.selectedPowerIds,
+                        entryIds,
+                        state.entryOverrides,
+                        state.selectedSettingModifierIds,
+                        state.selectedScenarioId,
+                        state.customSectionEntries
+                      );
+                      return {
+                        id: entry.id,
+                        node: (
+                          <CustomSectionEntryCard
+                            entry={entry}
+                            isSelected={state.selectedPowerIds.includes(entry.id)}
+                            missingRequirements={reqCheck.met ? [] : reqCheck.missing}
+                            onToggle={onToggleCustomEntry}
+                            onDelete={onDeleteCustomEntry}
+                          />
+                        ),
+                      };
+                    }),
+                ]}
+                onQuickAdd={
+                  onAddCustomSectionEntry
+                    ? (index) => setQuickAdd({ categoryId: category.id, index })
+                    : undefined
+                }
+              />
             </section>
           ))}
         </div>
       )}
+
+      <QuickAddChoiceModal
+        isOpen={quickAdd !== null}
+        heading={
+          quickAdd
+            ? `Insert a custom power into ${quickAdd.categoryId} at position ${quickAdd.index + 1}.`
+            : ''
+        }
+        onClose={() => setQuickAdd(null)}
+        onCreate={handleQuickAddCreate}
+      />
     </div>
   );
 };

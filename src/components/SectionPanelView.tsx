@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Check, Lock, RotateCcw } from 'lucide-react';
 import type {
   BuildState,
@@ -7,6 +7,7 @@ import type {
   EntryOverride,
   EntrySectionType,
   FranchiseEntry,
+  SectionEntryOption,
 } from '../types/cyoa';
 import {
   DIFFICULTY_OPTIONS,
@@ -25,9 +26,12 @@ import {
   parseStartingCpInput,
   combineGroups,
 } from '../utils/cyoaEngine';
+import { insertCardIdAt } from '../utils/cardOrder';
 import { CustomSectionEntryCard } from './CustomSectionEntryCard';
 import { InlineEditField } from './InlineEditField';
 import { LoreText } from './LoreText';
+import { ReorderableCardGrid } from './ReorderableCardGrid';
+import { QuickAddChoiceModal, type QuickAddDraft } from './QuickAddChoiceModal';
 
 const PRIMARY_TAG_OPTIONS: CyoaTag[] = [
   'System',
@@ -342,6 +346,7 @@ interface GenericEntrySectionProps {
   onChangeCustomInput: (entryId: string, value: string) => void;
   onUpdateOverride: (entryId: string, patch: Partial<EntryOverride>) => void;
   onClearOverride: (entryId: string) => void;
+  onAddCustomSectionEntry?: (entry: SectionEntryOption) => void;
 }
 
 export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
@@ -358,7 +363,9 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
   onChangeCustomInput,
   onUpdateOverride,
   onClearOverride,
+  onAddCustomSectionEntry,
 }) => {
+  const [quickAddIndex, setQuickAddIndex] = useState<number | null>(null);
   const entries = SECTION_ENTRIES.filter((e) => e.section === section).map((e) =>
     applySectionEntryOverride(e, state.entryOverrides)
   );
@@ -396,6 +403,35 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
     }
   };
 
+  const handleQuickAddCreate = (draft: QuickAddDraft) => {
+    if (quickAddIndex === null) return;
+    const id = `custom-sec-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    const entry: SectionEntryOption = {
+      id,
+      section,
+      title: draft.title,
+      universe: draft.universe,
+      categoryLabel: 'Custom',
+      cpDelta: draft.cpDelta,
+      description: draft.description,
+      isCustom: true,
+    };
+    if (draft.requires.length > 0) entry.requires = draft.requires;
+    onAddCustomSectionEntry?.(entry);
+    insertCardIdAt(
+      `section:${section}`,
+      [
+        ...entries.map((e) => e.id),
+        ...state.customSectionEntries
+          .filter((e) => e.section === section)
+          .map((e) => e.id),
+      ],
+      id,
+      quickAddIndex
+    );
+    setQuickAddIndex(null);
+  };
+
   return (
     <section
       aria-labelledby={`section-panel-${section}`}
@@ -419,33 +455,38 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
         </span>
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
-        {entries.map((entry) => {
-          const isSelected = isEntrySelected(entry.id);
-          const hasOverride = Boolean(state.entryOverrides?.[entry.id]);
-          const universeLabel = entry.universe ?? 'Universal';
-          const requiresValue = (entry.requires ?? []).join(', ');
-          const reqCheck = areRequirementsMet(
-            entry,
-            state.selectedOptionIds,
-            optionIndex,
-            activeOrigin,
-            state.selectedPowerIds,
-            selectedAllEntries,
-            state.entryOverrides,
-            state.selectedSettingModifierIds,
-            state.selectedScenarioId,
-            state.customSectionEntries,
-          );
+      <div className="mt-5">
+        <ReorderableCardGrid
+          orderKey={`section:${section}`}
+          items={[
+            ...entries.map((entry) => {
+              const isSelected = isEntrySelected(entry.id);
+              const hasOverride = Boolean(state.entryOverrides?.[entry.id]);
+              const universeLabel = entry.universe ?? 'Universal';
+              const requiresValue = (entry.requires ?? []).join(', ');
+              const reqCheck = areRequirementsMet(
+                entry,
+                state.selectedOptionIds,
+                optionIndex,
+                activeOrigin,
+                state.selectedPowerIds,
+                selectedAllEntries,
+                state.entryOverrides,
+                state.selectedSettingModifierIds,
+                state.selectedScenarioId,
+                state.customSectionEntries,
+              );
 
-          const cpTone =
-            entry.cpDelta < 0
-              ? 'text-[#93C5FD]'
-              : entry.cpDelta > 0
-              ? 'text-[#FBBF24]'
-              : 'text-[#CBD5E1]';
+              const cpTone =
+                entry.cpDelta < 0
+                  ? 'text-[#93C5FD]'
+                  : entry.cpDelta > 0
+                  ? 'text-[#FBBF24]'
+                  : 'text-[#CBD5E1]';
 
-          return (
+              return {
+                id: entry.id,
+                node: (
             <article
               key={entry.id}
               data-testid={`entry-card-${entry.id}`}
@@ -640,36 +681,54 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
                 )}
               </div>
             </article>
-          );
-        })}
-
-        {state.customSectionEntries
-          .filter((e) => e.section === section)
-          .map((entry) => {
-            const reqCheck = areRequirementsMet(
-              entry,
-              state.selectedOptionIds,
-              optionIndex,
-              activeOrigin,
-              state.selectedPowerIds,
-              selectedAllEntries,
-              state.entryOverrides,
-              state.selectedSettingModifierIds,
-              state.selectedScenarioId,
-              state.customSectionEntries
-            );
-            return (
-              <CustomSectionEntryCard
-                key={entry.id}
-                entry={entry}
-                isSelected={isEntrySelected(entry.id)}
-                missingRequirements={reqCheck.met ? [] : reqCheck.missing}
-                onToggle={onToggleCustomEntry}
-                onDelete={onDeleteCustomEntry}
-              />
-            );
-          })}
+              ),
+            };
+          }),
+            ...state.customSectionEntries
+              .filter((e) => e.section === section)
+              .map((entry) => {
+                const reqCheck = areRequirementsMet(
+                  entry,
+                  state.selectedOptionIds,
+                  optionIndex,
+                  activeOrigin,
+                  state.selectedPowerIds,
+                  selectedAllEntries,
+                  state.entryOverrides,
+                  state.selectedSettingModifierIds,
+                  state.selectedScenarioId,
+                  state.customSectionEntries
+                );
+                return {
+                  id: entry.id,
+                  node: (
+                    <CustomSectionEntryCard
+                      entry={entry}
+                      isSelected={isEntrySelected(entry.id)}
+                      missingRequirements={reqCheck.met ? [] : reqCheck.missing}
+                      onToggle={onToggleCustomEntry}
+                      onDelete={onDeleteCustomEntry}
+                    />
+                  ),
+                };
+              }),
+          ]}
+          onQuickAdd={
+            onAddCustomSectionEntry ? (index) => setQuickAddIndex(index) : undefined
+          }
+        />
       </div>
+
+      <QuickAddChoiceModal
+        isOpen={quickAddIndex !== null}
+        heading={
+          quickAddIndex !== null
+            ? `Insert a custom choice into ${title} at position ${quickAddIndex + 1}.`
+            : ''
+        }
+        onClose={() => setQuickAddIndex(null)}
+        onCreate={handleQuickAddCreate}
+      />
     </section>
   );
 };

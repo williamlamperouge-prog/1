@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Drag-and-drop card reordering on the main deck view: grab any card by its hover handle and drop it on another card to reorder, including across rows; the visual order persists per grid in `localStorage`.
+- Quick-Add Ghost Cards: hovering between two cards reveals a + button that inserts a custom choice (title, universe, CP, requirements, description) at that spot in compendium chapters, section panels, and powers domains.
+- Settings toggle to show or hide the Build Ledger sidebar (the main column expands to full width while hidden).
+- Export List button in the Id / Name List that downloads a text file of all Perks, Drawbacks, Powers, and Items entries as `Title {Universe} {Req: ...}` lines.
 - Custom Forge entries now merge into existing chapters instead of creating mirrored "House Rules" chapters.
 - Data-driven single source of truth for tag, chapter, and entry-section lists (`src/data/constants.ts`).
 - `ErrorBoundary` around the app root; render crashes no longer blank the page silently.
