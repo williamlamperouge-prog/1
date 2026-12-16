@@ -6,15 +6,18 @@ export interface UiPreferences {
   textScale: number;
   showEditor: boolean;
   showPrerequisites: boolean;
+  showLedger: boolean;
   setTextScale: (scale: number) => void;
   setShowEditor: (show: boolean) => void;
   setShowPrerequisites: (show: boolean) => void;
+  setShowLedger: (show: boolean) => void;
 }
 
 const DEFAULT_PREFS = {
   textScale: 1,
   showEditor: true,
   showPrerequisites: true,
+  showLedger: true,
 };
 
 const UiPreferencesContext = createContext<UiPreferences>({
@@ -22,6 +25,7 @@ const UiPreferencesContext = createContext<UiPreferences>({
   setTextScale: () => {},
   setShowEditor: () => {},
   setShowPrerequisites: () => {},
+  setShowLedger: () => {},
 });
 
 function loadStoredPrefs(): typeof DEFAULT_PREFS {
@@ -37,6 +41,7 @@ function loadStoredPrefs(): typeof DEFAULT_PREFS {
       showEditor: typeof parsed.showEditor === 'boolean' ? parsed.showEditor : true,
       showPrerequisites:
         typeof parsed.showPrerequisites === 'boolean' ? parsed.showPrerequisites : true,
+      showLedger: typeof parsed.showLedger === 'boolean' ? parsed.showLedger : true,
     };
   } catch {
     return DEFAULT_PREFS;
@@ -66,6 +71,7 @@ export const UiPreferencesProvider: React.FC<{ children: React.ReactNode }> = ({
       setShowEditor: (show) => setPrefs((prev) => ({ ...prev, showEditor: show })),
       setShowPrerequisites: (show) =>
         setPrefs((prev) => ({ ...prev, showPrerequisites: show })),
+      setShowLedger: (show) => setPrefs((prev) => ({ ...prev, showLedger: show })),
     }),
     [prefs]
   );

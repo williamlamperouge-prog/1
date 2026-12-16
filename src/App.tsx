@@ -45,7 +45,7 @@ import {
   combineGroups,
   type CompendiumFilters,
 } from './utils/cyoaEngine';
-import { UiPreferencesProvider } from './components/UiPreferences';
+import { UiPreferencesProvider, useUiPreferences } from './components/UiPreferences';
 import { IdRegistryModal } from './components/IdRegistryModal';
 import { Header, type WorkspaceTab } from './components/Header';
 import { HeroSection } from './components/HeroSection';
@@ -280,6 +280,7 @@ function loadInitialState(): BuildState {
 }
 
 function AppShell() {
+  const { showLedger } = useUiPreferences();
   const [initialLoad] = useState(() =>
     pruneOrphanedStateKeysWithReport(loadInitialState(), CYOA_GROUPS)
   );
@@ -782,7 +783,11 @@ function AppShell() {
 
       <main className="mx-auto max-w-[1440px] px-4 py-8 sm:px-8">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          <div className="space-y-8 lg:col-span-8 xl:col-span-9">
+          <div
+            className={`space-y-8 ${
+              showLedger ? 'lg:col-span-8 xl:col-span-9' : 'lg:col-span-12'
+            }`}
+          >
             {activeWorkspace === 'deck' && (
               <>
                 <SectionsHub
@@ -806,6 +811,7 @@ function AppShell() {
                     onChangeCustomInput={handleChangeCustomInput}
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
+                    onAddCustomSectionEntry={handleCreateCustomSectionEntry}
                   />
                 )}
 
@@ -851,6 +857,7 @@ function AppShell() {
                       onChangeCustomInput={handleChangeCustomInput}
                       onUpdateOverride={handleUpdateEntryOverride}
                       onClearOverride={handleClearEntryOverride}
+                      onAddCustomSectionEntry={handleCreateCustomSectionEntry}
                     />
 
                     {isAll && !expandOriginsInAll ? (
@@ -927,6 +934,7 @@ function AppShell() {
                     onChangeCustomInput={handleChangeCustomInput}
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
+                    onAddCustomOption={handleAddCustomOption}
                   />
                 )}
 
@@ -945,6 +953,7 @@ function AppShell() {
                     onChangeCustomInput={handleChangeCustomInput}
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
+                    onAddCustomSectionEntry={handleCreateCustomSectionEntry}
                   />
                 )}
 
@@ -958,6 +967,7 @@ function AppShell() {
                     onDeleteCustomEntry={handleDeleteCustomSectionEntry}
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
+                    onAddCustomSectionEntry={handleCreateCustomSectionEntry}
                   />
                 )}
 
@@ -976,6 +986,7 @@ function AppShell() {
                     onChangeCustomInput={handleChangeCustomInput}
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
+                    onAddCustomSectionEntry={handleCreateCustomSectionEntry}
                   />
                 )}
 
@@ -994,6 +1005,7 @@ function AppShell() {
                     onChangeCustomInput={handleChangeCustomInput}
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
+                    onAddCustomSectionEntry={handleCreateCustomSectionEntry}
                   />
                 )}
 
@@ -1012,6 +1024,7 @@ function AppShell() {
                     onChangeCustomInput={handleChangeCustomInput}
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
+                    onAddCustomSectionEntry={handleCreateCustomSectionEntry}
                   />
                 )}
 
@@ -1030,6 +1043,7 @@ function AppShell() {
                     onChangeCustomInput={handleChangeCustomInput}
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
+                    onAddCustomSectionEntry={handleCreateCustomSectionEntry}
                   />
                 )}
 
@@ -1089,9 +1103,10 @@ function AppShell() {
             )}
           </div>
 
-          <div className="hidden lg:block lg:col-span-4 xl:col-span-3">
-            <div className="sticky top-6">
-              <BuildLedgerSidebar
+          {showLedger && (
+            <div className="hidden lg:block lg:col-span-4 xl:col-span-3">
+              <div className="sticky top-6">
+                <BuildLedgerSidebar
                 state={buildState}
                 groups={CYOA_GROUPS}
                 franchises={FRANCHISE_ORIGINS}
@@ -1111,8 +1126,9 @@ function AppShell() {
                 onOpenPowersOrigin={() => handleSelectSection('powers-origin')}
                 onOpenSummary={() => setActiveWorkspace('summary')}
               />
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </main>
 

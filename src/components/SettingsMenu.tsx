@@ -13,7 +13,7 @@ export const SettingsMenu: React.FC<SettingsMenuProps> = ({
 }) => {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const { textScale, showEditor, showPrerequisites, setTextScale, setShowEditor, setShowPrerequisites } =
+  const { textScale, showEditor, showPrerequisites, showLedger, setTextScale, setShowEditor, setShowPrerequisites, setShowLedger } =
     useUiPreferences();
 
   useEffect(() => {
@@ -123,6 +123,16 @@ export const SettingsMenu: React.FC<SettingsMenuProps> = ({
               type="checkbox"
               checked={showPrerequisites}
               onChange={(e) => setShowPrerequisites(e.target.checked)}
+              className="h-4 w-4 accent-[#FACC15]"
+            />
+          </label>
+
+          <label className="mt-1 flex cursor-pointer items-center justify-between rounded px-3 py-2 text-sm text-[#F3F4F6] hover:bg-[#1B2B5C]">
+            <span>Show Build Ledger</span>
+            <input
+              type="checkbox"
+              checked={showLedger}
+              onChange={(e) => setShowLedger(e.target.checked)}
               className="h-4 w-4 accent-[#FACC15]"
             />
           </label>
