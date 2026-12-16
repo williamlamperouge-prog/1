@@ -42,7 +42,6 @@ export const ReorderableCardGrid: React.FC<ReorderableCardGridProps> = ({
     [items, storedOrder],
   );
 
-  const [armedId, setArmedId] = useState<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dropHint, setDropHint] = useState<{
     id: string;
@@ -50,7 +49,6 @@ export const ReorderableCardGrid: React.FC<ReorderableCardGridProps> = ({
   } | null>(null);
 
   const clearDragState = () => {
-    setArmedId(null);
     setDraggingId(null);
     setDropHint(null);
   };
@@ -102,17 +100,13 @@ export const ReorderableCardGrid: React.FC<ReorderableCardGridProps> = ({
           <div
             key={item.id}
             className="group/card relative"
-            draggable={armedId === item.id}
-            onDragStart={handleDragStart(item.id)}
             onDragOver={handleDragOver(item.id)}
             onDrop={handleDrop(item.id)}
-            onDragEnd={clearDragState}
             onDragLeave={(e) => {
               if (!e.currentTarget.contains(e.relatedTarget as Node)) {
                 setDropHint(null);
               }
             }}
-            onMouseUp={() => setArmedId(null)}
           >
             {item.node}
 
@@ -127,12 +121,11 @@ export const ReorderableCardGrid: React.FC<ReorderableCardGridProps> = ({
 
             <button
               type="button"
+              draggable
+              onDragStart={handleDragStart(item.id)}
+              onDragEnd={clearDragState}
               aria-label={`Drag to reorder this card (position ${index + 1})`}
               title="Drag to reorder"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                setArmedId(item.id);
-              }}
               className="absolute right-2 top-2 z-20 flex h-6 w-6 cursor-grab items-center justify-center rounded border border-[#856414] bg-[#060910]/90 text-[#CA8A04] opacity-0 transition-opacity hover:border-[#FACC15] hover:text-[#FACC15] focus-visible:opacity-100 group-hover/card:opacity-100 active:cursor-grabbing"
             >
               <GripVertical className="h-3.5 w-3.5" aria-hidden="true" />

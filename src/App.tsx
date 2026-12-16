@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { pruneOrphanedStateKeysWithReport } from './utils/cyoaEngine';
 import { CYOA_GROUPS, PERSISTED_EDITS } from './data/cyoaGroups';
 import { FRANCHISE_ORIGINS } from './data/franchiseOrigins';
@@ -279,6 +279,33 @@ function loadInitialState(): BuildState {
   }
 }
 
+/**
+ * Merges the launcher's codex-edits.json sidecar (offline exe save server)
+ * into the locally persisted state: local data wins per key, sidecar entries
+ * missing locally are added. Sidecar content is validated with the same
+ * shapers used for persisted builds.
+ */
+export function mergeSidecarEdits(local: BuildState, raw: unknown): BuildState {
+  if (!isRecord(raw)) return local;
+  const sidecarGroups = customGroupsOrEmpty(raw.customGroups);
+  const sidecarEntries = customSectionEntriesOrEmpty(raw.customSectionEntries);
+  const sidecarOverrides = entryOverrideMapOrEmpty(raw.entryOverrides);
+  const groupIds = new Set(local.customGroups.map((g) => g.id));
+  const entryIds = new Set(local.customSectionEntries.map((e) => e.id));
+  return {
+    ...local,
+    entryOverrides: { ...sidecarOverrides, ...(local.entryOverrides ?? {}) },
+    customGroups: [
+      ...local.customGroups,
+      ...sidecarGroups.filter((g) => !groupIds.has(g.id)),
+    ],
+    customSectionEntries: [
+      ...local.customSectionEntries,
+      ...sidecarEntries.filter((e) => !entryIds.has(e.id)),
+    ],
+  };
+}
+
 function AppShell() {
   const { showLedger } = useUiPreferences();
   const [initialLoad] = useState(() =>
@@ -322,8 +349,12 @@ function AppShell() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Dev server writes PERSISTED_EDITS into src/data/cyoaGroups.ts; the offline
+  // exe launcher serves the same endpoint backed by codex-edits.json. Other
+  // hosts 404 or fail silently; localStorage remains the fallback everywhere.
+  const saveEndpointUnavailable = useRef(false);
   useEffect(() => {
-    if (!import.meta.env.DEV) return;
+    if (saveEndpointUnavailable.current) return;
     const payload = JSON.stringify({
       entryOverrides: buildState.entryOverrides ?? {},
       customGroups: buildState.customGroups,
@@ -335,11 +366,34 @@ function AppShell() {
         headers: { 'Content-Type': 'application/json' },
         body: payload,
       }).catch(() => {
-        // Ignore write-back failures; localStorage still holds the edits
+        // Network-level failure (e.g. file:// page): stop retrying; localStorage still holds the edits
+        saveEndpointUnavailable.current = true;
       });
     }, 600);
     return () => clearTimeout(timer);
   }, [buildState.entryOverrides, buildState.customGroups, buildState.customSectionEntries]);
+
+  // Offline exe: fold the launcher's sidecar file into the build on startup so
+  // edits survive browser-data clears and profile changes. Dev uses the real
+  // source write-back instead.
+  useEffect(() => {
+    if (import.meta.env.DEV) return;
+    let cancelled = false;
+    fetch('codex-edits.json')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        setBuildState((prev) =>
+          pruneOrphanedStateKeys(mergeSidecarEdits(prev, data), CYOA_GROUPS)
+        );
+      })
+      .catch(() => {
+        // No sidecar endpoint (web deploy / file://): localStorage only.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!notice) return;
