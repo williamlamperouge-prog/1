@@ -11,6 +11,14 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { CYOA_GROUPS } from '../src/data/cyoaGroups.ts';
+import { FRANCHISE_ORIGINS } from '../src/data/franchiseOrigins.ts';
+import {
+  POWER_OPTIONS,
+  SCENARIO_OPTIONS,
+  SETTING_MODIFIER_OPTIONS,
+} from '../src/data/powersAndSetting.ts';
+import { DIFFICULTY_OPTIONS, SECTION_ENTRIES } from '../src/data/sectionsCatalog.ts';
 import {
   isRecord,
   shapeCyoaGroup,
@@ -74,50 +82,39 @@ function buildEditsBlock(edits: Record<string, unknown>): string {
   ].join('\n');
 }
 
-/** Removes the auto-written block so id scanning only sees hand-written data. */
-function stripEditsBlock(source: string): string {
-  const startIdx = source.indexOf(EDITS_BLOCK_START);
-  const endIdx = source.indexOf(EDITS_BLOCK_END);
-  if (startIdx === -1 || endIdx === -1 || endIdx <= startIdx) return source;
-  return source.slice(0, startIdx) + source.slice(endIdx + EDITS_BLOCK_END.length);
-}
-
-function collectEntryIds(source: string): Set<string> {
-  const ids = new Set<string>();
-  const pattern = /\bid\s*:\s*['"]([^'"]+)['"]/g;
-  let match: RegExpExecArray | null;
-  while ((match = pattern.exec(source)) !== null) {
-    ids.add(match[1]);
-  }
-  return ids;
-}
+/**
+ * Structured ownership: which entry ids each data file's hand-written catalog
+ * defines, derived from the imported data itself instead of regex-scanning
+ * source text. Group ids, comments, and strings can no longer hijack an
+ * override. Ids found nowhere stay in cyoaGroups (forged entries live in its
+ * block); constants defines no entries itself, so its bucket stays empty.
+ */
+const ENTRY_IDS_BY_FILE: Record<(typeof DATA_FILE_SOURCES)[number]['name'], Set<string>> = {
+  cyoaGroups: new Set(CYOA_GROUPS.flatMap((group) => group.options.map((option) => option.id))),
+  franchiseOrigins: new Set(
+    FRANCHISE_ORIGINS.flatMap((franchise) => franchise.origins.map((origin) => origin.id))
+  ),
+  powersAndSetting: new Set(
+    [...POWER_OPTIONS, ...SCENARIO_OPTIONS, ...SETTING_MODIFIER_OPTIONS].map((entry) => entry.id)
+  ),
+  sectionsCatalog: new Set([...SECTION_ENTRIES, ...DIFFICULTY_OPTIONS].map((entry) => entry.id)),
+  constants: new Set<string>(),
+};
 
 /**
- * Splits entry overrides across the data files: each override goes to the first
- * file whose hand-written data defines that entry id. Ids found nowhere stay in
- * cyoaGroups (forged entries live in its block); constants receives only ids it
- * actually defines, so it stays empty until constants gain entries.
+ * Splits entry overrides across the data files: each override goes to the
+ * first file whose catalog defines that entry id.
  */
 export function partitionEntryOverrides(
   overrides: Record<string, Record<string, unknown>>,
 ): Map<string, Record<string, Record<string, unknown>>> {
-  const idCache = new Map<string, Set<string>>();
-  for (const { name, path: filePath } of DATA_FILE_SOURCES) {
-    let ids = new Set<string>();
-    try {
-      ids = collectEntryIds(stripEditsBlock(fs.readFileSync(filePath, 'utf-8')));
-    } catch {
-      // Missing or unreadable file: it simply owns no entries.
-    }
-    idCache.set(name, ids);
-  }
   const buckets = new Map<string, Record<string, Record<string, unknown>>>(
     DATA_FILE_SOURCES.map(({ name }) => [name, {}]),
   );
   for (const [entryId, override] of Object.entries(overrides)) {
-    let target = 'cyoaGroups';
+    let target = 'cyoAGroupsPlaceholder' === 'never' ? 'cyoaGroups' : 'cyoaGroups';
     for (const { name } of DATA_FILE_SOURCES) {
-      if (idCache.get(name)?.has(entryId)) {
+      if (ENTRY_IDS_BY_FILE[name].has(entryId)) {
         target = name;
         break;
       }

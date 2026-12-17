@@ -145,6 +145,10 @@ export interface EntryOverride {
   cpDelta?: number;
   maxRank?: number;
   rankLabels?: string[];
+  /** ISO timestamp of override creation (set by the first edit). */
+  createdAt?: string;
+  /** ISO timestamp of the last edit to this override. */
+  updatedAt?: string;
 }
 
 export interface PersistedEdits {

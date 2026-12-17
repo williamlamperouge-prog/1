@@ -1299,9 +1299,14 @@ export function updateEntryOverride(
 ): { nextState: BuildState; cascadedIds: string[] } {
   const prevOverrides = state.entryOverrides ?? {};
   const existing = prevOverrides[entryId] ?? {};
+  const now = new Date().toISOString();
   const merged: EntryOverride = {
     ...existing,
     ...patch,
+    // Provenance timestamps, persisted through the shared schema so every
+    // layer keeps them.
+    createdAt: existing.createdAt ?? now,
+    updatedAt: now,
   };
   const nextOverrides: Record<string, EntryOverride> = {
     ...prevOverrides,

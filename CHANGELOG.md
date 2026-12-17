@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Central storage module (`src/utils/storage.ts`) that all `localStorage` features save through, surfacing quota/unavailable errors as a sticky notice instead of swallowing them; data-file write-back is atomic (temp file + rename).
 
 ### Changed
+- Save endpoint hardening: `/__codex-save` rejects non-same-origin POSTs before touching the data files; override ownership in the write-back now comes from the imported catalogs instead of regex-scanning source files; entry overrides carry `createdAt`/`updatedAt` provenance timestamps.
 - `App.tsx` save path: the two independent debounced writes (localStorage + save endpoint) are unified into one coordinated pipeline; the save-endpoint failure latch resets on visibility change or a successful launcher heartbeat; save-failure notices are sticky until dismissed; an unsaved-changes flag detects crashes inside the debounce window; corrupt or newer-version payloads are preserved in backup keys instead of being silently overwritten.
 - `mergeLegacySidecarEdits` merges custom groups per id (sidecar-only options fold in, local versions win, conflicts are reported) and the sidecar migration runs exactly once per profile.
 - `EntryOverride` no longer stores a redundant inner `id` (the override map key is the id); `PERSISTED_SCHEMA_VERSION` bumped to 3.
