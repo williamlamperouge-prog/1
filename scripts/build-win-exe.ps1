@@ -190,10 +190,10 @@ internal static class Program
             {
                 continue;
             }
-            string launchTarget = appUrl ?? fileUri;
+            string launchUrl = appUrl ?? fileUri;
             ProcessStartInfo psi = new ProcessStartInfo();
             psi.FileName = edgePath;
-            psi.Arguments = "--app=\"" + launchTarget + "\" --user-data-dir=\"" + profileDir
+            psi.Arguments = "--app=\"" + launchUrl + "\" --user-data-dir=\"" + profileDir
                 + "\" --window-size=1440,900 --no-first-run --no-default-browser-check";
             psi.UseShellExecute = false;
             Process edge = null;
