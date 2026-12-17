@@ -100,6 +100,8 @@ function entryOverrideOrEmpty(val: unknown): EntryOverride {
   if (Array.isArray(val.requires)) override.requires = stringArrayOrEmpty(val.requires);
   if (typeof val.description === 'string') override.description = val.description;
   if (typeof val.cpDelta === 'number') override.cpDelta = val.cpDelta;
+  if (typeof val.maxRank === 'number') override.maxRank = val.maxRank;
+  if (Array.isArray(val.rankLabels)) override.rankLabels = stringArrayOrEmpty(val.rankLabels);
   return override;
 }
 
@@ -299,12 +301,13 @@ function loadInitialState(): BuildState {
 }
 
 /**
- * Merges the launcher's codex-edits.json sidecar (offline exe save server)
- * into the locally persisted state: local data wins per key, sidecar entries
- * missing locally are added. Sidecar content is validated with the same
- * shapers used for persisted builds.
+ * Folds a legacy launcher sidecar payload (old exe builds wrote edits to a
+ * %LocalAppData% codex-edits.json file) into the locally persisted state so
+ * existing edits survive the move to localStorage + src/data persistence:
+ * local data wins per key, sidecar entries missing locally are added. Sidecar
+ * content is validated with the same shapers used for persisted builds.
  */
-export function mergeSidecarEdits(local: BuildState, raw: unknown): BuildState {
+export function mergeLegacySidecarEdits(local: BuildState, raw: unknown): BuildState {
   if (!isRecord(raw)) return local;
   const sidecarGroups = customGroupsOrEmpty(raw.customGroups);
   const sidecarEntries = customSectionEntriesOrEmpty(raw.customSectionEntries);
@@ -368,9 +371,10 @@ function AppShell() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Dev server writes PERSISTED_EDITS into src/data/cyoaGroups.ts; the offline
-  // exe launcher serves the same endpoint backed by codex-edits.json. Other
-  // hosts 404 or fail silently; localStorage remains the fallback everywhere.
+  // Persist in-app edits through the /__codex-save endpoint: the dev server
+  // writes the PERSISTED_EDITS blocks in src/data/*.ts, and the offline exe
+  // launcher (run from a checkout) does the same. Other hosts 404 or fail
+  // silently; localStorage remains the fallback everywhere.
   const saveEndpointUnavailable = useRef(false);
   useEffect(() => {
     if (saveEndpointUnavailable.current) return;
@@ -384,17 +388,26 @@ function AppShell() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: payload,
-      }).catch(() => {
-        // Network-level failure (e.g. file:// page): stop retrying; localStorage still holds the edits
-        saveEndpointUnavailable.current = true;
-      });
+      })
+        .then((res) => {
+          if (res.ok) return;
+          // Endpoint refused the write (e.g. exe run outside a checkout).
+          saveEndpointUnavailable.current = true;
+          setNotice('Edits could not be saved to the data files; they remain in this browser only.');
+        })
+        .catch(() => {
+          // Network-level failure (e.g. file:// page): stop retrying; localStorage still holds the edits
+          saveEndpointUnavailable.current = true;
+        });
     }, 600);
     return () => clearTimeout(timer);
   }, [buildState.entryOverrides, buildState.customGroups, buildState.customSectionEntries]);
 
-  // Offline exe: fold the launcher's sidecar file into the build on startup so
-  // edits survive browser-data clears and profile changes. Dev uses the real
-  // source write-back instead.
+  // One-time legacy migration: older exe builds stored edits in a
+  // %LocalAppData% codex-edits.json sidecar. Fold that file into the
+  // localStorage-backed build once so nothing is lost; the sidecar is never
+  // written again — edits persist to localStorage, and authored entries live
+  // in the src/data/*.ts PERSISTED_EDITS blocks (dev write-back).
   useEffect(() => {
     if (import.meta.env.DEV) return;
     let cancelled = false;
@@ -403,7 +416,7 @@ function AppShell() {
       .then((data) => {
         if (cancelled || !data) return;
         setBuildState((prev) =>
-          pruneOrphanedStateKeys(mergeSidecarEdits(prev, data), CYOA_GROUPS)
+          pruneOrphanedStateKeys(mergeLegacySidecarEdits(prev, data), CYOA_GROUPS)
         );
       })
       .catch(() => {

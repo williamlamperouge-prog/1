@@ -36,10 +36,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - World filter tabs other than "All Worlds".
 - Unused `requestFramePermissions`/`majorCapabilities` metadata keys.
 
+### Changed
+- In-app edits no longer persist to `%LocalAppData%`: the save endpoint writes the `src/data/*.ts` `PERSISTED_EDITS` blocks instead. The offline exe launcher reimplements the write-back in C# (sanitize, partition by owning file, rewrite each block) when it runs from a checkout; without a `src/data` folder it refuses the POST and `localStorage` keeps the edits. A read-only `GET /codex-edits.json` legacy endpoint lets the app migrate sidecar files written by older exe builds once at startup (`mergeLegacySidecarEdits`).
+
 ### Fixed
+- Edits vanished after a reload: the startup prune treated franchise-origin ids and quick-added/forged custom option ids as unknown and deleted their overrides (then the save effect wrote the wiped state back into the data files). The prune now knows both, and its load shaper keeps `maxRank`/`rankLabels` rank edits.
+- Save failures are no longer silent: the app shows a notice when the save endpoint refuses a write (e.g. the exe running outside a checkout).
 - The empty-description placeholder never appeared: `InlineEditField` rendered its generic empty placeholder over the caller's custom display, hiding the documented "Double-click to add a description" text (its component tests failed as a result).
 - Drag-and-drop card reordering never started: the drag handle's mousedown handler canceled the browser's drag initiation. The handle is now the draggable element.
 - Quick-added and forged entries with an empty description had no way to edit it: empty description fields now render a visible "Double-click to add a description" placeholder, and forged/quick-added cards gained full double-click editing (title, universe, CP, prerequisites, description).
-- Quick-Add (and Forge) edits did not persist in the offline exe: the launcher now runs a loopback-only save server that stores edits in `%LocalAppData%\MultiverseCodex\codex-edits.json`, and the app merges that sidecar back in at startup.
+- Quick-Add (and Forge) edits did not persist in the offline exe: edits now persist to the app's `localStorage`, and sidecar files written by older exe builds are migrated once at startup via a read-only `GET /codex-edits.json` endpoint.
 - Build-breaking unescaped apostrophes in lore strings.
 - Windows-unsafe `clean` script; `__dirname` usage replaced with `import.meta.dirname`.

@@ -59,29 +59,70 @@ $LauncherCode = @'
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Collections;
+using System.Collections.Generic;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
+using System.Web.Script.Serialization;
 
 // Launcher for the offline Multiverse Codex bundle.
 //
-// Besides unpacking the embedded single-file HTML, it runs a tiny loopback-only
-// HTTP server (127.0.0.1, fixed port) so the app can persist in-app edits the
-// same way the Vite dev server does:
+// It unpacks the embedded single-file HTML and serves it on a loopback-only
+// HTTP server (127.0.0.1, fixed port):
 //   GET  /                  -> embedded offline bundle
-//   GET  /codex-edits.json  -> saved edits sidecar (or an empty default)
-//   POST /__codex-save      -> appends/overwrites the codex-edits.json sidecar
-// The sidecar (codex-edits.json next to this data folder) is what makes
-// Quick-Add, Forge, and card edits survive browser-data clears and reloads in
-// the offline exe, where no dev server exists to rewrite cyoaGroups.ts.
+//   GET  /codex-edits.json  -> legacy sidecar, read-only (old builds stored
+//                              edits here; the app migrates it into
+//                              localStorage once and never writes it again)
+//   POST /__codex-save      -> writes the in-app edits back into the repo's
+//                              src/data/*.ts PERSISTED_EDITS blocks, the same
+//                              way the Vite dev server does (the exe must run
+//                              from a checkout for a src/data folder to exist)
+// When the app runs with localStorage as its only persistence layer (no
+// src/data folder found), the POST is refused and localStorage keeps the
+// edits until the next write-capable launch.
 internal static class Program
 {
     private const int MaxBodyBytes = 8 * 1024 * 1024;
+    private const string BlockStart = "/* PERSISTED_EDITS_START";
+    private const string BlockEnd = "/* PERSISTED_EDITS_END */";
+    private static readonly string[] DataFileNames = new string[]
+    {
+        "cyoaGroups.ts",
+        "franchiseOrigins.ts",
+        "powersAndSetting.ts",
+        "sectionsCatalog.ts",
+        "constants.ts",
+    };
+    private static readonly string[] OverrideKeys = new string[]
+    {
+        "id", "title", "universe", "primaryTag", "requires", "description",
+        "cpDelta", "maxRank", "rankLabels",
+    };
+    private static readonly string[] OptionKeys = new string[]
+    {
+        "id", "title", "originalTitle", "universe", "tags", "cpDelta",
+        "description", "requires", "grantsTags", "maxRank", "rankLabels",
+        "customInputLabel", "customInputPlaceholder", "isCustom",
+    };
+    private static readonly string[] GroupKeys = new string[]
+    {
+        "id", "number", "title", "subtitle", "chapter", "options",
+        "polarity", "isCustom",
+    };
+    private static readonly string[] EntryKeys = new string[]
+    {
+        "id", "section", "title", "originalTitle", "universe",
+        "categoryLabel", "category", "cpDelta", "description", "requires",
+        "grantsTags", "customInputLabel", "customInputPlaceholder", "isCustom",
+    };
     private static int[] PreferredPorts = new int[] { 48213, 48214, 48215 };
     private static byte[] htmlBytes;
     private static string dataDir;
+    private static string repoRoot;
 
     [STAThread]
     private static void Main()
@@ -90,6 +131,7 @@ internal static class Program
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "MultiverseCodex");
         Directory.CreateDirectory(dataDir);
+        repoRoot = FindRepoRoot();
 
         Assembly asm = Assembly.GetExecutingAssembly();
         using (Stream resource = asm.GetManifestResourceStream("app.html"))
@@ -266,11 +308,7 @@ internal static class Program
             {
                 int length = GetContentLength(header);
                 byte[] body = ReadBody(stream, length);
-                if (body == null || body.Length == 0 || body[0] != (byte)'{')
-                {
-                    WriteResponse(stream, 400, "application/json", Encoding.UTF8.GetBytes("{\"ok\":false}"));
-                }
-                else if (WriteEditsFile(body))
+                if (body != null && WriteSourceEdits(body))
                 {
                     WriteResponse(stream, 200, "application/json", Encoding.UTF8.GetBytes("{\"ok\":true}"));
                 }
@@ -373,6 +411,384 @@ internal static class Program
         get { return Path.Combine(dataDir, "codex-edits.json"); }
     }
 
+    // Walks up from the exe looking for a src/data/cyoaGroups.ts checkout.
+    private static string FindRepoRoot()
+    {
+        try
+        {
+            string dir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+            for (int i = 0; i < 8 && dir != null; i++)
+            {
+                if (File.Exists(Path.Combine(dir, "src", "data", "cyoaGroups.ts")))
+                {
+                    return dir;
+                }
+                dir = Path.GetDirectoryName(dir);
+            }
+        }
+        catch
+        {
+        }
+        return null;
+    }
+
+    private static Dictionary<string, object> AsDict(object value)
+    {
+        return value as Dictionary<string, object>;
+    }
+
+    private static ArrayList AsList(object value)
+    {
+        if (value is ArrayList) return (ArrayList)value;
+        if (value is string || !(value is IEnumerable))
+        {
+            return null;
+        }
+        ArrayList list = new ArrayList();
+        foreach (object item in (IEnumerable)value)
+        {
+            list.Add(item);
+        }
+        return list;
+    }
+
+    private static int AsInt(object value)
+    {
+        if (value is int) return (int)value;
+        if (value is decimal) return (int)Math.Round((decimal)value);
+        double d;
+        try
+        {
+            d = Convert.ToDouble(value);
+        }
+        catch
+        {
+            return 0;
+        }
+        if (double.IsNaN(d) || double.IsInfinity(d))
+        {
+            return 0;
+        }
+        return (int)Math.Round(d);
+    }
+
+    private static bool IsStringList(object value)
+    {
+        ArrayList list = AsList(value);
+        if (list == null)
+        {
+            return false;
+        }
+        foreach (object item in list)
+        {
+            if (!(item is string))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static ArrayList StringList(object value)
+    {
+        ArrayList list = AsList(value);
+        ArrayList result = new ArrayList();
+        foreach (object item in list)
+        {
+            result.Add((string)item);
+        }
+        return result;
+    }
+
+    private static readonly HashSet<string> IntValueKeys = new HashSet<string> { "cpDelta", "maxRank" };
+    private static readonly HashSet<string> StringListValueKeys = new HashSet<string> { "requires", "grantsTags", "tags", "rankLabels" };
+    private static readonly HashSet<string> TrueFlagValueKeys = new HashSet<string> { "isCustom" };
+
+    private static Dictionary<string, object> SanitizeDict(Dictionary<string, object> raw, string[] allowedKeys)
+    {
+        if (raw == null)
+        {
+            return null;
+        }
+        var result = new Dictionary<string, object>();
+        foreach (string key in allowedKeys)
+        {
+            if (!raw.ContainsKey(key))
+            {
+                continue;
+            }
+            object value = raw[key];
+            if (IntValueKeys.Contains(key))
+            {
+                result[key] = AsInt(value);
+            }
+            else if (StringListValueKeys.Contains(key))
+            {
+                if (IsStringList(value))
+                {
+                    result[key] = StringList(value);
+                }
+            }
+            else if (TrueFlagValueKeys.Contains(key))
+            {
+                if (value is bool && (bool)value)
+                {
+                    result[key] = true;
+                }
+            }
+            else if (key == "options")
+            {
+                result[key] = SanitizeList(value, OptionKeys);
+            }
+            else if (value is string)
+            {
+                result[key] = (string)value;
+            }
+        }
+        return result;
+    }
+
+    private static Dictionary<string, object> SanitizeOverrides(object raw)
+    {
+        var source = AsDict(raw);
+        var result = new Dictionary<string, object>();
+        if (source == null)
+        {
+            return result;
+        }
+        foreach (var kv in source)
+        {
+            Dictionary<string, object> sanitized = SanitizeDict(AsDict(kv.Value), OverrideKeys);
+            if (sanitized != null && sanitized.Count > 0)
+            {
+                result[kv.Key] = sanitized;
+            }
+        }
+        return result;
+    }
+
+    private static ArrayList SanitizeList(object raw, string[] allowedKeys)
+    {
+        ArrayList source = AsList(raw);
+        var result = new ArrayList();
+        if (source == null)
+        {
+            return result;
+        }
+        foreach (object item in source)
+        {
+            Dictionary<string, object> sanitized = SanitizeDict(AsDict(item), allowedKeys);
+            if (sanitized != null && sanitized.ContainsKey("id") && sanitized.ContainsKey("title"))
+            {
+                result.Add(sanitized);
+            }
+        }
+        return result;
+    }
+
+    private static string StripEditsBlock(string source)
+    {
+        int startIdx = source.IndexOf(BlockStart, StringComparison.Ordinal);
+        int endIdx = source.IndexOf(BlockEnd, StringComparison.Ordinal);
+        if (startIdx < 0 || endIdx < 0 || endIdx <= startIdx)
+        {
+            return source;
+        }
+        return source.Substring(0, startIdx) + source.Substring(endIdx + BlockEnd.Length);
+    }
+
+    private static HashSet<string> CollectEntryIds(string source)
+    {
+        var ids = new HashSet<string>();
+        Regex pattern = new Regex(@"\bid\s*:\s*[""']([^""']+)[""']");
+        foreach (Match match in pattern.Matches(source))
+        {
+            ids.Add(match.Groups[1].Value);
+        }
+        return ids;
+    }
+
+    private static string BuildEditsBlock(Dictionary<string, object> edits)
+    {
+        return BlockStart
+            + " -- Auto-written by the MultiverseCodex exe when in-app edits change. Do not edit manually. */\n"
+            + "export const PERSISTED_EDITS: PersistedEdits = "
+            + FormatJson(edits, 0)
+            + ";\n"
+            + BlockEnd;
+    }
+
+    private static string ReplaceEditsBlock(string source, string block)
+    {
+        int startIdx = source.IndexOf(BlockStart, StringComparison.Ordinal);
+        int endIdx = source.IndexOf(BlockEnd, StringComparison.Ordinal);
+        if (startIdx >= 0 && endIdx >= 0 && endIdx > startIdx)
+        {
+            return source.Substring(0, startIdx) + block + source.Substring(endIdx + BlockEnd.Length);
+        }
+        return source.TrimEnd() + "\n\n" + block + "\n";
+    }
+
+    private static string JsonString(string value)
+    {
+        var sb = new StringBuilder("\"");
+        foreach (char c in value)
+        {
+            switch (c)
+            {
+                case '"': sb.Append("\\\""); break;
+                case '\\': sb.Append("\\\\"); break;
+                case '\b': sb.Append("\\b"); break;
+                case '\f': sb.Append("\\f"); break;
+                case '\n': sb.Append("\\n"); break;
+                case '\r': sb.Append("\\r"); break;
+                case '\t': sb.Append("\\t"); break;
+                default:
+                    if (c < ' ')
+                    {
+                        sb.Append("\\u");
+                        sb.Append(((int)c).ToString("x4"));
+                    }
+                    else
+                    {
+                        sb.Append(c);
+                    }
+                    break;
+            }
+        }
+        sb.Append("\"");
+        return sb.ToString();
+    }
+
+    private static string FormatJson(object value, int indent)
+    {
+        var dict = value as Dictionary<string, object>;
+        if (dict != null)
+        {
+            if (dict.Count == 0)
+            {
+                return "{}";
+            }
+            string pad = new string(' ', indent + 2);
+            var parts = new List<string>();
+            foreach (var kv in dict)
+            {
+                parts.Add(pad + JsonString(kv.Key) + ": " + FormatJson(kv.Value, indent + 2));
+            }
+            return "{\n" + string.Join(",\n", parts.ToArray()) + "\n" + new string(' ', indent) + "}";
+        }
+        ArrayList list = AsList(value);
+        if (list != null)
+        {
+            if (list.Count == 0)
+            {
+                return "[]";
+            }
+            string pad = new string(' ', indent + 2);
+            var parts = new List<string>();
+            foreach (object item in list)
+            {
+                parts.Add(pad + FormatJson(item, indent + 2));
+            }
+            return "[\n" + string.Join(",\n", parts.ToArray()) + "\n" + new string(' ', indent) + "]";
+        }
+        if (value is string)
+        {
+            return JsonString((string)value);
+        }
+        if (value is bool)
+        {
+            return (bool)value ? "true" : "false";
+        }
+        if (value == null)
+        {
+            return "null";
+        }
+        return Convert.ToString(value);
+    }
+
+    private static bool WriteSourceEdits(byte[] body)
+    {
+        if (repoRoot == null || body == null || body.Length == 0 || body[0] != (byte)'{')
+        {
+            return false;
+        }
+        try
+        {
+            var serializer = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+            var payload = serializer.Deserialize<Dictionary<string, object>>(Encoding.UTF8.GetString(body));
+            if (payload == null)
+            {
+                return false;
+            }
+            var overrides = SanitizeOverrides(payload.ContainsKey("entryOverrides") ? payload["entryOverrides"] : null);
+            var customGroups = SanitizeList(
+                payload.ContainsKey("customGroups") ? payload["customGroups"] : null, GroupKeys);
+            var customSectionEntries = SanitizeList(
+                payload.ContainsKey("customSectionEntries") ? payload["customSectionEntries"] : null, EntryKeys);
+
+            var idsByFile = new Dictionary<string, HashSet<string>>();
+            var sources = new Dictionary<string, string>();
+            foreach (string name in DataFileNames)
+            {
+                string path = Path.Combine(repoRoot, "src", "data", name);
+                if (!File.Exists(path))
+                {
+                    continue;
+                }
+                string source = File.ReadAllText(path);
+                sources[name] = source;
+                idsByFile[name] = CollectEntryIds(StripEditsBlock(source));
+            }
+
+            var buckets = new Dictionary<string, Dictionary<string, object>>();
+            foreach (string name in DataFileNames)
+            {
+                buckets[name] = new Dictionary<string, object>();
+            }
+            foreach (var kv in overrides)
+            {
+                string target = "cyoaGroups.ts";
+                foreach (string name in DataFileNames)
+                {
+                    if (idsByFile.ContainsKey(name) && idsByFile[name].Contains(kv.Key))
+                    {
+                        target = name;
+                        break;
+                    }
+                }
+                buckets[target][kv.Key] = kv.Value;
+            }
+
+            bool wroteAny = false;
+            foreach (string name in DataFileNames)
+            {
+                if (!sources.ContainsKey(name))
+                {
+                    continue;
+                }
+                var fileEdits = new Dictionary<string, object>
+                {
+                    { "entryOverrides", buckets[name] },
+                    { "customGroups", name == "cyoaGroups.ts" ? customGroups : new ArrayList() },
+                    { "customSectionEntries", name == "cyoaGroups.ts" ? customSectionEntries : new ArrayList() },
+                };
+                string next = ReplaceEditsBlock(sources[name], BuildEditsBlock(fileEdits));
+                if (next == sources[name])
+                {
+                    continue;
+                }
+                File.WriteAllText(Path.Combine(repoRoot, "src", "data", name), next, new UTF8Encoding(false));
+                wroteAny = true;
+            }
+            return wroteAny;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     private static byte[] ReadEditsFile()
     {
         try
@@ -387,25 +803,6 @@ internal static class Program
         }
         return Encoding.UTF8.GetBytes("{\"entryOverrides\":{},\"customGroups\":[],\"customSectionEntries\":[]}");
     }
-
-    private static bool WriteEditsFile(byte[] body)
-    {
-        try
-        {
-            string tempPath = EditsPath + ".tmp";
-            File.WriteAllBytes(tempPath, body);
-            if (File.Exists(EditsPath))
-            {
-                File.Delete(EditsPath);
-            }
-            File.Move(tempPath, EditsPath);
-            return true;
-        }
-        catch
-        {
-            return false;
-        }
-    }
 }
 '@
 
@@ -417,6 +814,7 @@ Set-Content -Path $TempCs -Value $LauncherCode -Encoding UTF8
   /optimize+ `
   "/out:$ExePath" `
   "/resource:$HtmlPath,app.html" `
+  "/r:System.Web.Extensions.dll" `
   $TempCs
 
 Remove-Item -Path $TempCs -Force -ErrorAction SilentlyContinue
@@ -426,4 +824,4 @@ if (-not (Test-Path $ExePath)) {
 }
 
 Write-Host 'Created standalone offline executable: dist\MultiverseCodex.exe'
-Write-Host 'In-app edits persist to %LocalAppData%\MultiverseCodex\codex-edits.json'
+Write-Host 'In-app edits write back into src\data\*.ts PERSISTED_EDITS blocks (exe must run from this checkout); otherwise edits persist in app localStorage.'
