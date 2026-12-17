@@ -1,5 +1,6 @@
 import type {
   DifficultyOption,
+  PersistedEdits,
   SectionEntryOption,
   SectionMeta,
 } from '../types/cyoa';
@@ -455,3 +456,11 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
       'Resolve a major canonical crisis while honoring visible social mandates or wardrobe/etiquette restrictions in full view of leadership.',
   },
 ];
+
+/* PERSISTED_EDITS_START -- Auto-written by the dev server when in-app edits change. Do not edit manually. */
+export const PERSISTED_EDITS: PersistedEdits = {
+  "entryOverrides": {},
+  "customGroups": [],
+  "customSectionEntries": []
+};
+/* PERSISTED_EDITS_END */

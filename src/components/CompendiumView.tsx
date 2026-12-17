@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, RotateCcw } from 'lucide-react';
+import { ChevronDown, ChevronRight, Folder, FolderOpen, List, Search, RotateCcw } from 'lucide-react';
 import type {
   BuildState,
   CyoaGroup,
@@ -66,6 +66,43 @@ const CHAPTERS: (CyoaGroup['chapter'] | 'All')[] = [
   'Drawbacks Meta',
 ];
 
+const LAYOUT_STORAGE_KEY = 'multiverse_codex_compendium_layout_v1';
+const FOLDER_STATE_STORAGE_KEY = 'multiverse_codex_folder_state_v1';
+
+type CompendiumLayout = 'list' | 'folders';
+
+function loadLayout(): CompendiumLayout {
+  try {
+    return localStorage.getItem(LAYOUT_STORAGE_KEY) === 'folders' ? 'folders' : 'list';
+  } catch {
+    return 'list';
+  }
+}
+
+function loadFolderState(): Record<string, boolean> {
+  try {
+    const raw = localStorage.getItem(FOLDER_STATE_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
+    const state: Record<string, boolean> = {};
+    for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof value === 'boolean') state[key] = value;
+    }
+    return state;
+  } catch {
+    return {};
+  }
+}
+
+function saveFolderState(state: Record<string, boolean>): void {
+  try {
+    localStorage.setItem(FOLDER_STATE_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore storage quota errors; folders fall back to their default state.
+  }
+}
+
 export const CompendiumView: React.FC<CompendiumViewProps> = ({
   groups,
   franchises,
@@ -85,6 +122,28 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
     groupTitle: string;
     index: number;
   } | null>(null);
+  const [layout, setLayout] = useState<CompendiumLayout>(loadLayout);
+  const [folderState, setFolderState] = useState<Record<string, boolean>>(loadFolderState);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LAYOUT_STORAGE_KEY, layout);
+    } catch {
+      // Ignore storage quota errors; layout falls back to list.
+    }
+  }, [layout]);
+
+  const toggleFolder = (key: string) => {
+    setFolderState((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      saveFolderState(next);
+      return next;
+    });
+  };
+
+  const isFolderOpen = (key: string, defaultOpen: boolean) =>
+    folderState[key] ?? defaultOpen;
+
   const allGroups = useMemo(() => combineGroups(groups, state.customGroups), [groups, state.customGroups]);
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
   const originHit = findOriginById(
@@ -132,6 +191,72 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
     }
     setQuickAdd(null);
   };
+
+  const renderGroupBody = (group: CyoaGroup) => (
+    <>
+      <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-[#856414]/60 pb-3">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-widest text-[#CA8A04]">
+            Chapter {group.number} · {group.chapter}
+          </p>
+          <h2
+            id={`heading-${group.id}`}
+            className="font-display mt-1 text-3xl font-semibold text-[#FACC15]"
+          >
+            {group.number}. {group.title}
+          </h2>
+          <p className="mt-1 text-sm text-[#CBD5E1]">{group.subtitle}</p>
+        </div>
+        <span className="font-mono text-xs text-[#CA8A04]">
+          {group.options.length}{' '}
+          {group.options.length === 1 ? 'entry' : 'entries'}
+        </span>
+      </div>
+
+      <ReorderableCardGrid
+        orderKey={`compendium:${group.id}`}
+        items={group.options.map((option) => {
+          const isSelected = state.selectedOptionIds.includes(option.id);
+          const reqCheck = areRequirementsMet(
+            option,
+            state.selectedOptionIds,
+            optionIndex,
+            activeOrigin,
+            state.selectedPowerIds,
+            entryIds,
+            state.entryOverrides,
+            state.selectedSettingModifierIds,
+            state.selectedScenarioId,
+            state.customSectionEntries
+          );
+          return {
+            id: option.id,
+            node: (
+              <OptionCard
+                option={option}
+                isSelected={isSelected}
+                rank={state.optionRanks[option.id] ?? 1}
+                customValue={state.customInputs[option.id] ?? ''}
+                requirementsMet={reqCheck.met}
+                missingRequirements={reqCheck.missing}
+                hasOverride={Boolean(state.entryOverrides?.[option.id])}
+                onToggle={onToggleOption}
+                onChangeRank={onChangeRank}
+                onChangeCustomInput={onChangeCustomInput}
+                onUpdateOverride={onUpdateOverride}
+                onClearOverride={onClearOverride}
+              />
+            ),
+          };
+        })}
+        onQuickAdd={
+          onAddCustomOption
+            ? (index) => setQuickAdd({ groupId: group.id, groupTitle: group.title, index })
+            : undefined
+        }
+      />
+    </>
+  );
 
   return (
     <div className="space-y-6">
@@ -329,6 +454,35 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
               ))}
             </div>
 
+            <div
+              className="flex items-center gap-1 rounded border border-[#856414] bg-[#0B0F19] p-1"
+              role="group"
+              aria-label="Layout mode"
+            >
+              {(
+                [
+                  { id: 'list', label: 'List', icon: List },
+                  { id: 'folders', label: 'Folders', icon: Folder },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={layout === item.id}
+                  title={item.id === 'folders' ? 'Side-by-side collapsible chapter folders' : 'Stacked chapter list'}
+                  onClick={() => setLayout(item.id)}
+                  className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
+                    layout === item.id
+                      ? 'bg-[#1B2B5C] text-[#FACC15]'
+                      : 'text-[#CBD5E1] hover:text-[#FACC15]'
+                  }`}
+                >
+                  <item.icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </div>
+
             <button
               type="button"
               onClick={resetFilters}
@@ -359,6 +513,13 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
             Reset Filters
           </button>
         </div>
+      ) : layout === 'folders' ? (
+        <FolderLayout
+          groups={visibleGroups}
+          isFolderOpen={isFolderOpen}
+          onToggleFolder={toggleFolder}
+          renderGroupBody={renderGroupBody}
+        />
       ) : (
         <div className="space-y-10">
           {visibleGroups.map((group) => (
@@ -368,69 +529,7 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
               aria-labelledby={`heading-${group.id}`}
               className="space-y-5"
             >
-              <LazyMount>
-                <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-[#856414]/60 pb-3">
-                <div>
-                  <p className="text-xs font-medium uppercase tracking-widest text-[#CA8A04]">
-                    Chapter {group.number} · {group.chapter}
-                  </p>
-                  <h2
-                    id={`heading-${group.id}`}
-                    className="font-display mt-1 text-3xl font-semibold text-[#FACC15]"
-                  >
-                    {group.number}. {group.title}
-                  </h2>
-                  <p className="mt-1 text-sm text-[#CBD5E1]">{group.subtitle}</p>
-                </div>
-                <span className="font-mono text-xs text-[#CA8A04]">
-                  {group.options.length}{' '}
-                  {group.options.length === 1 ? 'entry' : 'entries'}
-                </span>
-              </div>
-
-              <ReorderableCardGrid
-                orderKey={`compendium:${group.id}`}
-                items={group.options.map((option) => {
-                  const isSelected = state.selectedOptionIds.includes(option.id);
-                  const reqCheck = areRequirementsMet(
-                    option,
-                    state.selectedOptionIds,
-                    optionIndex,
-                    activeOrigin,
-                    state.selectedPowerIds,
-                    entryIds,
-                    state.entryOverrides,
-                    state.selectedSettingModifierIds,
-                    state.selectedScenarioId,
-                    state.customSectionEntries
-                  );
-                  return {
-                    id: option.id,
-                    node: (
-                      <OptionCard
-                        option={option}
-                        isSelected={isSelected}
-                        rank={state.optionRanks[option.id] ?? 1}
-                        customValue={state.customInputs[option.id] ?? ''}
-                        requirementsMet={reqCheck.met}
-                        missingRequirements={reqCheck.missing}
-                        hasOverride={Boolean(state.entryOverrides?.[option.id])}
-                        onToggle={onToggleOption}
-                        onChangeRank={onChangeRank}
-                        onChangeCustomInput={onChangeCustomInput}
-                        onUpdateOverride={onUpdateOverride}
-                        onClearOverride={onClearOverride}
-                      />
-                    ),
-                  };
-                })}
-                onQuickAdd={
-                  onAddCustomOption
-                    ? (index) => setQuickAdd({ groupId: group.id, groupTitle: group.title, index })
-                    : undefined
-                }
-              />
-              </LazyMount>
+              <LazyMount>{renderGroupBody(group)}</LazyMount>
             </section>
           ))}
         </div>
@@ -490,6 +589,128 @@ function LazyMount({
   return (
     <div ref={ref} style={visible ? undefined : { minHeight }}>
       {visible ? children : null}
+    </div>
+  );
+}
+
+interface FolderLayoutProps {
+  groups: CyoaGroup[];
+  isFolderOpen: (key: string, defaultOpen: boolean) => boolean;
+  onToggleFolder: (key: string) => void;
+  renderGroupBody: (group: CyoaGroup) => React.ReactNode;
+}
+
+/**
+ * Side-by-side collapsible chapter folders: each chapter is a folder arranged
+ * in a responsive multi-column grid, and the groups inside it are nested
+ * collapsible subfolders. Open/closed state persists to localStorage.
+ */
+function FolderLayout({
+  groups,
+  isFolderOpen,
+  onToggleFolder,
+  renderGroupBody,
+}: FolderLayoutProps) {
+  const chapters = useMemo(() => {
+    const byChapter = new Map<string, CyoaGroup[]>();
+    for (const group of groups) {
+      const list = byChapter.get(group.chapter) ?? [];
+      list.push(group);
+      byChapter.set(group.chapter, list);
+    }
+    return [...byChapter.entries()];
+  }, [groups]);
+
+  return (
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 xl:grid-cols-3">
+      {chapters.map(([chapter, chapterGroups]) => {
+        const chapterKey = `chapter:${chapter}`;
+        const chapterOpen = isFolderOpen(chapterKey, true);
+        const entryCount = chapterGroups.reduce(
+          (sum, g) => sum + g.options.length,
+          0,
+        );
+        return (
+          <section
+            key={chapter}
+            aria-label={`${chapter} folder`}
+            className="rounded-md border border-[#856414] bg-[#060910]"
+          >
+            <button
+              type="button"
+              onClick={() => onToggleFolder(chapterKey)}
+              aria-expanded={chapterOpen}
+              className="flex w-full items-center justify-between gap-2 rounded-md px-4 py-3 text-left hover:bg-[#0B1226]"
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                {chapterOpen ? (
+                  <FolderOpen className="h-4 w-4 shrink-0 text-[#FACC15]" aria-hidden="true" />
+                ) : (
+                  <Folder className="h-4 w-4 shrink-0 text-[#CA8A04]" aria-hidden="true" />
+                )}
+                <span className="font-display truncate text-lg font-semibold text-[#FACC15]">
+                  {chapter}
+                </span>
+              </span>
+              <span className="flex shrink-0 items-center gap-2">
+                <span className="font-mono text-[11px] text-[#CA8A04]">
+                  {chapterGroups.length} · {entryCount}
+                </span>
+                {chapterOpen ? (
+                  <ChevronDown className="h-4 w-4 text-[#CA8A04]" aria-hidden="true" />
+                ) : (
+                  <ChevronRight className="h-4 w-4 text-[#CA8A04]" aria-hidden="true" />
+                )}
+              </span>
+            </button>
+
+            {chapterOpen && (
+              <div className="space-y-2 border-t border-[#856414]/40 p-3">
+                {chapterGroups.map((group) => {
+                  const groupKey = `group:${group.id}`;
+                  const groupOpen = isFolderOpen(groupKey, false);
+                  return (
+                    <div
+                      key={group.id}
+                      id={group.id}
+                      className="rounded border border-[#856414]/60 bg-black"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onToggleFolder(groupKey)}
+                        aria-expanded={groupOpen}
+                        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-[#0B1226]"
+                      >
+                        <span className="flex min-w-0 items-center gap-2">
+                          {groupOpen ? (
+                            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#CA8A04]" aria-hidden="true" />
+                          ) : (
+                            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#CA8A04]" aria-hidden="true" />
+                          )}
+                          <span className="truncate text-sm font-medium text-[#FACC15]">
+                            {group.number}. {group.title}
+                          </span>
+                        </span>
+                        <span className="shrink-0 font-mono text-[11px] text-[#CA8A04]">
+                          {group.options.length}
+                        </span>
+                      </button>
+                      {groupOpen && (
+                        <div className="space-y-4 border-t border-[#856414]/30 p-3">
+                          <p className="text-xs text-[#CBD5E1]">{group.subtitle}</p>
+                          <LazyMount minHeight={240}>
+                            {renderGroupBody(group)}
+                          </LazyMount>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        );
+      })}
     </div>
   );
 }

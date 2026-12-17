@@ -144,6 +144,8 @@ export interface EntryOverride {
   requires?: string[];
   description?: string;
   cpDelta?: number;
+  maxRank?: number;
+  rankLabels?: string[];
 }
 
 export interface PersistedEdits {

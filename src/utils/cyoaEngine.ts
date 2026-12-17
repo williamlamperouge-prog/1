@@ -183,6 +183,8 @@ export function applyOptionOverride(
     requires: ov.requires !== undefined ? (ov.requires.length > 0 ? ov.requires : undefined) : option.requires,
     cpDelta: ov.cpDelta !== undefined ? ov.cpDelta : option.cpDelta,
     description: ov.description !== undefined ? ov.description : option.description,
+    maxRank: ov.maxRank !== undefined ? ov.maxRank : option.maxRank,
+    rankLabels: ov.rankLabels !== undefined ? ov.rankLabels : option.rankLabels,
   };
 }
 
@@ -195,6 +197,31 @@ export function applyOverridesToGroups(
     ...group,
     options: group.options.map((opt) => applyOptionOverride(opt, overrides)),
   }));
+}
+
+/** Serializes maxRank + rankLabels into the double-click rank editor format "N; Label; ...". */
+export function formatRankEditValue(maxRank?: number, rankLabels?: string[]): string {
+  const rank = maxRank && maxRank > 1 ? maxRank : 1;
+  const labels = (rankLabels ?? []).slice(0, rank);
+  return [String(rank), ...labels].join('; ');
+}
+
+/**
+ * Parses the double-click rank editor format "N; Label; ..." into an override
+ * patch. Empty input resets to single-rank; invalid ranks return null.
+ */
+export function parseRankEditValue(
+  value: string
+): { maxRank: number; rankLabels: string[] } | null {
+  const trimmed = value.trim();
+  if (trimmed.length === 0) {
+    return { maxRank: 1, rankLabels: [] };
+  }
+  const parts = trimmed.split(';').map((part) => part.trim());
+  const rank = Number(parts[0]);
+  if (!Number.isInteger(rank) || rank < 1 || rank > 20) return null;
+  const labels = parts.slice(1).filter((label) => label.length > 0);
+  return { maxRank: rank, rankLabels: labels.slice(0, rank) };
 }
 
 export function applyIdOverrideToId(
@@ -1985,6 +2012,58 @@ export function updateCustomGroupOption(
     groups,
     franchises
   );
+}
+
+/**
+ * Moves a forged option one slot up (-1) or down (+1) inside its custom group.
+ * Returns the state unchanged when the group or option does not exist or the
+ * option is already at the edge.
+ */
+export function moveCustomGroupOption(
+  state: BuildState,
+  groupId: string,
+  optionId: string,
+  offset: -1 | 1
+): BuildState {
+  const target = resolveCustomGroup(state, groupId);
+  if (!target) return state;
+  const index = target.options.findIndex((o) => o.id === optionId);
+  const nextIndex = index + offset;
+  if (index === -1 || nextIndex < 0 || nextIndex >= target.options.length) {
+    return state;
+  }
+  const options = [...target.options];
+  [options[index], options[nextIndex]] = [options[nextIndex], options[index]];
+  return {
+    ...state,
+    customGroups: state.customGroups.map((g) =>
+      g.id === target.id ? { ...g, options } : g
+    ),
+  };
+}
+
+/**
+ * Moves a forged section entry one slot up (-1) or down (+1) in the forge's
+ * entry list. Returns the state unchanged when the entry is missing or already
+ * at the edge.
+ */
+export function moveCustomSectionEntry(
+  state: BuildState,
+  entryId: string,
+  offset: -1 | 1
+): BuildState {
+  const index = state.customSectionEntries.findIndex((e) => e.id === entryId);
+  const nextIndex = index + offset;
+  if (
+    index === -1 ||
+    nextIndex < 0 ||
+    nextIndex >= state.customSectionEntries.length
+  ) {
+    return state;
+  }
+  const entries = [...state.customSectionEntries];
+  [entries[index], entries[nextIndex]] = [entries[nextIndex], entries[index]];
+  return { ...state, customSectionEntries: entries };
 }
 
 export function deleteCustomGroupOption(

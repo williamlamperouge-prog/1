@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { CYOA_TAG_VALUES } from '../data/constants';
-import { Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react';
+import { Pencil, Plus, Trash2, TriangleAlert, ChevronUp, ChevronDown } from 'lucide-react';
 import type {
   CyoaGroup,
   CyoaOption,
@@ -31,6 +31,8 @@ interface CustomForgeViewProps {
   onCreateCustomSectionEntry: (entry: SectionEntryOption) => void;
   onUpdateCustomSectionEntry: (entry: SectionEntryOption) => void;
   onDeleteCustomSectionEntry: (entryId: string) => void;
+  onMoveCustomOption?: (groupId: string, optionId: string, offset: -1 | 1) => void;
+  onMoveCustomSectionEntry?: (entryId: string, offset: -1 | 1) => void;
 }
 
 const TAG_OPTIONS: readonly CyoaTag[] = CYOA_TAG_VALUES;
@@ -42,10 +44,23 @@ interface ForgeOptionRowProps {
   onStartEdit: () => void;
   onCancelEdit: () => void;
   onDelete: () => void;
+  /** When set, renders entry move-up/down tools next to the row's Edit/Delete. */
+  onMove?: (offset: -1 | 1) => void;
+  moveUpDisabled?: boolean;
+  moveDownDisabled?: boolean;
 }
 
 /** Shared Edit/Delete row for a forged option, used by both chapter lists below. */
-function ForgeOptionRow({ option, isEditing, onStartEdit, onCancelEdit, onDelete }: ForgeOptionRowProps) {
+function ForgeOptionRow({
+  option,
+  isEditing,
+  onStartEdit,
+  onCancelEdit,
+  onDelete,
+  onMove,
+  moveUpDisabled = false,
+  moveDownDisabled = false,
+}: ForgeOptionRowProps) {
   return (
     <li className="flex items-center justify-between gap-2 text-xs">
       <span className="min-w-0 truncate">
@@ -62,6 +77,30 @@ function ForgeOptionRow({ option, isEditing, onStartEdit, onCancelEdit, onDelete
         {option.title}
       </span>
       <span className="flex shrink-0 items-center gap-1.5">
+        {onMove && (
+          <span className="flex items-center gap-0.5" role="group" aria-label={`Move ${option.title}`}>
+            <button
+              type="button"
+              onClick={() => onMove(-1)}
+              disabled={moveUpDisabled}
+              aria-label={`Move ${option.title} up`}
+              title="Move entry up"
+              className="flex h-6 w-6 items-center justify-center rounded border border-[#856414] text-[#CBD5E1] hover:border-[#FACC15] hover:text-[#FACC15] disabled:opacity-40 disabled:hover:border-[#856414] disabled:hover:text-[#CBD5E1]"
+            >
+              <ChevronUp className="h-3 w-3" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onMove(1)}
+              disabled={moveDownDisabled}
+              aria-label={`Move ${option.title} down`}
+              title="Move entry down"
+              className="flex h-6 w-6 items-center justify-center rounded border border-[#856414] text-[#CBD5E1] hover:border-[#FACC15] hover:text-[#FACC15] disabled:opacity-40 disabled:hover:border-[#856414] disabled:hover:text-[#CBD5E1]"
+            >
+              <ChevronDown className="h-3 w-3" aria-hidden="true" />
+            </button>
+          </span>
+        )}
         <button
           type="button"
           onClick={onStartEdit}
@@ -128,6 +167,8 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
   onCreateCustomSectionEntry,
   onUpdateCustomSectionEntry,
   onDeleteCustomSectionEntry,
+  onMoveCustomOption,
+  onMoveCustomSectionEntry,
 }) => {
   const allGroups = useMemo(() => [...baseGroups, ...customGroups], [baseGroups, customGroups]);
   const [targetKind, setTargetKind] = useState<ForgeTargetKind>('group');
@@ -774,7 +815,7 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
             panels and count toward the CP ledger.
           </p>
           <ul className="mt-4 space-y-1.5">
-            {customSectionEntries.map((entry) => (
+            {customSectionEntries.map((entry, entryIdx) => (
               <li
                 key={entry.id}
                 className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#856414] bg-black px-3 py-2 text-sm text-[#F3F4F6]"
@@ -799,6 +840,34 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
                   </span>
                 </span>
                 <span className="flex shrink-0 items-center gap-1.5">
+                  {onMoveCustomSectionEntry && (
+                    <span
+                      className="flex items-center gap-0.5"
+                      role="group"
+                      aria-label={`Move ${entry.title}`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onMoveCustomSectionEntry(entry.id, -1)}
+                        disabled={entryIdx === 0}
+                        aria-label={`Move ${entry.title} up`}
+                        title="Move entry up"
+                        className="flex h-6 w-6 items-center justify-center rounded border border-[#856414] text-[#CBD5E1] hover:border-[#FACC15] hover:text-[#FACC15] disabled:opacity-40 disabled:hover:border-[#856414] disabled:hover:text-[#CBD5E1]"
+                      >
+                        <ChevronUp className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onMoveCustomSectionEntry(entry.id, 1)}
+                        disabled={entryIdx === customSectionEntries.length - 1}
+                        aria-label={`Move ${entry.title} down`}
+                        title="Move entry down"
+                        className="flex h-6 w-6 items-center justify-center rounded border border-[#856414] text-[#CBD5E1] hover:border-[#FACC15] hover:text-[#FACC15] disabled:opacity-40 disabled:hover:border-[#856414] disabled:hover:text-[#CBD5E1]"
+                      >
+                        <ChevronDown className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    </span>
+                  )}
                   <button
                     type="button"
                     onClick={() => startEditingSectionEntry(entry)}
@@ -931,7 +1000,7 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
                   </div>
                   {g.options.length > 0 && (
                     <ul className="mt-2 space-y-1.5 border-t border-[#856414]/30 pt-2">
-                      {g.options.map((o) => (
+                      {g.options.map((o, optionIdx) => (
                         <ForgeOptionRow
                             key={o.id}
                             option={o}
@@ -939,6 +1008,13 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
                             onStartEdit={() => startEditingGroupOption(g.id, o)}
                             onCancelEdit={cancelEditing}
                             onDelete={() => onDeleteCustomOption(g.id, o.id)}
+                            onMove={
+                              onMoveCustomOption
+                                ? (offset) => onMoveCustomOption(g.id, o.id, offset)
+                                : undefined
+                            }
+                            moveUpDisabled={optionIdx === 0}
+                            moveDownDisabled={optionIdx === g.options.length - 1}
                           />
                       ))}
                     </ul>
@@ -969,7 +1045,7 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
                       {forged.length === 1 ? 'entry' : 'entries'})
                     </span>
                     <ul className="mt-2 space-y-1.5 border-t border-[#856414]/30 pt-2">
-                      {forged.map((o) => (
+                      {forged.map((o, optionIdx) => (
                         <ForgeOptionRow
                             key={o.id}
                             option={o}
@@ -977,6 +1053,13 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
                             onStartEdit={() => startEditingGroupOption(group.id, o)}
                             onCancelEdit={cancelEditing}
                             onDelete={() => onDeleteCustomOption(group.id, o.id)}
+                            onMove={
+                              onMoveCustomOption
+                                ? (offset) => onMoveCustomOption(group.id, o.id, offset)
+                                : undefined
+                            }
+                            moveUpDisabled={optionIdx === 0}
+                            moveDownDisabled={optionIdx === forged.length - 1}
                           />
                       ))}
                     </ul>

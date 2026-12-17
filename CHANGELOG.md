@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Multi-select entry moving: card grids (compendium, section panels, powers) gain a per-card selection checkbox (shift-click for ranges) and, when anything is selected, a toolbar that moves the whole selection left/right or via dragging any selected card, preserving relative order.
+- Side-by-side collapsible folder layout for the compendium: a List/Folders toggle renders each chapter as a collapsible folder in a multi-column grid with the chapter's groups as nested collapsible subfolders; folder state and layout choice persist to `localStorage`.
+- Double-click rank editing: every card with the inline editor shows a Ranks field (`3; Novice; Adept; Master` format) to set or add rank tiers, persisted as a `maxRank`/`rankLabels` entry override.
+- Entry move tools in the Custom Forge: up/down buttons next to each forged entry row (forged chapters, entries added to existing chapters, and forged section entries) reorder them in place.
+- Persisted dev write-back is now split across the data files: each of `cyoaGroups.ts`, `franchiseOrigins.ts`, `powersAndSetting.ts`, `sectionsCatalog.ts`, and `constants.ts` owns its own `PERSISTED_EDITS` block holding only the overrides for entries it defines, and the app merges the five blocks at startup.
 - Drag-and-drop card reordering on the main deck view: grab any card by its hover handle and drop it on another card to reorder, including across rows; the visual order persists per grid in `localStorage`.
 - Quick-Add Ghost Cards: hovering between two cards reveals a + button that inserts a custom choice (title, universe, CP, requirements, description) at that spot in compendium chapters, section panels, and powers domains.
 - Settings toggle to show or hide the Build Ledger sidebar (the main column expands to full width while hidden).
@@ -32,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Unused `requestFramePermissions`/`majorCapabilities` metadata keys.
 
 ### Fixed
+- The empty-description placeholder never appeared: `InlineEditField` rendered its generic empty placeholder over the caller's custom display, hiding the documented "Double-click to add a description" text (its component tests failed as a result).
 - Drag-and-drop card reordering never started: the drag handle's mousedown handler canceled the browser's drag initiation. The handle is now the draggable element.
 - Quick-added and forged entries with an empty description had no way to edit it: empty description fields now render a visible "Double-click to add a description" placeholder, and forged/quick-added cards gained full double-click editing (title, universe, CP, prerequisites, description).
 - Quick-Add (and Forge) edits did not persist in the offline exe: the launcher now runs a loopback-only save server that stores edits in `%LocalAppData%\MultiverseCodex\codex-edits.json`, and the app merges that sidecar back in at startup.

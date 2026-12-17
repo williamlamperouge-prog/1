@@ -1,4 +1,5 @@
 import type {
+  PersistedEdits,
   PowerCategory,
   PowerOption,
   ScenarioOption,
@@ -1449,3 +1450,11 @@ export const LORE_GLOSSARY: LoreTermEntry[] = [
       'The existential multiverse apex threat (Scion) used as the benchmark calibration point for universal Drawback-removal conditions.',
   },
 ];
+
+/* PERSISTED_EDITS_START -- Auto-written by the dev server when in-app edits change. Do not edit manually. */
+export const PERSISTED_EDITS: PersistedEdits = {
+  "entryOverrides": {},
+  "customGroups": [],
+  "customSectionEntries": []
+};
+/* PERSISTED_EDITS_END */

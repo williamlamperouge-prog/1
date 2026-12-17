@@ -23,6 +23,7 @@ import {
   applyOriginOverride,
   applyScenarioOverride,
   applySettingOverride,
+  applyOptionOverride,
   areRequirementsMet,
   buildOptionIndex,
   calculateBuildMetrics,
@@ -32,8 +33,12 @@ import {
   findDifficultyById,
   findOriginById,
   findScenarioById,
+  formatRankEditValue,
+  moveCustomGroupOption,
+  moveCustomSectionEntry,
   parseCpInput,
   parsePrerequisitesInput,
+  parseRankEditValue,
   parseStartingCpInput,
   pruneInvalidSelections,
   pruneOrphanedStateKeys,
@@ -56,6 +61,7 @@ import {
   renameCustomSectionEntry,
   applyIdOverrideToId,
 } from './cyoaEngine';
+import { moveIdBlock, shiftIdBlock } from './cardOrder';
 
 function createEmptyState(budget = 50): BuildState {
   return {
@@ -1035,4 +1041,101 @@ test('franchise and origin ids are unique, and every franchise has origins', () 
     }
   }
   assert.deepEqual(dupes, [], 'duplicate ids found');
+});
+test('rank edit value round-trips and rejects invalid input', () => {
+  assert.equal(formatRankEditValue(undefined, undefined), '1');
+  assert.equal(formatRankEditValue(3, ['Novice', 'Adept', 'Master']), '3; Novice; Adept; Master');
+  assert.equal(formatRankEditValue(2, ['A', 'B', 'C']), '2; A; B');
+
+  assert.deepEqual(parseRankEditValue(''), { maxRank: 1, rankLabels: [] });
+  assert.deepEqual(parseRankEditValue('3; Novice; Adept; Master'), {
+    maxRank: 3,
+    rankLabels: ['Novice', 'Adept', 'Master'],
+  });
+  assert.deepEqual(parseRankEditValue('2'), { maxRank: 2, rankLabels: [] });
+  assert.deepEqual(parseRankEditValue('3; A; B; C; D'), { maxRank: 3, rankLabels: ['A', 'B', 'C'] });
+  assert.equal(parseRankEditValue('abc'), null);
+  assert.equal(parseRankEditValue('0'), null);
+  assert.equal(parseRankEditValue('99'), null);
+});
+
+test('applyOptionOverride carries maxRank and rankLabels overrides', () => {
+  const option: CyoaOption = {
+    id: 'ranked',
+    title: 'Ranked',
+    universe: 'Universal',
+    tags: [],
+    cpDelta: -5,
+    description: 'd',
+  };
+  const overridden = applyOptionOverride(option, {
+    ranked: { maxRank: 3, rankLabels: ['Low', 'Mid', 'High'] },
+  });
+  assert.equal(overridden.maxRank, 3);
+  assert.deepEqual(overridden.rankLabels, ['Low', 'Mid', 'High']);
+});
+
+test('moveCustomGroupOption reorders forged options inside a custom group', () => {
+  let state = createEmptyState(50);
+  const group: CyoaGroup = {
+    id: 'group-custom-test',
+    number: '99',
+    title: 'Test Chapter',
+    subtitle: '',
+    chapter: 'Fate & Systems',
+    options: [
+      { id: 'a', title: 'A', universe: 'U', tags: [], cpDelta: 0, description: '' },
+      { id: 'b', title: 'B', universe: 'U', tags: [], cpDelta: 0, description: '' },
+      { id: 'c', title: 'C', universe: 'U', tags: [], cpDelta: 0, description: '' },
+    ],
+    isCustom: true,
+  };
+  state = { ...state, customGroups: [group] };
+
+  const moved = moveCustomGroupOption(state, 'group-custom-test', 'c', -1);
+  assert.deepEqual(
+    moved.customGroups[0].options.map((o) => o.id),
+    ['a', 'c', 'b']
+  );
+
+  const unchanged = moveCustomGroupOption(state, 'group-custom-test', 'a', -1);
+  assert.deepEqual(
+    unchanged.customGroups[0].options.map((o) => o.id),
+    ['a', 'b', 'c']
+  );
+
+  const missing = moveCustomGroupOption(state, 'nope', 'a', 1);
+  assert.equal(missing, state);
+});
+
+test('moveCustomSectionEntry reorders forged section entries', () => {
+  let state = createEmptyState(50);
+  state = {
+    ...state,
+    customSectionEntries: [
+      { id: 'e1', section: 'items', title: 'One', categoryLabel: 'Gear', cpDelta: 0, description: '' },
+      { id: 'e2', section: 'items', title: 'Two', categoryLabel: 'Gear', cpDelta: 0, description: '' },
+    ],
+  };
+
+  const moved = moveCustomSectionEntry(state, 'e2', -1);
+  assert.deepEqual(moved.customSectionEntries.map((e) => e.id), ['e2', 'e1']);
+
+  const unchanged = moveCustomSectionEntry(state, 'e1', -1);
+  assert.deepEqual(unchanged.customSectionEntries.map((e) => e.id), ['e1', 'e2']);
+
+  const missing = moveCustomSectionEntry(state, 'zzz', 1);
+  assert.equal(missing, state);
+});
+
+test('card order helpers move a block of ids while preserving relative order', () => {
+  assert.deepEqual(moveIdBlock(['a', 'b', 'c', 'd', 'e'], ['c', 'e'], 0), ['c', 'e', 'a', 'b', 'd']);
+  assert.deepEqual(moveIdBlock(['a', 'b', 'c', 'd', 'e'], ['b', 'd'], 2), ['a', 'c', 'b', 'd', 'e']);
+  assert.deepEqual(moveIdBlock(['a', 'b', 'c'], ['x'], 1), ['a', 'b', 'c']);
+
+  assert.deepEqual(shiftIdBlock(['a', 'b', 'c', 'd'], ['b', 'c'], -1), ['b', 'c', 'a', 'd']);
+  assert.deepEqual(shiftIdBlock(['a', 'b', 'c', 'd'], ['b', 'c'], 1), ['a', 'd', 'b', 'c']);
+  assert.equal(shiftIdBlock(['a', 'b', 'c'], ['a', 'b'], -1), null);
+  assert.equal(shiftIdBlock(['a', 'b', 'c'], ['b', 'c'], 1), null);
+  assert.equal(shiftIdBlock(['a', 'b'], ['z'], 1), null);
 });
