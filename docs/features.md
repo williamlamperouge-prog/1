@@ -185,9 +185,15 @@ managed `PERSISTED_EDITS` block (skipped when unchanged). On load,
 that is absent from `localStorage`, so edits survive cache clears, other
 browsers, and redeploys once the blocks are committed.
 
-The offline exe (`build-exe.bat`) has no write endpoint: edits persist to the
-app's `localStorage` there, and the bundled data files are baked in at build
-time. For one-time migration, the launcher still serves a read-only
+The offline exe (`build-exe.bat`) can do the same: when
+`MultiverseCodex.exe` runs from inside a checkout (its launcher walks up from
+the exe looking for `src/data/cyoaGroups.ts`), its loopback-only server
+(`http://localhost:48213`, falling back to 48214/48215) handles
+`POST /__codex-save` by sanitizing the payload, partitioning the overrides the
+same way, and rewriting each file's `PERSISTED_EDITS` block directly — no
+Node needed, the launcher reimplements the write-back in C#. If no
+`src/data` folder is found, the POST is refused and `localStorage` keeps the
+edits. For one-time migration, the launcher still serves a read-only
 `GET /codex-edits.json` for sidecar files written by older exe builds into
 `%LocalAppData%\MultiverseCodex`; the app merges that file into the build on
 startup (`mergeLegacySidecarEdits` in `src/App.tsx`; local data wins per key)

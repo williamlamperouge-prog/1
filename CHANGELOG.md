@@ -37,7 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Unused `requestFramePermissions`/`majorCapabilities` metadata keys.
 
 ### Changed
-- In-app edits no longer persist to `%LocalAppData%`: the offline exe save endpoint is gone, and the app only POSTs edits to the dev server (which writes the `src/data/*.ts` `PERSISTED_EDITS` blocks). Exe edits persist in `localStorage`; a read-only `GET /codex-edits.json` legacy endpoint lets the app migrate sidecar files written by older exe builds once at startup (`mergeLegacySidecarEdits`).
+- In-app edits no longer persist to `%LocalAppData%`: the save endpoint writes the `src/data/*.ts` `PERSISTED_EDITS` blocks instead. The offline exe launcher reimplements the write-back in C# (sanitize, partition by owning file, rewrite each block) when it runs from a checkout; without a `src/data` folder it refuses the POST and `localStorage` keeps the edits. A read-only `GET /codex-edits.json` legacy endpoint lets the app migrate sidecar files written by older exe builds once at startup (`mergeLegacySidecarEdits`).
 
 ### Fixed
 - The empty-description placeholder never appeared: `InlineEditField` rendered its generic empty placeholder over the caller's custom display, hiding the documented "Double-click to add a description" text (its component tests failed as a result).

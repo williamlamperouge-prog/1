@@ -369,12 +369,12 @@ function AppShell() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Dev only: the Vite server writes PERSISTED_EDITS into the src/data/*.ts
-  // files. Production (offline exe / web deploy) has no write endpoint; edits
-  // persist to localStorage there.
+  // Persist in-app edits through the /__codex-save endpoint: the dev server
+  // writes the PERSISTED_EDITS blocks in src/data/*.ts, and the offline exe
+  // launcher (run from a checkout) does the same. Other hosts 404 or fail
+  // silently; localStorage remains the fallback everywhere.
   const saveEndpointUnavailable = useRef(false);
   useEffect(() => {
-    if (!import.meta.env.DEV) return;
     if (saveEndpointUnavailable.current) return;
     const payload = JSON.stringify({
       entryOverrides: buildState.entryOverrides ?? {},
