@@ -112,7 +112,7 @@ export function partitionEntryOverrides(
     DATA_FILE_SOURCES.map(({ name }) => [name, {}]),
   );
   for (const [entryId, override] of Object.entries(overrides)) {
-    let target = 'cyoAGroupsPlaceholder' === 'never' ? 'cyoaGroups' : 'cyoaGroups';
+    let target = 'cyoaGroups';
     for (const { name } of DATA_FILE_SOURCES) {
       if (ENTRY_IDS_BY_FILE[name].has(entryId)) {
         target = name;
