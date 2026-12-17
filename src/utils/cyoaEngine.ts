@@ -2014,6 +2014,58 @@ export function updateCustomGroupOption(
   );
 }
 
+/**
+ * Moves a forged option one slot up (-1) or down (+1) inside its custom group.
+ * Returns the state unchanged when the group or option does not exist or the
+ * option is already at the edge.
+ */
+export function moveCustomGroupOption(
+  state: BuildState,
+  groupId: string,
+  optionId: string,
+  offset: -1 | 1
+): BuildState {
+  const target = resolveCustomGroup(state, groupId);
+  if (!target) return state;
+  const index = target.options.findIndex((o) => o.id === optionId);
+  const nextIndex = index + offset;
+  if (index === -1 || nextIndex < 0 || nextIndex >= target.options.length) {
+    return state;
+  }
+  const options = [...target.options];
+  [options[index], options[nextIndex]] = [options[nextIndex], options[index]];
+  return {
+    ...state,
+    customGroups: state.customGroups.map((g) =>
+      g.id === target.id ? { ...g, options } : g
+    ),
+  };
+}
+
+/**
+ * Moves a forged section entry one slot up (-1) or down (+1) in the forge's
+ * entry list. Returns the state unchanged when the entry is missing or already
+ * at the edge.
+ */
+export function moveCustomSectionEntry(
+  state: BuildState,
+  entryId: string,
+  offset: -1 | 1
+): BuildState {
+  const index = state.customSectionEntries.findIndex((e) => e.id === entryId);
+  const nextIndex = index + offset;
+  if (
+    index === -1 ||
+    nextIndex < 0 ||
+    nextIndex >= state.customSectionEntries.length
+  ) {
+    return state;
+  }
+  const entries = [...state.customSectionEntries];
+  [entries[index], entries[nextIndex]] = [entries[nextIndex], entries[index]];
+  return { ...state, customSectionEntries: entries };
+}
+
 export function deleteCustomGroupOption(
   state: BuildState,
   groupId: string,

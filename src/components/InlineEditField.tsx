@@ -245,12 +245,14 @@ export const InlineEditField: React.FC<InlineEditFieldProps> = ({
       title={`Double-click to edit ${fieldLabel}`}
       className={`cursor-text rounded-sm transition-colors hover:outline hover:outline-1 hover:outline-dashed hover:outline-[#CA8A04]/75 ${displayClassName}`}
     >
-      {isEmpty ? (
+      {renderDisplay ? (
+        renderDisplay()
+      ) : isEmpty ? (
         <span className="italic text-[#64748B]">
           {placeholder ?? `Double-click to add ${fieldLabel.toLowerCase()}`}
         </span>
       ) : (
-        renderDisplay ? renderDisplay() : value
+        value
       )}
     </DisplayTag>
   );

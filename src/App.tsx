@@ -45,6 +45,8 @@ import {
   addCustomSectionEntry,
   updateCustomSectionEntry,
   deleteCustomSectionEntry,
+  moveCustomGroupOption,
+  moveCustomSectionEntry,
   renameCustomSectionEntry,
   renameCustomOption,
   combineGroups,
@@ -778,6 +780,14 @@ function AppShell() {
     setBuildState(result.nextState);
   };
 
+  const handleMoveCustomOption = (groupId: string, optionId: string, offset: -1 | 1) => {
+    setBuildState((prev) => moveCustomGroupOption(prev, groupId, optionId, offset));
+  };
+
+  const handleMoveCustomSectionEntry = (entryId: string, offset: -1 | 1) => {
+    setBuildState((prev) => moveCustomSectionEntry(prev, entryId, offset));
+  };
+
   const handleRenameCustomSectionEntry = (entryId: string, newId: string) => {
     setBuildState((prev) => renameCustomSectionEntry(prev, entryId, newId));
     setNotice(`Renamed entry ID to "${newId.trim()}".`);
@@ -1161,6 +1171,8 @@ function AppShell() {
                 onCreateCustomSectionEntry={handleCreateCustomSectionEntry}
                 onUpdateCustomSectionEntry={handleUpdateCustomSectionEntry}
                 onDeleteCustomSectionEntry={handleDeleteCustomSectionEntry}
+                onMoveCustomOption={handleMoveCustomOption}
+                onMoveCustomSectionEntry={handleMoveCustomSectionEntry}
               />
             )}
 
