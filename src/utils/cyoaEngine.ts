@@ -21,6 +21,7 @@ import {
 } from '../data/powersAndSetting';
 import { DIFFICULTY_OPTIONS, SECTION_ENTRIES } from '../data/sectionsCatalog';
 import { FRANCHISE_ORIGINS } from '../data/franchiseOrigins';
+import { matchesNormalizedQuery } from './searchNorm';
 
 export interface RequirementCheck {
   met: boolean;
@@ -31,9 +32,10 @@ export function normalizeToken(value: string): string {
   return value.trim().toLowerCase();
 }
 
-function resolveOverrideId(originalId: string, overrides?: Record<string, EntryOverride>): string {
-  const custom = overrides?.[originalId]?.id;
-  return custom && custom.trim() ? custom.trim() : originalId;
+function resolveOverrideId(originalId: string, _overrides?: Record<string, EntryOverride>): string {
+  // EntryOverride no longer stores a redundant inner id: the override map key
+  // is the id, so resolution is the identity function (kept for call sites).
+  return originalId;
 }
 
 export function applyOriginOverride(
@@ -1766,7 +1768,7 @@ export function filterGroups(
   const originHit = findOriginById(state.selectedOriginId, franchises, state.entryOverrides);
   const activeOrigin = originHit?.origin ?? null;
   const entryIds = collectAllSelectedEntryIds(state);
-  const query = filters.searchQuery.trim().toLowerCase();
+  const query = filters.searchQuery;
 
   return effectiveGroups
     .filter((g) => {
@@ -1806,18 +1808,17 @@ export function filterGroups(
             state.selectedScenarioId, state.customSectionEntries);
           if (!check.met) return false;
         }
-        if (query) {
-          const haystack = [
+        if (query.trim()) {
+          // Accent-folded, punctuation-insensitive matching (see searchNorm.ts).
+          const matches = matchesNormalizedQuery(query, [
             opt.title,
             opt.universe,
             opt.description,
             group.title,
             ...opt.tags,
             ...(opt.requires ?? []),
-          ]
-            .join(' ')
-            .toLowerCase();
-          if (!haystack.includes(query)) return false;
+          ]);
+          if (!matches) return false;
         }
         return true;
       });
@@ -1876,10 +1877,7 @@ export function pruneOrphanedStateKeys(
   for (const diff of DIFFICULTY_OPTIONS) knownIds.add(diff.id);
   for (const scen of SCENARIO_OPTIONS) knownIds.add(scen.id);
   for (const entry of state.customSectionEntries) knownIds.add(entry.id);
-  for (const id of Object.keys(state.entryOverrides ?? {})) {
-    const overrideId = state.entryOverrides?.[id]?.id;
-    if (overrideId && overrideId.trim()) knownIds.add(overrideId.trim());
-  }
+  // Entry overrides are keyed by entry id; there is no separate inner id to register.
 
   const selectedOptionIds = new Set(state.selectedOptionIds);
 
