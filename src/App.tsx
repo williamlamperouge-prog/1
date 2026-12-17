@@ -376,6 +376,10 @@ function AppShell() {
   // launcher (run from a checkout) does the same. Other hosts 404 or fail
   // silently; localStorage remains the fallback everywhere.
   const saveEndpointUnavailable = useRef(false);
+  const stateRef = useRef(buildState);
+  useEffect(() => {
+    stateRef.current = buildState;
+  }, [buildState]);
   useEffect(() => {
     if (saveEndpointUnavailable.current) return;
     const payload = JSON.stringify({
@@ -389,11 +393,18 @@ function AppShell() {
         headers: { 'Content-Type': 'application/json' },
         body: payload,
       })
-        .then((res) => {
+        .then(async (res) => {
           if (res.ok) return;
           // Endpoint refused the write (e.g. exe run outside a checkout).
           saveEndpointUnavailable.current = true;
-          setNotice('Edits could not be saved to the data files; they remain in this browser only.');
+          let detail = '';
+          try {
+            const data = await res.json();
+            if (data && typeof data.error === 'string') detail = ' (' + data.error + ')';
+          } catch {
+            // Response body was not JSON; keep the generic notice
+          }
+          setNotice('Edits could not be saved to the data files; they remain in this browser only.' + detail);
         })
         .catch(() => {
           // Network-level failure (e.g. file:// page): stop retrying; localStorage still holds the edits
@@ -402,6 +413,70 @@ function AppShell() {
     }, 600);
     return () => clearTimeout(timer);
   }, [buildState.entryOverrides, buildState.customGroups, buildState.customSectionEntries]);
+
+  // Close flush: the debounced saves above die with the page when the window
+  // closes within the debounce window. On pagehide/beforeunload, write
+  // localStorage synchronously and fire the endpoint save as a beacon (or a
+  // keepalive fetch fallback) so the last edits survive closing.
+  useEffect(() => {
+    const flushOnClose = () => {
+      const state = stateRef.current;
+      try {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({ schemaVersion: PERSISTED_SCHEMA_VERSION, ...state })
+        );
+      } catch {
+        // Ignore storage quota errors
+      }
+      const payload = JSON.stringify({
+        entryOverrides: state.entryOverrides ?? {},
+        customGroups: state.customGroups,
+        customSectionEntries: state.customSectionEntries,
+      });
+      try {
+        const blob = new Blob([payload], { type: 'application/json' });
+        if (typeof navigator.sendBeacon === 'function') {
+          navigator.sendBeacon('__codex-save', blob);
+          // Tells the exe launcher (default-browser mode) the app tab closed;
+          // the launcher stays up while any open tab keeps heartbeating.
+          if (!import.meta.env.DEV) {
+            navigator.sendBeacon('__codex-shutdown');
+          }
+          return;
+        }
+        fetch('__codex-save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payload,
+          keepalive: true,
+        }).catch(() => {
+          // Best effort only; localStorage already holds the edits.
+        });
+      } catch {
+        // Best effort only; localStorage already holds the edits.
+      }
+    };
+    window.addEventListener('pagehide', flushOnClose);
+    window.addEventListener('beforeunload', flushOnClose);
+    return () => {
+      window.removeEventListener('pagehide', flushOnClose);
+      window.removeEventListener('beforeunload', flushOnClose);
+    };
+  }, []);
+
+  // Launcher heartbeat: tells the exe server (default-browser mode) that a
+  // tab is still open, so closing one tab doesn't shut the server down while
+  // another is in use. Dev runs on the Vite server and needs no heartbeat.
+  useEffect(() => {
+    if (import.meta.env.DEV) return;
+    const timer = setInterval(() => {
+      fetch('__codex-ping').catch(() => {
+        // Server not running (file:// fallback): nothing to keep alive.
+      });
+    }, 2000);
+    return () => clearInterval(timer);
+  }, []);
 
   // One-time legacy migration: older exe builds stored edits in a
   // %LocalAppData% codex-edits.json sidecar. Fold that file into the

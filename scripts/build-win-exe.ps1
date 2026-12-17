@@ -81,6 +81,12 @@ using System.Web.Script.Serialization;
 //                              src/data/*.ts PERSISTED_EDITS blocks, the same
 //                              way the Vite dev server does (the exe must run
 //                              from a checkout for a src/data folder to exist)
+//   GET  /__codex-ping      -> app heartbeat (open tab)
+//   POST /__codex-shutdown  -> app close beacon; the server exits once no
+//                              heartbeat has been seen for 5 seconds
+// With Edge installed the app opens in an Edge --app window; otherwise it
+// opens in the default browser (e.g. Firefox) over the loopback server —
+// never file://, which would leave the app without its save endpoint.
 // When the app runs with localStorage as its only persistence layer (no
 // src/data folder found), the POST is refused and localStorage keeps the
 // edits until the next write-capable launch.
@@ -132,6 +138,7 @@ internal static class Program
             "MultiverseCodex");
         Directory.CreateDirectory(dataDir);
         repoRoot = FindRepoRoot();
+        Log("launcher started; repoRoot=" + (repoRoot ?? "(none found)"));
 
         Assembly asm = Assembly.GetExecutingAssembly();
         using (Stream resource = asm.GetManifestResourceStream("app.html"))
@@ -208,13 +215,55 @@ internal static class Program
             }
         }
 
-        // No Edge found: open the file directly with the default browser.
-        // (The loopback server thread is background work; it dies with us.)
-        Process.Start(new ProcessStartInfo
+        // No Edge found: open in the default browser over the loopback server,
+        // so /__codex-save and localStorage (stable localhost origin) work.
+        // Opening the file:// URL instead would leave the app without its save
+        // endpoint and with a fragile per-file storage origin.
+        string launchTarget = appUrl ?? fileUri;
+        Process browser = null;
+        try
         {
-            FileName = fileUri,
-            UseShellExecute = true
-        });
+            browser = Process.Start(new ProcessStartInfo
+            {
+                FileName = launchTarget,
+                UseShellExecute = true
+            });
+        }
+        catch
+        {
+            browser = null;
+        }
+
+        if (browser != null && !browser.WaitForExit(3000))
+        {
+            // The handle is the real browser process: keep the server alive
+            // until the browser closes.
+            browser.WaitForExit();
+            return;
+        }
+
+        // The launch handed off to an already-running browser instance (the
+        // stub process exited) or the launch failed: keep serving until the
+        // app signals shutdown via its close-time beacon and stays quiet
+        // (heartbeats from any still-open tab cancel the shutdown), or 24h.
+        WaitForAppClose();
+    }
+
+    private static bool shutdownSignaled;
+    private static DateTime lastRequestUtc = DateTime.UtcNow;
+
+    private static void WaitForAppClose()
+    {
+        DateTime deadline = DateTime.UtcNow.AddHours(24);
+        while (DateTime.UtcNow < deadline)
+        {
+            if (shutdownSignaled
+                && (DateTime.UtcNow - lastRequestUtc).TotalSeconds >= 5)
+            {
+                return;
+            }
+            Thread.Sleep(250);
+        }
     }
 
     private static bool IsServerAlive(int port)
@@ -295,6 +344,12 @@ internal static class Program
             {
                 path = path.Substring(0, query);
             }
+            lastRequestUtc = DateTime.UtcNow;
+            bool isShutdown = method == "POST" && path == "/__codex-shutdown";
+            if (!isShutdown)
+            {
+                shutdownSignaled = false;
+            }
 
             if (method == "GET" && (path == "/" || path == "/index.html"))
             {
@@ -304,17 +359,33 @@ internal static class Program
             {
                 WriteResponse(stream, 200, "application/json", ReadEditsFile());
             }
+            else if (isShutdown)
+            {
+                shutdownSignaled = true;
+                WriteResponse(stream, 200, "application/json", Encoding.UTF8.GetBytes("{\"ok\":true}"));
+            }
+            else if (method == "GET" && path == "/__codex-ping")
+            {
+                WriteResponse(stream, 200, "application/json", Encoding.UTF8.GetBytes("{\"ok\":true}"));
+            }
             else if (method == "POST" && path == "/__codex-save")
             {
                 int length = GetContentLength(header);
                 byte[] body = ReadBody(stream, length);
-                if (body != null && WriteSourceEdits(body))
+                string error = body == null ? "request body missing" : WriteSourceEdits(body);
+                if (error == null)
                 {
+                    Log("save ok (" + length + " bytes)");
                     WriteResponse(stream, 200, "application/json", Encoding.UTF8.GetBytes("{\"ok\":true}"));
                 }
                 else
                 {
-                    WriteResponse(stream, 500, "application/json", Encoding.UTF8.GetBytes("{\"ok\":false}"));
+                    Log("save refused: " + error);
+                    WriteResponse(
+                        stream,
+                        500,
+                        "application/json",
+                        Encoding.UTF8.GetBytes("{\"ok\":false,\"error\":" + JsonString(error) + "}"));
                 }
             }
             else
@@ -412,6 +483,21 @@ internal static class Program
     }
 
     // Walks up from the exe looking for a src/data/cyoaGroups.ts checkout.
+    private static void Log(string message)
+    {
+        try
+        {
+            string exePath = Assembly.GetExecutingAssembly().Location;
+            string logPath = Path.Combine(Path.GetDirectoryName(exePath), "MultiverseCodex.log");
+            File.AppendAllText(
+                logPath,
+                DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss") + " " + message + Environment.NewLine);
+        }
+        catch
+        {
+        }
+    }
+
     private static string FindRepoRoot()
     {
         try
@@ -707,11 +793,29 @@ internal static class Program
         return Convert.ToString(value);
     }
 
-    private static bool WriteSourceEdits(byte[] body)
+    private static void WriteSourceFile(string path, string content)
     {
-        if (repoRoot == null || body == null || body.Length == 0 || body[0] != (byte)'{')
+        try
         {
-            return false;
+            File.WriteAllText(path, content, new UTF8Encoding(false));
+        }
+        catch (UnauthorizedAccessException)
+        {
+            File.SetAttributes(path, File.GetAttributes(path) & ~FileAttributes.ReadOnly);
+            File.WriteAllText(path, content, new UTF8Encoding(false));
+        }
+    }
+
+    // Returns null on success, or the reason the payload was refused.
+    private static string WriteSourceEdits(byte[] body)
+    {
+        if (repoRoot == null)
+        {
+            return "no checkout found: src/data/cyoaGroups.ts does not exist in any folder above the exe";
+        }
+        if (body == null || body.Length == 0 || body[0] != (byte)'{')
+        {
+            return "request body is not a JSON object";
         }
         try
         {
@@ -719,7 +823,7 @@ internal static class Program
             var payload = serializer.Deserialize<Dictionary<string, object>>(Encoding.UTF8.GetString(body));
             if (payload == null)
             {
-                return false;
+                return "payload could not be parsed as JSON";
             }
             var overrides = SanitizeOverrides(payload.ContainsKey("entryOverrides") ? payload["entryOverrides"] : null);
             var customGroups = SanitizeList(
@@ -760,7 +864,6 @@ internal static class Program
                 buckets[target][kv.Key] = kv.Value;
             }
 
-            bool wroteAny = false;
             foreach (string name in DataFileNames)
             {
                 if (!sources.ContainsKey(name))
@@ -778,14 +881,23 @@ internal static class Program
                 {
                     continue;
                 }
-                File.WriteAllText(Path.Combine(repoRoot, "src", "data", name), next, new UTF8Encoding(false));
-                wroteAny = true;
+                WriteSourceFile(Path.Combine(repoRoot, "src", "data", name), next);
             }
-            return wroteAny;
+            // Accepted payload: mirror the dev middleware, which returns ok even
+            // when nothing changed (close-time flushes resend the same edits).
+            return null;
         }
-        catch
+        catch (UnauthorizedAccessException ex)
         {
-            return false;
+            return "cannot write to src\\data (file read-only or access denied): " + ex.Message;
+        }
+        catch (IOException ex)
+        {
+            return "cannot write to src\\data (file in use?): " + ex.Message;
+        }
+        catch (Exception ex)
+        {
+            return "save failed: " + ex.GetType().Name + ": " + ex.Message;
         }
     }
 
@@ -808,14 +920,25 @@ internal static class Program
 
 Set-Content -Path $TempCs -Value $LauncherCode -Encoding UTF8
 
-& $CscPath `
+$Running = Get-Process -Name 'MultiverseCodex' -ErrorAction SilentlyContinue
+if ($Running) {
+  throw 'MultiverseCodex.exe is currently running (its launcher keeps a save server alive). Close it (and its browser window), then run this build again.'
+}
+
+$CscLog = & $CscPath `
   /nologo `
   /target:winexe `
   /optimize+ `
   "/out:$ExePath" `
   "/resource:$HtmlPath,app.html" `
   "/r:System.Web.Extensions.dll" `
-  $TempCs
+  $TempCs 2>&1
+if ($LASTEXITCODE -ne 0) {
+  $CscLog | ForEach-Object { Write-Host $_ }
+  Remove-Item -Path $TempCs -Force -ErrorAction SilentlyContinue
+  throw "csc.exe failed with exit code $LASTEXITCODE; the previous dist\MultiverseCodex.exe (if any) was left untouched."
+}
+if ($CscLog) { $CscLog | ForEach-Object { Write-Host $_ } }
 
 Remove-Item -Path $TempCs -Force -ErrorAction SilentlyContinue
 

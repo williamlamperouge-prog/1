@@ -183,7 +183,10 @@ which `src/data/*.ts` file defines each entry id, and rewrites each file's
 managed `PERSISTED_EDITS` block (skipped when unchanged). On load,
 `PERSISTED_EDITS` from all five data files seeds `DEFAULT_STATE` for any slice
 that is absent from `localStorage`, so edits survive cache clears, other
-browsers, and redeploys once the blocks are committed.
+browsers, and redeploys once the blocks are committed. Because both saves are
+debounced, the app also flushes on `pagehide`/`beforeunload`: localStorage is
+written synchronously and the endpoint save is re-sent as a beacon (keepalive
+fetch fallback), so edits made right before closing the window survive.
 
 The offline exe (`build-exe.bat`) can do the same: when
 `MultiverseCodex.exe` runs from inside a checkout (its launcher walks up from
@@ -197,6 +200,11 @@ edits. For one-time migration, the launcher still serves a read-only
 `GET /codex-edits.json` for sidecar files written by older exe builds into
 `%LocalAppData%\MultiverseCodex`; the app merges that file into the build on
 startup (`mergeLegacySidecarEdits` in `src/App.tsx`; local data wins per key)
-but never writes the sidecar again. Deployed static builds and `file://`
-fallbacks have no such endpoint; `localStorage` stays the only persistence
-layer there.
+but never writes the sidecar again. The launcher never falls back to
+`file://`: the app is always served over loopback HTTP, so any default browser
+(Firefox, Chrome, Edge, …) gets the save endpoint. Since the browser runs as a
+separate process, the launcher stays alive on a 2s app heartbeat
+(`GET /__codex-ping`) and exits when the app sends a `POST /__codex-shutdown`
+beacon at close (with a quiet-period timeout as a backstop). Deployed static
+builds have no such endpoint; `localStorage` stays the only persistence layer
+there.
