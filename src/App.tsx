@@ -429,7 +429,13 @@ function AppShell() {
       });
       try {
         const blob = new Blob([payload], { type: 'application/json' });
-        if (typeof navigator.sendBeacon === 'function' && navigator.sendBeacon('__codex-save', blob)) {
+        if (typeof navigator.sendBeacon === 'function') {
+          navigator.sendBeacon('__codex-save', blob);
+          // Tells the exe launcher (default-browser mode) the app tab closed;
+          // the launcher stays up while any open tab keeps heartbeating.
+          if (!import.meta.env.DEV) {
+            navigator.sendBeacon('__codex-shutdown');
+          }
           return;
         }
         fetch('__codex-save', {
@@ -450,6 +456,19 @@ function AppShell() {
       window.removeEventListener('pagehide', flushOnClose);
       window.removeEventListener('beforeunload', flushOnClose);
     };
+  }, []);
+
+  // Launcher heartbeat: tells the exe server (default-browser mode) that a
+  // tab is still open, so closing one tab doesn't shut the server down while
+  // another is in use. Dev runs on the Vite server and needs no heartbeat.
+  useEffect(() => {
+    if (import.meta.env.DEV) return;
+    const timer = setInterval(() => {
+      fetch('__codex-ping').catch(() => {
+        // Server not running (file:// fallback): nothing to keep alive.
+      });
+    }, 2000);
+    return () => clearInterval(timer);
   }, []);
 
   // One-time legacy migration: older exe builds stored edits in a

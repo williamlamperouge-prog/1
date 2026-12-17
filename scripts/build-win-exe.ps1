@@ -81,6 +81,12 @@ using System.Web.Script.Serialization;
 //                              src/data/*.ts PERSISTED_EDITS blocks, the same
 //                              way the Vite dev server does (the exe must run
 //                              from a checkout for a src/data folder to exist)
+//   GET  /__codex-ping      -> app heartbeat (open tab)
+//   POST /__codex-shutdown  -> app close beacon; the server exits once no
+//                              heartbeat has been seen for 5 seconds
+// With Edge installed the app opens in an Edge --app window; otherwise it
+// opens in the default browser (e.g. Firefox) over the loopback server —
+// never file://, which would leave the app without its save endpoint.
 // When the app runs with localStorage as its only persistence layer (no
 // src/data folder found), the POST is refused and localStorage keeps the
 // edits until the next write-capable launch.
@@ -208,13 +214,55 @@ internal static class Program
             }
         }
 
-        // No Edge found: open the file directly with the default browser.
-        // (The loopback server thread is background work; it dies with us.)
-        Process.Start(new ProcessStartInfo
+        // No Edge found: open in the default browser over the loopback server,
+        // so /__codex-save and localStorage (stable localhost origin) work.
+        // Opening the file:// URL instead would leave the app without its save
+        // endpoint and with a fragile per-file storage origin.
+        string launchTarget = appUrl ?? fileUri;
+        Process browser = null;
+        try
         {
-            FileName = fileUri,
-            UseShellExecute = true
-        });
+            browser = Process.Start(new ProcessStartInfo
+            {
+                FileName = launchTarget,
+                UseShellExecute = true
+            });
+        }
+        catch
+        {
+            browser = null;
+        }
+
+        if (browser != null && !browser.WaitForExit(3000))
+        {
+            // The handle is the real browser process: keep the server alive
+            // until the browser closes.
+            browser.WaitForExit();
+            return;
+        }
+
+        // The launch handed off to an already-running browser instance (the
+        // stub process exited) or the launch failed: keep serving until the
+        // app signals shutdown via its close-time beacon and stays quiet
+        // (heartbeats from any still-open tab cancel the shutdown), or 24h.
+        WaitForAppClose();
+    }
+
+    private static bool shutdownSignaled;
+    private static DateTime lastRequestUtc = DateTime.UtcNow;
+
+    private static void WaitForAppClose()
+    {
+        DateTime deadline = DateTime.UtcNow.AddHours(24);
+        while (DateTime.UtcNow < deadline)
+        {
+            if (shutdownSignaled
+                && (DateTime.UtcNow - lastRequestUtc).TotalSeconds >= 5)
+            {
+                return;
+            }
+            Thread.Sleep(250);
+        }
     }
 
     private static bool IsServerAlive(int port)
@@ -295,6 +343,12 @@ internal static class Program
             {
                 path = path.Substring(0, query);
             }
+            lastRequestUtc = DateTime.UtcNow;
+            bool isShutdown = method == "POST" && path == "/__codex-shutdown";
+            if (!isShutdown)
+            {
+                shutdownSignaled = false;
+            }
 
             if (method == "GET" && (path == "/" || path == "/index.html"))
             {
@@ -303,6 +357,15 @@ internal static class Program
             else if (method == "GET" && path == "/codex-edits.json")
             {
                 WriteResponse(stream, 200, "application/json", ReadEditsFile());
+            }
+            else if (isShutdown)
+            {
+                shutdownSignaled = true;
+                WriteResponse(stream, 200, "application/json", Encoding.UTF8.GetBytes("{\"ok\":true}"));
+            }
+            else if (method == "GET" && path == "/__codex-ping")
+            {
+                WriteResponse(stream, 200, "application/json", Encoding.UTF8.GetBytes("{\"ok\":true}"));
             }
             else if (method == "POST" && path == "/__codex-save")
             {

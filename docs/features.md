@@ -200,6 +200,11 @@ edits. For one-time migration, the launcher still serves a read-only
 `GET /codex-edits.json` for sidecar files written by older exe builds into
 `%LocalAppData%\MultiverseCodex`; the app merges that file into the build on
 startup (`mergeLegacySidecarEdits` in `src/App.tsx`; local data wins per key)
-but never writes the sidecar again. Deployed static builds and `file://`
-fallbacks have no such endpoint; `localStorage` stays the only persistence
-layer there.
+but never writes the sidecar again. The launcher never falls back to
+`file://`: the app is always served over loopback HTTP, so any default browser
+(Firefox, Chrome, Edge, …) gets the save endpoint. Since the browser runs as a
+separate process, the launcher stays alive on a 2s app heartbeat
+(`GET /__codex-ping`) and exits when the app sends a `POST /__codex-shutdown`
+beacon at close (with a quiet-period timeout as a backstop). Deployed static
+builds have no such endpoint; `localStorage` stays the only persistence layer
+there.
