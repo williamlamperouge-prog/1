@@ -96,3 +96,45 @@ export function insertCardIdAt(
   merged.splice(clamped, 0, newId);
   saveCardOrder(orderKey, merged);
 }
+
+/**
+ * Moves a block of ids (kept in their current relative order) so it starts at
+ * `targetIndex` of the list after the block itself is removed. Returns the new
+ * order; the input list is not modified.
+ */
+export function moveIdBlock(
+  ids: string[],
+  blockIds: string[],
+  targetIndex: number,
+): string[] {
+  const blockSet = new Set(blockIds);
+  const block = ids.filter((id) => blockSet.has(id));
+  if (block.length === 0) return ids;
+  const rest = ids.filter((id) => !blockSet.has(id));
+  const clamped = Math.max(0, Math.min(targetIndex, rest.length));
+  return [...rest.slice(0, clamped), ...block, ...rest.slice(clamped)];
+}
+
+/**
+ * Shifts a block of ids one slot left (-1) or right (+1) within `ids`,
+ * preserving their relative order. Returns null when the block cannot move
+ * (empty, not present, or already at the edge).
+ */
+export function shiftIdBlock(
+  ids: string[],
+  blockIds: string[],
+  offset: -1 | 1,
+): string[] | null {
+  const blockSet = new Set(blockIds);
+  const firstIdx = ids.findIndex((id) => blockSet.has(id));
+  if (firstIdx === -1) return null;
+  const lastIdx = ids.reduce(
+    (last, id, idx) => (blockSet.has(id) ? idx : last),
+    -1,
+  );
+  if (offset === -1 && firstIdx === 0) return null;
+  if (offset === 1 && lastIdx === ids.length - 1) return null;
+  const blockCount = lastIdx - firstIdx + 1;
+  const targetIndex = offset === -1 ? firstIdx - 1 : lastIdx + 2 - blockCount;
+  return moveIdBlock(ids, blockIds, targetIndex);
+}

@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { GripVertical } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, GripVertical, X } from "lucide-react";
 import {
   loadCardOrder,
   mergeCardOrder,
+  moveIdBlock,
   saveCardOrder,
+  shiftIdBlock,
 } from "../utils/cardOrder";
 
 export interface ReorderableGridItem {
@@ -20,9 +22,10 @@ interface ReorderableCardGridProps {
 }
 
 /**
- * Card grid with drag-and-drop reordering (works across rows) and ghost
- * quick-add strips between neighbouring cards. The visual order persists to
- * localStorage keyed by `orderKey`.
+ * Card grid with drag-and-drop reordering (works across rows), multi-select
+ * entry moving (checkbox-select several cards, then drag or nudge them as one
+ * block), and ghost quick-add strips between neighbouring cards. The visual
+ * order persists to localStorage keyed by `orderKey`.
  */
 export const ReorderableCardGrid: React.FC<ReorderableCardGridProps> = ({
   orderKey,
@@ -47,16 +50,61 @@ export const ReorderableCardGrid: React.FC<ReorderableCardGridProps> = ({
     id: string;
     before: boolean;
   } | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    setSelectedIds(new Set());
+  }, [orderKey]);
 
   const clearDragState = () => {
     setDraggingId(null);
     setDropHint(null);
   };
 
+  const toggleSelected = (id: string, rangeAnchor: boolean) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (rangeAnchor) {
+        const ids = orderedItems.map((item) => item.id);
+        const anchor = prev.size > 0
+          ? ids.findIndex((cid) => prev.has(cid))
+          : -1;
+        const target = ids.indexOf(id);
+        if (anchor !== -1 && target !== -1 && anchor !== target) {
+          for (
+            let i = Math.min(anchor, target);
+            i <= Math.max(anchor, target);
+            i++
+          ) {
+            next.add(ids[i]);
+          }
+          return next;
+        }
+      }
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+
   const handleDragStart = (id: string) => (e: React.DragEvent) => {
     setDraggingId(id);
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", id);
+  };
+
+  const commitOrder = (ids: string[]) => {
+    saveCardOrder(orderKey, ids);
+    setStoredOrder(ids);
+  };
+
+  const shiftSelection = (offset: -1 | 1) => {
+    const ids = orderedItems.map((item) => item.id);
+    const next = shiftIdBlock(ids, [...selectedIds], offset);
+    if (next) commitOrder(next);
   };
 
   const handleDragOver = (id: string) => (e: React.DragEvent) => {
@@ -77,40 +125,105 @@ export const ReorderableCardGrid: React.FC<ReorderableCardGridProps> = ({
       return;
     }
     const ids = orderedItems.map((item) => item.id);
-    const fromIndex = ids.indexOf(draggingId);
     const targetIndex = ids.indexOf(id);
-    if (fromIndex === -1 || targetIndex === -1) {
+    if (targetIndex === -1 || !ids.includes(draggingId)) {
       clearDragState();
       return;
     }
     const insertAt =
       dropHint?.id === id && !dropHint.before ? targetIndex + 1 : targetIndex;
-    ids.splice(fromIndex, 1);
-    ids.splice(fromIndex < insertAt ? insertAt - 1 : insertAt, 0, draggingId);
-    saveCardOrder(orderKey, ids);
-    setStoredOrder(ids);
+    const movingIds =
+      selectedIds.has(draggingId) && selectedIds.size > 1
+        ? [...selectedIds]
+        : [draggingId];
+    const anchorCount = movingIds.filter(
+      (cid) => ids.indexOf(cid) < insertAt,
+    ).length;
+    commitOrder(moveIdBlock(ids, movingIds, insertAt - anchorCount));
     clearDragState();
   };
 
-  return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-      {orderedItems.map((item, index) => {
-        const isDropTarget = dropHint?.id === item.id && draggingId !== null;
-        return (
-          <div
-            key={item.id}
-            className="group/card relative"
-            onDragOver={handleDragOver(item.id)}
-            onDrop={handleDrop(item.id)}
-            onDragLeave={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget as Node)) {
-                setDropHint(null);
-              }
-            }}
-          >
-            {item.node}
+  const selectionCount = selectedIds.size;
 
-            {isDropTarget && (
+  return (
+    <div>
+      {selectionCount > 0 && (
+        <div
+          role="toolbar"
+          aria-label="Move selected entries"
+          className="mb-3 flex flex-wrap items-center gap-2 rounded border border-[#FACC15] bg-[#060910]/95 px-3 py-2 text-xs text-[#FACC15]"
+        >
+          <span className="font-medium">
+            {selectionCount} selected
+          </span>
+          <button
+            type="button"
+            aria-label="Move selected entries left"
+            title="Move selection left"
+            onClick={() => shiftSelection(-1)}
+            className="flex h-7 w-7 items-center justify-center rounded border border-[#856414] text-[#CA8A04] hover:border-[#FACC15] hover:text-[#FACC15]"
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            aria-label="Move selected entries right"
+            title="Move selection right"
+            onClick={() => shiftSelection(1)}
+            className="flex h-7 w-7 items-center justify-center rounded border border-[#856414] text-[#CA8A04] hover:border-[#FACC15] hover:text-[#FACC15]"
+          >
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedIds(new Set())}
+            className="inline-flex items-center gap-1 rounded border border-[#856414] px-2 py-1 font-medium text-[#CBD5E1] hover:border-[#FB923C] hover:text-[#FB923C]"
+          >
+            <X className="h-3 w-3" aria-hidden="true" />
+            <span>Clear selection</span>
+          </button>
+          <span className="text-[#94A3B8]">
+            Drag any selected card to move them together
+          </span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {orderedItems.map((item, index) => {
+          const isDropTarget = dropHint?.id === item.id && draggingId !== null;
+          const isSelected = selectedIds.has(item.id);
+          return (
+            <div
+              key={item.id}
+              className={`group/card relative rounded-md ${
+                isSelected ? 'outline outline-2 outline-[#FACC15]' : ''
+              }`}
+              onDragOver={handleDragOver(item.id)}
+              onDrop={handleDrop(item.id)}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                  setDropHint(null);
+                }
+              }}
+            >
+              {item.node}
+
+              <button
+                type="button"
+                aria-pressed={isSelected}
+                aria-label={`Select ${`card ${index + 1}`} for multi-move`}
+                title={isSelected ? 'Deselect (Shift-click for range)' : 'Select for multi-move (Shift-click for range)'}
+                onClick={(e) => toggleSelected(item.id, e.shiftKey)}
+                className={`absolute left-2 top-2 z-20 flex h-6 w-6 items-center justify-center rounded border transition-opacity ${
+                  isSelected
+                    ? 'border-[#FACC15] bg-[#1B2B5C] text-[#FACC15] opacity-100'
+                    : 'border-[#856414] bg-[#060910]/90 text-transparent hover:text-[#CA8A04] opacity-0 group-hover/card:opacity-100 focus-visible:opacity-100'
+                }`}
+              >
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+
+              {isDropTarget && (
               <div
                 aria-hidden="true"
                 className={`absolute inset-y-0 z-10 w-1 rounded bg-[#FACC15] shadow-[0_0_8px_#FACC15] ${
@@ -180,6 +293,7 @@ export const ReorderableCardGrid: React.FC<ReorderableCardGridProps> = ({
           </button>
         </div>
       )}
+      </div>
     </div>
   );
 };
