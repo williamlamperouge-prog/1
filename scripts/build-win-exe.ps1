@@ -138,6 +138,7 @@ internal static class Program
             "MultiverseCodex");
         Directory.CreateDirectory(dataDir);
         repoRoot = FindRepoRoot();
+        Log("launcher started; repoRoot=" + (repoRoot ?? "(none found)"));
 
         Assembly asm = Assembly.GetExecutingAssembly();
         using (Stream resource = asm.GetManifestResourceStream("app.html"))
@@ -371,13 +372,20 @@ internal static class Program
             {
                 int length = GetContentLength(header);
                 byte[] body = ReadBody(stream, length);
-                if (body != null && WriteSourceEdits(body))
+                string error = body == null ? "request body missing" : WriteSourceEdits(body);
+                if (error == null)
                 {
+                    Log("save ok (" + length + " bytes)");
                     WriteResponse(stream, 200, "application/json", Encoding.UTF8.GetBytes("{\"ok\":true}"));
                 }
                 else
                 {
-                    WriteResponse(stream, 500, "application/json", Encoding.UTF8.GetBytes("{\"ok\":false}"));
+                    Log("save refused: " + error);
+                    WriteResponse(
+                        stream,
+                        500,
+                        "application/json",
+                        Encoding.UTF8.GetBytes("{\"ok\":false,\"error\":" + JsonString(error) + "}"));
                 }
             }
             else
@@ -475,6 +483,21 @@ internal static class Program
     }
 
     // Walks up from the exe looking for a src/data/cyoaGroups.ts checkout.
+    private static void Log(string message)
+    {
+        try
+        {
+            string exePath = Assembly.GetExecutingAssembly().Location;
+            string logPath = Path.Combine(Path.GetDirectoryName(exePath), "MultiverseCodex.log");
+            File.AppendAllText(
+                logPath,
+                DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss") + " " + message + Environment.NewLine);
+        }
+        catch
+        {
+        }
+    }
+
     private static string FindRepoRoot()
     {
         try
@@ -770,11 +793,29 @@ internal static class Program
         return Convert.ToString(value);
     }
 
-    private static bool WriteSourceEdits(byte[] body)
+    private static void WriteSourceFile(string path, string content)
     {
-        if (repoRoot == null || body == null || body.Length == 0 || body[0] != (byte)'{')
+        try
         {
-            return false;
+            File.WriteAllText(path, content, new UTF8Encoding(false));
+        }
+        catch (UnauthorizedAccessException)
+        {
+            File.SetAttributes(path, File.GetAttributes(path) & ~FileAttributes.ReadOnly);
+            File.WriteAllText(path, content, new UTF8Encoding(false));
+        }
+    }
+
+    // Returns null on success, or the reason the payload was refused.
+    private static string WriteSourceEdits(byte[] body)
+    {
+        if (repoRoot == null)
+        {
+            return "no checkout found: src/data/cyoaGroups.ts does not exist in any folder above the exe";
+        }
+        if (body == null || body.Length == 0 || body[0] != (byte)'{')
+        {
+            return "request body is not a JSON object";
         }
         try
         {
@@ -782,7 +823,7 @@ internal static class Program
             var payload = serializer.Deserialize<Dictionary<string, object>>(Encoding.UTF8.GetString(body));
             if (payload == null)
             {
-                return false;
+                return "payload could not be parsed as JSON";
             }
             var overrides = SanitizeOverrides(payload.ContainsKey("entryOverrides") ? payload["entryOverrides"] : null);
             var customGroups = SanitizeList(
@@ -840,15 +881,23 @@ internal static class Program
                 {
                     continue;
                 }
-                File.WriteAllText(Path.Combine(repoRoot, "src", "data", name), next, new UTF8Encoding(false));
+                WriteSourceFile(Path.Combine(repoRoot, "src", "data", name), next);
             }
             // Accepted payload: mirror the dev middleware, which returns ok even
             // when nothing changed (close-time flushes resend the same edits).
-            return true;
+            return null;
         }
-        catch
+        catch (UnauthorizedAccessException ex)
         {
-            return false;
+            return "cannot write to src\\data (file read-only or access denied): " + ex.Message;
+        }
+        catch (IOException ex)
+        {
+            return "cannot write to src\\data (file in use?): " + ex.Message;
+        }
+        catch (Exception ex)
+        {
+            return "save failed: " + ex.GetType().Name + ": " + ex.Message;
         }
     }
 

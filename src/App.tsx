@@ -393,11 +393,18 @@ function AppShell() {
         headers: { 'Content-Type': 'application/json' },
         body: payload,
       })
-        .then((res) => {
+        .then(async (res) => {
           if (res.ok) return;
           // Endpoint refused the write (e.g. exe run outside a checkout).
           saveEndpointUnavailable.current = true;
-          setNotice('Edits could not be saved to the data files; they remain in this browser only.');
+          let detail = '';
+          try {
+            const data = await res.json();
+            if (data && typeof data.error === 'string') detail = ' (' + data.error + ')';
+          } catch {
+            // Response body was not JSON; keep the generic notice
+          }
+          setNotice('Edits could not be saved to the data files; they remain in this browser only.' + detail);
         })
         .catch(() => {
           // Network-level failure (e.g. file:// page): stop retrying; localStorage still holds the edits
