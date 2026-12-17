@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Persisted-edits hardening: durable deletions (`deletedIds` tombstones) so deleted forged content stays deleted across stale data files and the legacy sidecar; an Edits Backup modal (export/import the persisted-edit slice, the production persistence path on hosts without the write-back endpoint); undo/redo (Ctrl+Z / Ctrl+Shift+Z) over inline edits, forge actions and reorders; worker-backed compendium filtering with accent- and punctuation-insensitive search; prerequisite tokens migrate from title strings to stable entry ids on load.
+- Shared zod validation module (`src/utils/persistedEditsSchema.ts`) used by the app loaders, the legacy sidecar merge, backup imports, and the node write-back sanitizers, so shape rules can no longer drift between them; malformed `optionRanks`/`customInputs` values are now dropped on load.
+- Central storage module (`src/utils/storage.ts`) that all `localStorage` features save through, surfacing quota/unavailable errors as a sticky notice instead of swallowing them; data-file write-back is atomic (temp file + rename).
+
+### Changed
+- `App.tsx` save path: the two independent debounced writes (localStorage + save endpoint) are unified into one coordinated pipeline; the save-endpoint failure latch resets on visibility change or a successful launcher heartbeat; save-failure notices are sticky until dismissed; an unsaved-changes flag detects crashes inside the debounce window; corrupt or newer-version payloads are preserved in backup keys instead of being silently overwritten.
+- `mergeLegacySidecarEdits` merges custom groups per id (sidecar-only options fold in, local versions win, conflicts are reported) and the sidecar migration runs exactly once per profile.
+- `EntryOverride` no longer stores a redundant inner `id` (the override map key is the id); `PERSISTED_SCHEMA_VERSION` bumped to 3.
+
+### Added
 - Multi-select entry moving: card grids (compendium, section panels, powers) gain a per-card selection checkbox (shift-click for ranges) and, when anything is selected, a toolbar that moves the whole selection left/right or via dragging any selected card, preserving relative order.
 - Side-by-side collapsible folder layout for the compendium: a List/Folders toggle renders each chapter as a collapsible folder in a multi-column grid with the chapter's groups as nested collapsible subfolders; folder state and layout choice persist to `localStorage`.
 - Double-click rank editing: every card with the inline editor shows a Ranks field (`3; Novice; Adept; Master` format) to set or add rank tiers, persisted as a `maxRank`/`rankLabels` entry override.
