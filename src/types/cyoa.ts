@@ -137,7 +137,6 @@ export interface SettingModifierOption {
 }
 
 export interface EntryOverride {
-  id?: string;
   title?: string;
   universe?: string;
   primaryTag?: string;
@@ -152,6 +151,11 @@ export interface PersistedEdits {
   entryOverrides: Record<string, EntryOverride>;
   customGroups: CyoaGroup[];
   customSectionEntries: SectionEntryOption[];
+  /**
+   * Durable deletions (tombstones): once an id is listed here it stays deleted
+   * even if a stale data file or legacy sidecar re-offers it.
+   */
+  deletedIds?: string[];
 }
 
 export interface CyoaOption {
@@ -228,7 +232,19 @@ export interface BuildState {
   customGroups: CyoaGroup[];
   customSectionEntries: SectionEntryOption[];
   entryOverrides?: Record<string, EntryOverride>;
+  /** Ids of entries the user deleted; tombstoned so stale sources cannot resurrect them. */
+  deletedIds?: string[];
 }
+
+/**
+ * The persisted-edits slice shared by PersistedEdits payloads (data files,
+ * sidecar, backups) and BuildState. Both shapes derive from this type so they
+ * cannot drift apart.
+ */
+export type EditsSlice = Pick<
+  BuildState,
+  'entryOverrides' | 'customGroups' | 'customSectionEntries' | 'deletedIds'
+>;
 
 export interface BuildMetrics {
   startingBudget: number;

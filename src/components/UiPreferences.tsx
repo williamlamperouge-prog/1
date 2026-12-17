@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-
-const UI_PREFS_STORAGE_KEY = 'multiverse_codex_ui_prefs_v1';
+import { readJson, StorageKeys, writeJson } from '../utils/storage';
 
 export interface UiPreferences {
   textScale: number;
@@ -29,10 +28,9 @@ const UiPreferencesContext = createContext<UiPreferences>({
 });
 
 function loadStoredPrefs(): typeof DEFAULT_PREFS {
-  try {
-    const raw = localStorage.getItem(UI_PREFS_STORAGE_KEY);
-    if (!raw) return DEFAULT_PREFS;
-    const parsed = JSON.parse(raw) as Partial<typeof DEFAULT_PREFS>;
+  {
+    const parsed = readJson(StorageKeys.UI_PREFS) as Partial<typeof DEFAULT_PREFS> | null;
+    if (!parsed) return DEFAULT_PREFS;
     return {
       textScale:
         typeof parsed.textScale === 'number'
@@ -43,8 +41,6 @@ function loadStoredPrefs(): typeof DEFAULT_PREFS {
         typeof parsed.showPrerequisites === 'boolean' ? parsed.showPrerequisites : true,
       showLedger: typeof parsed.showLedger === 'boolean' ? parsed.showLedger : true,
     };
-  } catch {
-    return DEFAULT_PREFS;
   }
 }
 
@@ -52,11 +48,8 @@ export const UiPreferencesProvider: React.FC<{ children: React.ReactNode }> = ({
   const [prefs, setPrefs] = useState(loadStoredPrefs);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(UI_PREFS_STORAGE_KEY, JSON.stringify(prefs));
-    } catch {
-      // Ignore storage quota errors
-    }
+    // Storage failures are reported centrally by the storage module.
+    writeJson(StorageKeys.UI_PREFS, prefs);
     document.documentElement.style.fontSize = `${Math.round(16 * prefs.textScale)}px`;
   }, [prefs]);
 

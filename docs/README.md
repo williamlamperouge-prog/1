@@ -10,6 +10,7 @@ Documentation for the Multiverse Codex interactive CYOA character builder
 | [UI](ui.md) | Component tree, workspaces, section panels, ledger sidebar, and shared primitives. |
 | [Settings Menu](setting-section.md) | The Setting & World Modifiers panel (`SettingView.tsx`): categories, universe filters, and inline edits. |
 | [Roadmap](roadmap.md) | Fifty candidate feature ideas for future change requests, grouped by area. |
+| [Persistence](persistence.md) | The three persistence layers (browser state, data-file write-back, legacy sidecar), authority rules, tombstones, backups, and schema versioning. |
 
 ## Quick orientation
 

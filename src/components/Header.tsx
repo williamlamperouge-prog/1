@@ -9,6 +9,11 @@ interface HeaderProps {
   onOpenExport: () => void;
   onOpenIdList: () => void;
   onOpenIdEditor: () => void;
+  onOpenEditsBackup: () => void;
+  onUndo: () => void;
+  onRedo: () => void;
+  canUndo: boolean;
+  canRedo: boolean;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -17,6 +22,11 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenExport,
   onOpenIdList,
   onOpenIdEditor,
+  onOpenEditsBackup,
+  onUndo,
+  onRedo,
+  canUndo,
+  canRedo,
 }) => {
   const navItems: { id: WorkspaceTab; label: string; shortLabel: string }[] = [
     { id: 'deck', label: 'CYOA Sections', shortLabel: 'Sections' },
@@ -62,7 +72,35 @@ export const Header: React.FC<HeaderProps> = ({
           })}
         </nav>
 
-        <div className="shrink-0">
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={onUndo}
+            disabled={!canUndo}
+            aria-label="Undo last edit"
+            title="Undo (Ctrl+Z)"
+            className="rounded border border-[#856414] bg-black px-2.5 py-2 text-xs font-medium text-[#CBD5E1] hover:border-[#FACC15] hover:text-[#FACC15] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            &#8630;
+          </button>
+          <button
+            type="button"
+            onClick={onRedo}
+            disabled={!canRedo}
+            aria-label="Redo edit"
+            title="Redo (Ctrl+Shift+Z)"
+            className="rounded border border-[#856414] bg-black px-2.5 py-2 text-xs font-medium text-[#CBD5E1] hover:border-[#FACC15] hover:text-[#FACC15] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            &#8631;
+          </button>
+          <button
+            type="button"
+            onClick={onOpenEditsBackup}
+            title="Export or import persisted edits (works on any host)"
+            className="rounded border border-[#856414] bg-black px-3 py-2 text-xs font-medium text-[#EAB308] hover:border-[#FACC15] whitespace-nowrap"
+          >
+            Edits Backup
+          </button>
           <button
             type="button"
             onClick={onOpenExport}

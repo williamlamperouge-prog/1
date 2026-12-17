@@ -78,14 +78,16 @@ describe('mergeLegacySidecarEdits (legacy offline exe sidecar migration)', () =>
       ],
     });
 
-    expect(merged.customGroups.map((g) => g.id)).toEqual(['group-1-custom', 'group-2-custom']);
-    expect(merged.customSectionEntries.map((e) => e.id)).toEqual(['custom-sec-1']);
-    expect(merged.entryOverrides?.['mind-palace']?.title).toBe('Local Title');
+    expect(merged.state.customGroups.map((g) => g.id)).toEqual(['group-1-custom', 'group-2-custom']);
+    expect(merged.state.customSectionEntries.map((e) => e.id)).toEqual(['custom-sec-1']);
+    expect(merged.state.entryOverrides?.['mind-palace']?.title).toBe('Local Title');
+    // Local and sidecar disagree on the 'mind-palace' override; local wins and is reported.
+    expect(merged.conflicts).toContain('mind-palace');
   });
 
   it('returns the local state untouched for malformed sidecar payloads', () => {
-    expect(mergeLegacySidecarEdits(localState, null)).toBe(localState);
-    expect(mergeLegacySidecarEdits(localState, 'nope')).toBe(localState);
+    expect(mergeLegacySidecarEdits(localState, null).state).toBe(localState);
+    expect(mergeLegacySidecarEdits(localState, 'nope').state).toBe(localState);
   });
 });
 

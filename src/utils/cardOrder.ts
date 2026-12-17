@@ -1,12 +1,10 @@
-const CARD_ORDER_STORAGE_KEY = "multiverse_codex_card_order_v1";
+import { readJson, StorageKeys, writeJson } from "./storage";
 
 type CardOrderMap = Record<string, string[]>;
 
 function loadOrderMap(): CardOrderMap {
-  try {
-    const raw = localStorage.getItem(CARD_ORDER_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as unknown;
+  {
+    const parsed = readJson(StorageKeys.CARD_ORDER);
     if (
       typeof parsed !== "object" ||
       parsed === null ||
@@ -22,17 +20,12 @@ function loadOrderMap(): CardOrderMap {
       map[key] = value.filter((id): id is string => typeof id === "string");
     }
     return map;
-  } catch {
-    return {};
   }
 }
 
 function saveOrderMap(map: CardOrderMap): void {
-  try {
-    localStorage.setItem(CARD_ORDER_STORAGE_KEY, JSON.stringify(map));
-  } catch {
-    // Ignore storage quota errors; ordering falls back to the default.
-  }
+  // Storage failures are reported centrally by the storage module.
+  writeJson(StorageKeys.CARD_ORDER, map);
 }
 
 export function loadCardOrder(orderKey: string): string[] {
