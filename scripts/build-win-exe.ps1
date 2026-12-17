@@ -871,14 +871,25 @@ internal static class Program
 
 Set-Content -Path $TempCs -Value $LauncherCode -Encoding UTF8
 
-& $CscPath `
+$Running = Get-Process -Name 'MultiverseCodex' -ErrorAction SilentlyContinue
+if ($Running) {
+  throw 'MultiverseCodex.exe is currently running (its launcher keeps a save server alive). Close it (and its browser window), then run this build again.'
+}
+
+$CscLog = & $CscPath `
   /nologo `
   /target:winexe `
   /optimize+ `
   "/out:$ExePath" `
   "/resource:$HtmlPath,app.html" `
   "/r:System.Web.Extensions.dll" `
-  $TempCs
+  $TempCs 2>&1
+if ($LASTEXITCODE -ne 0) {
+  $CscLog | ForEach-Object { Write-Host $_ }
+  Remove-Item -Path $TempCs -Force -ErrorAction SilentlyContinue
+  throw "csc.exe failed with exit code $LASTEXITCODE; the previous dist\MultiverseCodex.exe (if any) was left untouched."
+}
+if ($CscLog) { $CscLog | ForEach-Object { Write-Host $_ } }
 
 Remove-Item -Path $TempCs -Force -ErrorAction SilentlyContinue
 
