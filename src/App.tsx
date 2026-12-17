@@ -13,8 +13,8 @@ import type {
   CyoaGroup,
   CyoaOption,
   CyoaTag,
+  EditsSlice,
   EntryOverride,
-  EntrySectionType,
   SectionEntryOption,
   SectionId,
 } from './types/cyoa';
@@ -70,15 +70,54 @@ import { CustomForgeView } from './components/CustomForgeView';
 import { BuildSummaryView } from './components/BuildSummaryView';
 import { BuildLedgerSidebar } from './components/BuildLedgerSidebar';
 import { ExportSheetModal } from './components/ExportSheetModal';
+import { EditsBackupModal } from './components/EditsBackupModal';
+import {
+  applyEditsSlice,
+  emptyEditsHistory,
+  extractEditsSlice,
+  recordEditsChange,
+  redoEdits,
+  undoEdits,
+  type EditsHistoryState,
+} from './utils/editsHistory';
+import { buildRequiresIdIndex, normalizeRequiresToIds } from './utils/requireIds';
+import {
+  shapeDeletedIds,
+  shapeGroupList,
+  shapeOverrideMap,
+  shapeSectionEntryList,
+} from './utils/persistedEditsSchema';
+import {
+  onStorageError,
+  readRaw,
+  removeKey,
+  StorageKeys,
+  writeJson,
+  writeRaw,
+} from './utils/storage';
+import { applyStateTombstones, applyTombstonesToGroups, withTombstones } from './utils/tombstones';
 
-const STORAGE_KEY = 'multiverse_codex_build_v1';
-/** Bump when the persisted shape changes; newer payloads fall back to defaults. */
-const PERSISTED_SCHEMA_VERSION = 2;
+const STORAGE_KEY = StorageKeys.BUILD_STATE;
+/**
+ * Bump when the persisted shape changes; newer payloads fall back to defaults
+ * (with the raw payload preserved under a backup key). See docs/persistence.md
+ * for the versioning rules.
+ *
+ * v3: entry overrides no longer carry a redundant inner id; deletedIds adds
+ * durable deletions (tombstones); numbers are canonicalized through the shared
+ * zod schemas in src/utils/persistedEditsSchema.ts.
+ */
+const PERSISTED_SCHEMA_VERSION = 3;
+
+/** Transient notices auto-dismiss; sticky notices stay until dismissed. */
+interface NoticeState {
+  message: string;
+  sticky: boolean;
+}
 
 import {
   CYOA_CHAPTER_VALUES as CHAPTER_VALUES_SRC,
   CYOA_TAG_VALUES as TAG_VALUES_SRC,
-  ENTRY_SECTIONS,
   PERSISTED_EDITS as CONSTANTS_PERSISTED_EDITS,
 } from './data/constants';
 import { PERSISTED_EDITS as SECTIONS_PERSISTED_EDITS } from './data/sectionsCatalog';
@@ -90,101 +129,8 @@ function isRecord(val: unknown): val is Record<string, unknown> {
   return typeof val === 'object' && val !== null && !Array.isArray(val);
 }
 
-function entryOverrideOrEmpty(val: unknown): EntryOverride {
-  if (!isRecord(val)) return {};
-  const override: EntryOverride = {};
-  if (typeof val.id === 'string') override.id = val.id;
-  if (typeof val.title === 'string') override.title = val.title;
-  if (typeof val.universe === 'string') override.universe = val.universe;
-  if (typeof val.primaryTag === 'string') override.primaryTag = val.primaryTag;
-  if (Array.isArray(val.requires)) override.requires = stringArrayOrEmpty(val.requires);
-  if (typeof val.description === 'string') override.description = val.description;
-  if (typeof val.cpDelta === 'number') override.cpDelta = val.cpDelta;
-  if (typeof val.maxRank === 'number') override.maxRank = val.maxRank;
-  if (Array.isArray(val.rankLabels)) override.rankLabels = stringArrayOrEmpty(val.rankLabels);
-  return override;
-}
-
 function entryOverrideMapOrEmpty(val: unknown): Record<string, EntryOverride> {
-  if (!isRecord(val)) return {};
-  const map: Record<string, EntryOverride> = {};
-  for (const [key, value] of Object.entries(val)) {
-    map[key] = entryOverrideOrEmpty(value);
-  }
-  return map;
-}
-
-function cyoaOptionsOrEmpty(val: unknown): CyoaOption[] {
-  if (!Array.isArray(val)) return [];
-  const options: CyoaOption[] = [];
-  for (const item of val) {
-    if (!isRecord(item)) continue;
-    if (
-      typeof item.id !== 'string' ||
-      typeof item.title !== 'string' ||
-      typeof item.universe !== 'string' ||
-      typeof item.description !== 'string' ||
-      typeof item.cpDelta !== 'number'
-    ) {
-      continue;
-    }
-    const option: CyoaOption = {
-      id: item.id,
-      title: item.title,
-      universe: item.universe,
-      tags: Array.isArray(item.tags)
-        ? item.tags.filter(
-            (tag): tag is CyoaTag => typeof tag === 'string' && CYOA_TAG_VALUES.includes(tag as CyoaTag)
-          )
-        : [],
-      cpDelta: item.cpDelta,
-      description: item.description,
-    };
-    if (typeof item.originalTitle === 'string') option.originalTitle = item.originalTitle;
-    if (Array.isArray(item.requires)) option.requires = stringArrayOrEmpty(item.requires);
-    if (Array.isArray(item.grantsTags)) option.grantsTags = stringArrayOrEmpty(item.grantsTags);
-    if (typeof item.maxRank === 'number') option.maxRank = item.maxRank;
-    if (Array.isArray(item.rankLabels)) option.rankLabels = stringArrayOrEmpty(item.rankLabels);
-    if (typeof item.customInputLabel === 'string') option.customInputLabel = item.customInputLabel;
-    if (typeof item.customInputPlaceholder === 'string') {
-      option.customInputPlaceholder = item.customInputPlaceholder;
-    }
-    if (item.isCustom === true) option.isCustom = true;
-    options.push(option);
-  }
-  return options;
-}
-
-function customGroupsOrEmpty(val: unknown): CyoaGroup[] {
-  if (!Array.isArray(val)) return [];
-  const groups: CyoaGroup[] = [];
-  for (const item of val) {
-    if (!isRecord(item)) continue;
-    if (
-      typeof item.id !== 'string' ||
-      typeof item.number !== 'string' ||
-      typeof item.title !== 'string' ||
-      typeof item.subtitle !== 'string' ||
-      !CYOA_CHAPTER_VALUES.includes(item.chapter as CyoaGroup['chapter']) ||
-      !Array.isArray(item.options)
-    ) {
-      continue;
-    }
-    const group: CyoaGroup = {
-      id: item.id,
-      number: item.number,
-      title: item.title,
-      subtitle: item.subtitle,
-      chapter: item.chapter as CyoaGroup['chapter'],
-      options: cyoaOptionsOrEmpty(item.options),
-    };
-    if (item.polarity === 'perk' || item.polarity === 'drawback' || item.polarity === 'mixed') {
-      group.polarity = item.polarity;
-    }
-    if (item.isCustom === true) group.isCustom = true;
-    groups.push(group);
-  }
-  return groups;
+  return shapeOverrideMap(val);
 }
 
 const DEFAULT_STATE: BuildState = {
@@ -205,8 +151,9 @@ const DEFAULT_STATE: BuildState = {
   selectedOptionIds: [],
   optionRanks: {},
   customInputs: {},
-  customGroups: customGroupsOrEmpty(PERSISTED_EDITS.customGroups),
-  customSectionEntries: customSectionEntriesOrEmpty(PERSISTED_EDITS.customSectionEntries),
+  customGroups: shapeGroupList(PERSISTED_EDITS.customGroups),
+  customSectionEntries: shapeSectionEntryList(PERSISTED_EDITS.customSectionEntries),
+  deletedIds: [],
   entryOverrides: entryOverrideMapOrEmpty({
     ...CONSTANTS_PERSISTED_EDITS.entryOverrides,
     ...SECTIONS_PERSISTED_EDITS.entryOverrides,
@@ -216,130 +163,234 @@ const DEFAULT_STATE: BuildState = {
   }),
 };
 
-const VALID_ENTRY_SECTIONS: readonly EntrySectionType[] = ENTRY_SECTIONS;
-
-function customSectionEntriesOrEmpty(val: unknown): SectionEntryOption[] {
-  if (!Array.isArray(val)) return [];
-  return val.filter(
-    (item): item is SectionEntryOption =>
-      Boolean(item) &&
-      typeof item === 'object' &&
-      typeof (item as SectionEntryOption).id === 'string' &&
-      typeof (item as SectionEntryOption).title === 'string' &&
-      VALID_ENTRY_SECTIONS.includes((item as SectionEntryOption).section)
-  );
-}
-
 function stringArrayOrEmpty(val: unknown): string[] {
   return Array.isArray(val) ? val.filter((x): x is string => typeof x === 'string') : [];
 }
 
-function loadInitialState(): BuildState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_STATE;
-    const parsed = JSON.parse(raw) as Partial<BuildState> & { schemaVersion?: number };
-    if (typeof parsed.schemaVersion === 'number' && parsed.schemaVersion > PERSISTED_SCHEMA_VERSION) {
-      return DEFAULT_STATE; // Saved by a newer version of the app.
+/** Rank values must be finite numbers >= 1; anything else is dropped. */
+function shapeRankMap(val: unknown): Record<string, number> {
+  if (!isRecord(val)) return {};
+  const out: Record<string, number> = {};
+  for (const [key, value] of Object.entries(val)) {
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      out[key] = Math.max(1, Math.round(value));
     }
-    return {
-      characterName:
-        typeof parsed.characterName === 'string'
-          ? parsed.characterName
-          : DEFAULT_STATE.characterName,
-      startingBudget:
-        typeof parsed.startingBudget === 'number'
-          ? parsed.startingBudget
-          : DEFAULT_STATE.startingBudget,
-      selectedDifficultyId:
-        typeof parsed.selectedDifficultyId === 'string'
-          ? parsed.selectedDifficultyId
-          : DEFAULT_STATE.selectedDifficultyId,
-      selectedOriginId:
-        typeof parsed.selectedOriginId === 'string'
-          ? parsed.selectedOriginId
-          : null,
-      selectedPowersOriginId:
-        typeof parsed.selectedPowersOriginId === 'string'
-          ? parsed.selectedPowersOriginId
-          : null,
-      selectedScenarioId:
-        typeof parsed.selectedScenarioId === 'string'
-          ? parsed.selectedScenarioId
-          : null,
-      selectedMetaIds: stringArrayOrEmpty(parsed.selectedMetaIds),
-      selectedCharacterIds: stringArrayOrEmpty(parsed.selectedCharacterIds),
-      selectedPowerIds: stringArrayOrEmpty(parsed.selectedPowerIds),
-      selectedSkillIds: stringArrayOrEmpty(parsed.selectedSkillIds),
-      selectedItemIds: stringArrayOrEmpty(parsed.selectedItemIds),
-      selectedCompanionIds: stringArrayOrEmpty(parsed.selectedCompanionIds),
-      selectedMissionIds: stringArrayOrEmpty(parsed.selectedMissionIds),
-      selectedSettingModifierIds: stringArrayOrEmpty(parsed.selectedSettingModifierIds),
-      selectedOptionIds: stringArrayOrEmpty(parsed.selectedOptionIds),
-      optionRanks:
-        parsed.optionRanks && typeof parsed.optionRanks === 'object'
-          ? parsed.optionRanks
-          : {},
-      customInputs:
-        parsed.customInputs && typeof parsed.customInputs === 'object'
-          ? parsed.customInputs
-          : {},
-      customGroups: Array.isArray(parsed.customGroups)
-        ? customGroupsOrEmpty(parsed.customGroups)
-        : DEFAULT_STATE.customGroups,
-      customSectionEntries: Array.isArray(parsed.customSectionEntries)
-        ? customSectionEntriesOrEmpty(parsed.customSectionEntries)
-        : DEFAULT_STATE.customSectionEntries,
-      entryOverrides:
-        parsed.entryOverrides !== undefined && parsed.entryOverrides !== null
-          ? entryOverrideMapOrEmpty(parsed.entryOverrides)
-          : DEFAULT_STATE.entryOverrides,
-    };
-  } catch {
-    return DEFAULT_STATE;
   }
+  return out;
+}
+
+/** Custom free-text input values must be strings; anything else is dropped. */
+function shapeCustomInputMap(val: unknown): Record<string, string> {
+  if (!isRecord(val)) return {};
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(val)) {
+    if (typeof value === 'string') out[key] = value;
+  }
+  return out;
+}
+
+interface InitialLoadResult {
+  state: BuildState;
+  /** The stored payload was unreadable; a raw backup was kept under STORAGE_KEY + '.corrupt'. */
+  corrupt: boolean;
+  /** The payload was written by a newer app version; raw data was preserved under STORAGE_KEY + '.future'. */
+  newerVersion: boolean;
+}
+
+function loadInitialState(): InitialLoadResult {
+  const raw = readRaw(STORAGE_KEY);
+  if (!raw) return { state: DEFAULT_STATE, corrupt: false, newerVersion: false };
+  let parsed: Partial<BuildState> & { schemaVersion?: number };
+  try {
+    parsed = JSON.parse(raw) as Partial<BuildState> & { schemaVersion?: number };
+  } catch {
+    // Keep the unreadable payload around instead of letting the next save
+    // overwrite the only copy of the user's data.
+    writeRaw(STORAGE_KEY + '.corrupt', raw);
+    return { state: DEFAULT_STATE, corrupt: true, newerVersion: false };
+  }
+  if (typeof parsed.schemaVersion === 'number' && parsed.schemaVersion > PERSISTED_SCHEMA_VERSION) {
+    writeRaw(STORAGE_KEY + '.future', raw);
+    return { state: DEFAULT_STATE, corrupt: false, newerVersion: true };
+  }
+  // Migrate title-based prerequisite tokens to stable ids while loading, so
+  // newly saved data uses ids and survives renames without the originalTitle
+  // workaround (unknown free-text tokens are preserved as-is).
+  const requiresIndex = buildRequiresIdIndex();
+  const withNormalizedRequires = (overrides: Record<string, EntryOverride>) => {
+    const next: Record<string, EntryOverride> = {};
+    for (const [key, override] of Object.entries(overrides)) {
+      next[key] = { ...override, requires: normalizeRequiresToIds(override.requires, requiresIndex) };
+    }
+    return next;
+  };
+  const state: BuildState = {
+    characterName:
+      typeof parsed.characterName === 'string'
+        ? parsed.characterName
+        : DEFAULT_STATE.characterName,
+    startingBudget:
+      typeof parsed.startingBudget === 'number' && Number.isFinite(parsed.startingBudget)
+        ? parsed.startingBudget
+        : DEFAULT_STATE.startingBudget,
+    selectedDifficultyId:
+      typeof parsed.selectedDifficultyId === 'string'
+        ? parsed.selectedDifficultyId
+        : DEFAULT_STATE.selectedDifficultyId,
+    selectedOriginId:
+      typeof parsed.selectedOriginId === 'string'
+        ? parsed.selectedOriginId
+        : null,
+    selectedPowersOriginId:
+      typeof parsed.selectedPowersOriginId === 'string'
+        ? parsed.selectedPowersOriginId
+        : null,
+    selectedScenarioId:
+      typeof parsed.selectedScenarioId === 'string'
+        ? parsed.selectedScenarioId
+        : null,
+    selectedMetaIds: stringArrayOrEmpty(parsed.selectedMetaIds),
+    selectedCharacterIds: stringArrayOrEmpty(parsed.selectedCharacterIds),
+    selectedPowerIds: stringArrayOrEmpty(parsed.selectedPowerIds),
+    selectedSkillIds: stringArrayOrEmpty(parsed.selectedSkillIds),
+    selectedItemIds: stringArrayOrEmpty(parsed.selectedItemIds),
+    selectedCompanionIds: stringArrayOrEmpty(parsed.selectedCompanionIds),
+    selectedMissionIds: stringArrayOrEmpty(parsed.selectedMissionIds),
+    selectedSettingModifierIds: stringArrayOrEmpty(parsed.selectedSettingModifierIds),
+    selectedOptionIds: stringArrayOrEmpty(parsed.selectedOptionIds),
+    optionRanks: shapeRankMap(parsed.optionRanks),
+    customInputs: shapeCustomInputMap(parsed.customInputs),
+    customGroups: shapeGroupList(parsed.customGroups),
+    customSectionEntries: shapeSectionEntryList(parsed.customSectionEntries),
+    entryOverrides:
+      parsed.entryOverrides !== undefined && parsed.entryOverrides !== null
+        ? withNormalizedRequires(shapeOverrideMap(parsed.entryOverrides))
+        : DEFAULT_STATE.entryOverrides,
+    deletedIds: shapeDeletedIds(parsed.deletedIds),
+  };
+  state.customGroups = state.customGroups.map((group) => ({
+    ...group,
+    options: group.options.map((option) => ({
+      ...option,
+      requires: normalizeRequiresToIds(option.requires, requiresIndex),
+    })),
+  }));
+  state.customSectionEntries = state.customSectionEntries.map((entry) => ({
+    ...entry,
+    requires: normalizeRequiresToIds(entry.requires, requiresIndex),
+  }));
+  return { state, corrupt: false, newerVersion: false };
+}
+
+export interface SidecarMergeReport {
+  state: BuildState;
+  merged: boolean;
+  /** Ids where the sidecar and local content disagreed; the local version won. */
+  conflicts: string[];
 }
 
 /**
  * Folds a legacy launcher sidecar payload (old exe builds wrote edits to a
  * %LocalAppData% codex-edits.json file) into the locally persisted state so
  * existing edits survive the move to localStorage + src/data persistence:
- * local data wins per key, sidecar entries missing locally are added. Sidecar
- * content is validated with the same shapers used for persisted builds.
+ *
+ * - overrides: local wins per key; sidecar-only keys are added;
+ * - custom groups/entries: merged per id. When both sides define the same id
+ *   with different content, the local version wins (sidecar-only options are
+ *   still folded in) and the id is reported as a conflict so the UI can
+ *   surface the divergence instead of resolving it silently;
+ * - tombstoned ids are never resurrected.
+ *
+ * Sidecar content is validated with the same shared schemas used for
+ * persisted builds.
  */
-export function mergeLegacySidecarEdits(local: BuildState, raw: unknown): BuildState {
-  if (!isRecord(raw)) return local;
-  const sidecarGroups = customGroupsOrEmpty(raw.customGroups);
-  const sidecarEntries = customSectionEntriesOrEmpty(raw.customSectionEntries);
-  const sidecarOverrides = entryOverrideMapOrEmpty(raw.entryOverrides);
-  const groupIds = new Set(local.customGroups.map((g) => g.id));
-  const entryIds = new Set(local.customSectionEntries.map((e) => e.id));
+export function mergeLegacySidecarEdits(local: BuildState, raw: unknown): SidecarMergeReport {
+  if (!isRecord(raw)) return { state: local, merged: false, conflicts: [] };
+  const dead = new Set(local.deletedIds ?? []);
+  const sidecarGroups = shapeGroupList(raw.customGroups).filter((g) => !dead.has(g.id));
+  const sidecarEntries = shapeSectionEntryList(raw.customSectionEntries).filter((e) => !dead.has(e.id));
+  const sidecarOverrides = shapeOverrideMap(raw.entryOverrides);
+
+  const conflicts: string[] = [];
+  const localOverrides = local.entryOverrides ?? {};
+  const overrides: Record<string, EntryOverride> = { ...sidecarOverrides };
+  for (const [key, value] of Object.entries(localOverrides)) {
+    const sidecar = sidecarOverrides[key];
+    if (sidecar && JSON.stringify(sidecar) !== JSON.stringify(value)) {
+      conflicts.push(key);
+    }
+    overrides[key] = value;
+  }
+
+  const groupsById = new Map(local.customGroups.map((g) => [g.id, g]));
+  for (const group of sidecarGroups) {
+    const localGroup = groupsById.get(group.id);
+    if (!localGroup) {
+      groupsById.set(group.id, group);
+      continue;
+    }
+    if (JSON.stringify(group) !== JSON.stringify(localGroup)) {
+      conflicts.push(group.id);
+      const localOptionIds = new Set(localGroup.options.map((o) => o.id));
+      groupsById.set(group.id, {
+        ...localGroup,
+        options: [...localGroup.options, ...group.options.filter((o) => !localOptionIds.has(o.id))],
+      });
+    }
+  }
+
+  const entriesById = new Map(local.customSectionEntries.map((e) => [e.id, e]));
+  for (const entry of sidecarEntries) {
+    const localEntry = entriesById.get(entry.id);
+    if (!localEntry) {
+      entriesById.set(entry.id, entry);
+      continue;
+    }
+    if (JSON.stringify(entry) !== JSON.stringify(localEntry)) {
+      conflicts.push(entry.id); // local wins
+    }
+  }
+
   return {
-    ...local,
-    entryOverrides: { ...sidecarOverrides, ...(local.entryOverrides ?? {}) },
-    customGroups: [
-      ...local.customGroups,
-      ...sidecarGroups.filter((g) => !groupIds.has(g.id)),
-    ],
-    customSectionEntries: [
-      ...local.customSectionEntries,
-      ...sidecarEntries.filter((e) => !entryIds.has(e.id)),
-    ],
+    state: {
+      ...local,
+      entryOverrides: overrides,
+      customGroups: [...groupsById.values()],
+      customSectionEntries: [...entriesById.values()],
+    },
+    merged: true,
+    conflicts,
   };
 }
 
 function AppShell() {
   const { showLedger } = useUiPreferences();
-  const [initialLoad] = useState(() =>
-    pruneOrphanedStateKeysWithReport(loadInitialState(), CYOA_GROUPS)
-  );
+  const [initialLoad] = useState(() => {
+    const loaded = loadInitialState();
+    const tombstoned = applyStateTombstones(loaded.state);
+    const pruned = pruneOrphanedStateKeysWithReport(
+      tombstoned,
+      applyTombstonesToGroups(CYOA_GROUPS, tombstoned.deletedIds)
+    );
+    return { ...pruned, corrupt: loaded.corrupt, newerVersion: loaded.newerVersion };
+  });
   const [buildState, setBuildState] = useState<BuildState>(initialLoad.nextState);
+
+  // Tombstone-filtered base groups: entries the user deleted stay removed
+  // from every view, prune pass, and metric for this session.
+  const liveGroups = useMemo(
+    () => applyTombstonesToGroups(CYOA_GROUPS, buildState.deletedIds),
+    [buildState.deletedIds]
+  );
   const [activeWorkspace, setActiveWorkspace] = useState<WorkspaceTab>('deck');
   const [activeSection, setActiveSection] = useState<SectionId>('drawbacks');
   const [expandOriginsInAll, setExpandOriginsInAll] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [backupOpen, setBackupOpen] = useState(false);
   const [idModalMode, setIdModalMode] = useState<'list' | 'editor' | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<NoticeState | null>(null);
+  const setTransientNotice = (message: string) => setNotice({ message, sticky: false });
+  const setStickyNotice = (message: string) => setNotice({ message, sticky: true });
   const [filters, setFilters] = useState<CompendiumFilters>({
     searchQuery: '',
     selectedTag: 'All',
@@ -348,25 +399,130 @@ function AppShell() {
     polarityFilter: 'drawbacks',
   });
 
-  useEffect(() => {
-    // Debounced so rapid edits do not thrash localStorage.
-    const timer = setTimeout(() => {
-      try {
-        localStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify({ schemaVersion: PERSISTED_SCHEMA_VERSION, ...buildState }),
+  // Storage failures (quota exceeded, storage unavailable) surface here once,
+  // for every feature that saves through the storage module.
+  useEffect(
+    () =>
+      onStorageError((key, error) => {
+        const detail =
+          typeof DOMException !== 'undefined' &&
+          error instanceof DOMException &&
+          error.name === 'QuotaExceededError'
+            ? 'storage quota exceeded'
+            : 'storage unavailable';
+        setStickyNotice(
+          'Could not save to ' + key + ' (' + detail + '); your latest changes may be lost on reload.'
         );
-      } catch {
-        // Ignore storage quota errors
-      }
-    }, 400);
-    return () => clearTimeout(timer);
+      }),
+    []
+  );
+
+  // Single coordinated save pipeline: one debounce fans out to localStorage
+  // and (when the persisted-edit slice changed) to the data-file write-back
+  // endpoint, so a change can no longer trigger two overlapping timers.
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const buildStateRef = useRef(buildState);
+  useEffect(() => {
+    buildStateRef.current = buildState;
   }, [buildState]);
+  const lastSavedEditsRef = useRef<string>(
+    JSON.stringify(extractEditsSlice(initialLoad.nextState))
+  );
+
+  const runSave = () => {
+    const state = buildStateRef.current;
+    // Unsaved-changes flag: lets a later load detect a crash inside the
+    // debounce window. Cleared as soon as the localStorage write succeeds.
+    writeRaw(StorageKeys.UNSAVED_CHANGES, '1');
+    const saved = writeJson(STORAGE_KEY, {
+      schemaVersion: PERSISTED_SCHEMA_VERSION,
+      ...state,
+    });
+    if (saved) removeKey(StorageKeys.UNSAVED_CHANGES);
+    const editsKey = JSON.stringify(extractEditsSlice(state));
+    if (editsKey === lastSavedEditsRef.current) return;
+    lastSavedEditsRef.current = editsKey;
+    saveEditsToEndpoint(state);
+  };
 
   useEffect(() => {
-    if (initialLoad.prunedIds.length > 0) {
-      setNotice('Removed stale edits for: ' + initialLoad.prunedIds.join(', '));
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = setTimeout(runSave, 450);
+    return () => {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buildState]);
+
+  // Undo/redo over the persisted-edits slice: inline card edits, forge
+  // actions, deletes and reorders all change that slice.
+  const [editsHistory, setEditsHistory] = useState<EditsHistoryState>(emptyEditsHistory);
+  const editsSlice = useMemo(() => extractEditsSlice(buildState), [buildState]);
+  const prevEditsSliceRef = useRef<EditsSlice>(editsSlice);
+  useEffect(() => {
+    if (prevEditsSliceRef.current === editsSlice) return;
+    const prevSlice = prevEditsSliceRef.current;
+    prevEditsSliceRef.current = editsSlice;
+    setEditsHistory((history) => recordEditsChange(history, prevSlice, editsSlice));
+  }, [editsSlice]);
+
+  const canUndo = editsHistory.past.length > 0;
+  const canRedo = editsHistory.future.length > 0;
+
+  const handleUndo = () => {
+    const result = undoEdits(editsHistory, extractEditsSlice(buildStateRef.current));
+    if (!result.slice) return;
+    setEditsHistory(result.history);
+    prevEditsSliceRef.current = result.slice;
+    setBuildState((prev) => applyEditsSlice(prev, result.slice as EditsSlice));
+    setTransientNotice('Undid last edit.');
+  };
+
+  const handleRedo = () => {
+    const result = redoEdits(editsHistory, extractEditsSlice(buildStateRef.current));
+    if (!result.slice) return;
+    setEditsHistory(result.history);
+    prevEditsSliceRef.current = result.slice;
+    setBuildState((prev) => applyEditsSlice(prev, result.slice as EditsSlice));
+    setTransientNotice('Redid edit.');
+  };
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      const key = event.key.toLowerCase();
+      if (key === 'z' && !event.shiftKey) {
+        event.preventDefault();
+        handleUndo();
+      } else if ((key === 'z' && event.shiftKey) || key === 'y') {
+        event.preventDefault();
+        handleRedo();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editsHistory, buildState]);
+
+  useEffect(() => {
+    if (initialLoad.corrupt) {
+      setStickyNotice(
+        'Saved edits could not be read (corrupt data). A raw backup was kept and defaults were loaded; use Edits Backup to restore.'
+      );
+    } else if (initialLoad.newerVersion) {
+      setStickyNotice(
+        'Saved edits were written by a newer app version; the raw data was kept in a backup and defaults were loaded.'
+      );
+    } else if (initialLoad.prunedIds.length > 0) {
+      setTransientNotice('Removed stale edits for: ' + initialLoad.prunedIds.join(', '));
     }
+    if (readRaw(StorageKeys.UNSAVED_CHANGES) === '1') {
+      // A previous session died inside the save debounce window.
+      setStickyNotice(
+        'The previous session closed before all changes finished saving; check your edits.'
+      );
+    }
+    removeKey(StorageKeys.UNSAVED_CHANGES);
     // Mount-only: initialLoad comes from a lazy useState initializer.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -374,65 +530,79 @@ function AppShell() {
   // Persist in-app edits through the /__codex-save endpoint: the dev server
   // writes the PERSISTED_EDITS blocks in src/data/*.ts, and the offline exe
   // launcher (run from a checkout) does the same. Other hosts 404 or fail
-  // silently; localStorage remains the fallback everywhere.
+  // silently; localStorage remains the fallback everywhere. A failure only
+  // disables the endpoint until the next successful heartbeat or visibility
+  // change, so a transient hiccup (laptop sleep, dev server restart) no
+  // longer kills file write-back for the whole session.
   const saveEndpointUnavailable = useRef(false);
-  const stateRef = useRef(buildState);
-  useEffect(() => {
-    stateRef.current = buildState;
-  }, [buildState]);
-  useEffect(() => {
+
+  const saveEditsToEndpoint = (state: BuildState) => {
     if (saveEndpointUnavailable.current) return;
     const payload = JSON.stringify({
-      entryOverrides: buildState.entryOverrides ?? {},
-      customGroups: buildState.customGroups,
-      customSectionEntries: buildState.customSectionEntries,
+      entryOverrides: state.entryOverrides ?? {},
+      customGroups: state.customGroups,
+      customSectionEntries: state.customSectionEntries,
+      deletedIds: state.deletedIds ?? [],
     });
-    const timer = setTimeout(() => {
-      fetch('__codex-save', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: payload,
+    fetch('__codex-save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: payload,
+    })
+      .then(async (res) => {
+        if (res.ok) return;
+        // Endpoint refused the write (e.g. production web deploy, or the exe
+        // run outside a checkout): edits stay browser-only here. The notice is
+        // sticky and points at the Edits Backup escape hatch.
+        saveEndpointUnavailable.current = true;
+        let detail = '';
+        try {
+          const data = await res.json();
+          if (data && typeof data.error === 'string') detail = ' (' + data.error + ')';
+        } catch {
+          // Response body was not JSON; keep the generic notice
+        }
+        setStickyNotice(
+          'Edits could not be saved to the data files; they remain in this browser only. Use "Edits Backup" to export them.' +
+            detail
+        );
       })
-        .then(async (res) => {
-          if (res.ok) return;
-          // Endpoint refused the write (e.g. exe run outside a checkout).
-          saveEndpointUnavailable.current = true;
-          let detail = '';
-          try {
-            const data = await res.json();
-            if (data && typeof data.error === 'string') detail = ' (' + data.error + ')';
-          } catch {
-            // Response body was not JSON; keep the generic notice
-          }
-          setNotice('Edits could not be saved to the data files; they remain in this browser only.' + detail);
-        })
-        .catch(() => {
-          // Network-level failure (e.g. file:// page): stop retrying; localStorage still holds the edits
-          saveEndpointUnavailable.current = true;
-        });
-    }, 600);
-    return () => clearTimeout(timer);
-  }, [buildState.entryOverrides, buildState.customGroups, buildState.customSectionEntries]);
+      .catch(() => {
+        // Network-level failure (e.g. file:// page): stop retrying for now;
+        // localStorage still holds the edits. The latch resets on visibility
+        // change or a successful launcher heartbeat.
+        saveEndpointUnavailable.current = true;
+      });
+  };
 
-  // Close flush: the debounced saves above die with the page when the window
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        saveEndpointUnavailable.current = false;
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, []);
+
+    // Close flush: the debounced saves above die with the page when the window
   // closes within the debounce window. On pagehide/beforeunload, write
   // localStorage synchronously and fire the endpoint save as a beacon (or a
   // keepalive fetch fallback) so the last edits survive closing.
   useEffect(() => {
     const flushOnClose = () => {
-      const state = stateRef.current;
-      try {
-        localStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify({ schemaVersion: PERSISTED_SCHEMA_VERSION, ...state })
-        );
-      } catch {
-        // Ignore storage quota errors
-      }
+      const state = buildStateRef.current;
+      writeRaw(StorageKeys.UNSAVED_CHANGES, '1');
+      const saved = writeJson(STORAGE_KEY, {
+        schemaVersion: PERSISTED_SCHEMA_VERSION,
+        ...state,
+      });
+      if (saved) removeKey(StorageKeys.UNSAVED_CHANGES);
       const payload = JSON.stringify({
         entryOverrides: state.entryOverrides ?? {},
         customGroups: state.customGroups,
         customSectionEntries: state.customSectionEntries,
+        deletedIds: state.deletedIds ?? [],
       });
       try {
         const blob = new Blob([payload], { type: 'application/json' });
@@ -470,51 +640,74 @@ function AppShell() {
     };
   }, []);
 
-  // Launcher heartbeat: tells the exe server (default-browser mode) that a
+    // Launcher heartbeat: tells the exe server (default-browser mode) that a
   // tab is still open, so closing one tab doesn't shut the server down while
   // another is in use. Dev runs on the Vite server and needs no heartbeat.
   useEffect(() => {
     if (import.meta.env.DEV) return;
     const timer = setInterval(() => {
-      fetch('__codex-ping').catch(() => {
-        // Server not running (file:// fallback): nothing to keep alive.
-      });
+      fetch('__codex-ping')
+        .then((res) => {
+          // A successful heartbeat also re-arms the data-file save endpoint
+          // after a transient failure (laptop sleep, server restart).
+          if (res.ok) saveEndpointUnavailable.current = false;
+        })
+        .catch(() => {
+          // Server not running (file:// fallback): nothing to keep alive.
+        });
     }, 2000);
     return () => clearInterval(timer);
   }, []);
 
   // One-time legacy migration: older exe builds stored edits in a
   // %LocalAppData% codex-edits.json sidecar. Fold that file into the
-  // localStorage-backed build once so nothing is lost; the sidecar is never
-  // written again — edits persist to localStorage, and authored entries live
-  // in the src/data/*.ts PERSISTED_EDITS blocks (dev write-back).
+  // localStorage-backed build exactly once (flagged in localStorage), so a
+  // stale sidecar on disk can never re-import old edits over newer ones.
+  // Tombstoned ids are never resurrected by the merge.
   useEffect(() => {
     if (import.meta.env.DEV) return;
+    if (readRaw(StorageKeys.SIDECAR_MIGRATED) === 'done') return;
     let cancelled = false;
     fetch('codex-edits.json')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (cancelled || !data) return;
-        setBuildState((prev) =>
-          pruneOrphanedStateKeys(mergeLegacySidecarEdits(prev, data), CYOA_GROUPS)
-        );
+        if (cancelled) return;
+        writeRaw(StorageKeys.SIDECAR_MIGRATED, 'done');
+        if (!data) return;
+        setBuildState((prev) => {
+          const report = mergeLegacySidecarEdits(prev, data);
+          if (report.conflicts.length > 0) {
+            setTransientNotice(
+              'Legacy sidecar edits merged; kept local versions for: ' +
+                report.conflicts.join(', ')
+            );
+          }
+          return pruneOrphanedStateKeys(
+            applyStateTombstones(report.state),
+            applyTombstonesToGroups(liveGroups, report.state.deletedIds)
+          );
+        });
       })
       .catch(() => {
         // No sidecar endpoint (web deploy / file://): localStorage only.
+        writeRaw(StorageKeys.SIDECAR_MIGRATED, 'done');
       });
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setNotice(null), 4000);
+    useEffect(() => {
+    if (!notice || notice.sticky) return;
+    // Transient notices auto-dismiss; sticky notices (save failures, corrupt
+    // data) stay until the user dismisses them.
+    const timer = setTimeout(() => setNotice(null), 8000);
     return () => clearTimeout(timer);
   }, [notice]);
 
   const metrics = useMemo(
-    () => calculateBuildMetrics(buildState, CYOA_GROUPS, FRANCHISE_ORIGINS),
+    () => calculateBuildMetrics(buildState, liveGroups, FRANCHISE_ORIGINS),
     [buildState]
   );
 
@@ -535,7 +728,7 @@ function AppShell() {
   );
 
   const mergedGroups = useMemo(
-    () => combineGroups(CYOA_GROUPS, buildState.customGroups),
+    () => combineGroups(liveGroups, buildState.customGroups),
     [buildState.customGroups]
   );
   const standaloneCustomGroups = useMemo(
@@ -543,7 +736,7 @@ function AppShell() {
       buildState.customGroups.filter((g) => {
         if (!g.id.endsWith('-custom')) return true;
         const baseId = g.id.slice(0, -'-custom'.length);
-        return !CYOA_GROUPS.some((base) => base.id === baseId);
+        return !liveGroups.some((base) => base.id === baseId);
       }),
     [buildState.customGroups]
   );
@@ -604,16 +797,16 @@ function AppShell() {
     const result = toggleSectionEntry(
       buildState,
       entryId,
-      CYOA_GROUPS,
+      liveGroups,
       FRANCHISE_ORIGINS
     );
     if (result.blockedReason) {
-      setNotice(result.blockedReason);
+      setTransientNotice(result.blockedReason);
       return;
     }
     if (result.cascadedIds.length > 0) {
       const removedNames = result.cascadedIds.map(getTitleById).join(', ');
-      setNotice(`Dependent selection removed: ${removedNames}`);
+      setTransientNotice(`Dependent selection removed: ${removedNames}`);
     }
     setBuildState(result.nextState);
   };
@@ -622,12 +815,12 @@ function AppShell() {
     const result = selectPowersOrigin(
       buildState,
       null,
-      CYOA_GROUPS,
+      liveGroups,
       FRANCHISE_ORIGINS
     );
     if (result.cascadedIds.length > 0) {
       const removedNames = result.cascadedIds.map(getTitleById).join(', ');
-      setNotice(`Dependent selection removed: ${removedNames}`);
+      setTransientNotice(`Dependent selection removed: ${removedNames}`);
     }
     setBuildState(result.nextState);
   };
@@ -636,16 +829,16 @@ function AppShell() {
     const result = toggleOptionSelection(
       buildState,
       optionId,
-      CYOA_GROUPS,
+      liveGroups,
       FRANCHISE_ORIGINS
     );
     if (result.blockedReason) {
-      setNotice(result.blockedReason);
+      setTransientNotice(result.blockedReason);
       return;
     }
     if (result.cascadedIds.length > 0) {
       const removedNames = result.cascadedIds.map(getTitleById).join(', ');
-      setNotice(`Dependent selection removed: ${removedNames}`);
+      setTransientNotice(`Dependent selection removed: ${removedNames}`);
     }
     setBuildState(result.nextState);
   };
@@ -654,35 +847,35 @@ function AppShell() {
     const result = togglePowerSelection(
       buildState,
       powerId,
-      CYOA_GROUPS,
+      liveGroups,
       FRANCHISE_ORIGINS
     );
     if (result.blockedReason) {
-      setNotice(result.blockedReason);
+      setTransientNotice(result.blockedReason);
       return;
     }
     if (result.cascadedIds.length > 0) {
       const removedNames = result.cascadedIds.map(getTitleById).join(', ');
-      setNotice(`Dependent selection removed: ${removedNames}`);
+      setTransientNotice(`Dependent selection removed: ${removedNames}`);
     }
     setBuildState(result.nextState);
   };
 
   const handleToggleSettingModifier = (modifierId: string) => {
     setBuildState((prev) =>
-      toggleSettingModifierSelection(prev, modifierId, CYOA_GROUPS, FRANCHISE_ORIGINS)
+      toggleSettingModifierSelection(prev, modifierId, liveGroups, FRANCHISE_ORIGINS)
     );
   };
 
   const handleSelectScenario = (scenarioId: string | null) => {
     setBuildState((prev) =>
-      selectScenario(prev, scenarioId, CYOA_GROUPS, FRANCHISE_ORIGINS)
+      selectScenario(prev, scenarioId, liveGroups, FRANCHISE_ORIGINS)
     );
   };
 
   const handleChangeRank = (optionId: string, rank: number) => {
     setBuildState((prev) =>
-      setOptionRank(prev, optionId, rank, CYOA_GROUPS, FRANCHISE_ORIGINS)
+      setOptionRank(prev, optionId, rank, liveGroups, FRANCHISE_ORIGINS)
     );
   };
 
@@ -700,16 +893,16 @@ function AppShell() {
     const result = selectOrigin(
       buildState,
       originId,
-      CYOA_GROUPS,
+      liveGroups,
       FRANCHISE_ORIGINS
     );
     if (result.blockedReason) {
-      setNotice(result.blockedReason);
+      setTransientNotice(result.blockedReason);
       return;
     }
     if (result.cascadedIds.length > 0) {
       const removedNames = result.cascadedIds.map(getTitleById).join(', ');
-      setNotice(
+      setTransientNotice(
         `Origin updated; cleared traits missing prerequisites: ${removedNames}`
       );
     }
@@ -724,12 +917,12 @@ function AppShell() {
       buildState,
       entryId,
       patch,
-      CYOA_GROUPS,
+      liveGroups,
       FRANCHISE_ORIGINS
     );
     if (result.cascadedIds.length > 0) {
       const removedNames = result.cascadedIds.map(getTitleById).join(', ');
-      setNotice(
+      setTransientNotice(
         `Prerequisite update cleared dependent selections: ${removedNames}`
       );
     }
@@ -740,14 +933,14 @@ function AppShell() {
     const result = clearEntryOverride(
       buildState,
       entryId,
-      CYOA_GROUPS,
+      liveGroups,
       FRANCHISE_ORIGINS
     );
     if (result.cascadedIds.length > 0) {
       const removedNames = result.cascadedIds.map(getTitleById).join(', ');
-      setNotice(`Card edits reset; cleared dependent selections: ${removedNames}`);
+      setTransientNotice(`Card edits reset; cleared dependent selections: ${removedNames}`);
     } else {
-      setNotice('Restored original card text and prerequisites.');
+      setTransientNotice('Restored original card text and prerequisites.');
     }
     setBuildState(result.nextState);
   };
@@ -757,7 +950,7 @@ function AppShell() {
       ...DEFAULT_STATE,
       customGroups: prev.customGroups,
     }));
-    setNotice('Character build reset to Standard 50 CP baseline.');
+    setTransientNotice('Character build reset to Standard 50 CP baseline.');
   };
 
   const handleAddCustomOption = (targetGroupId: string, option: CyoaOption) => {
@@ -771,7 +964,7 @@ function AppShell() {
           ),
         };
       }
-      const baseGroup = CYOA_GROUPS.find((g) => g.id === targetGroupId);
+      const baseGroup = liveGroups.find((g) => g.id === targetGroupId);
       const existingMirror = prev.customGroups.find(
         (g) => g.id === `${targetGroupId}-custom`
       );
@@ -812,14 +1005,16 @@ function AppShell() {
     const result = removeCustomGroup(
       buildState,
       groupId,
-      CYOA_GROUPS,
+      liveGroups,
       FRANCHISE_ORIGINS
     );
     if (result.cascadedIds.length > 0) {
       const removedNames = result.cascadedIds.map(getTitleById).join(', ');
-      setNotice(`Dependent selection removed: ${removedNames}`);
+      setTransientNotice(`Dependent selection removed: ${removedNames}`);
     }
-    setBuildState(result.nextState);
+    // Tombstone the id so stale data files or the legacy sidecar cannot
+    // resurrect the deleted group on a future load.
+    setBuildState(withTombstones(result.nextState, [groupId]));
   };
 
   const handleUpdateCustomOption = (groupId: string, option: CyoaOption) => {
@@ -827,12 +1022,12 @@ function AppShell() {
       buildState,
       groupId,
       option,
-      CYOA_GROUPS,
+      liveGroups,
       FRANCHISE_ORIGINS
     );
     if (result.cascadedIds.length > 0) {
       const removedNames = result.cascadedIds.map(getTitleById).join(', ');
-      setNotice(
+      setTransientNotice(
         `Prerequisite update cleared dependent selections: ${removedNames}`
       );
     }
@@ -847,12 +1042,12 @@ function AppShell() {
     const result = updateCustomSectionEntry(
       buildState,
       entry,
-      CYOA_GROUPS,
+      liveGroups,
       FRANCHISE_ORIGINS
     );
     if (result.cascadedIds.length > 0) {
       const removedNames = result.cascadedIds.map(getTitleById).join(', ');
-      setNotice(
+      setTransientNotice(
         `Entry update cleared dependent selections: ${removedNames}`
       );
     }
@@ -863,14 +1058,14 @@ function AppShell() {
     const result = deleteCustomSectionEntry(
       buildState,
       entryId,
-      CYOA_GROUPS,
+      liveGroups,
       FRANCHISE_ORIGINS
     );
     if (result.cascadedIds.length > 0) {
       const removedNames = result.cascadedIds.map(getTitleById).join(', ');
-      setNotice(`Dependent selection removed: ${removedNames}`);
+      setTransientNotice(`Dependent selection removed: ${removedNames}`);
     }
-    setBuildState(result.nextState);
+    setBuildState(withTombstones(result.nextState, [entryId]));
   };
 
   const handleMoveCustomOption = (groupId: string, optionId: string, offset: -1 | 1) => {
@@ -883,12 +1078,12 @@ function AppShell() {
 
   const handleRenameCustomSectionEntry = (entryId: string, newId: string) => {
     setBuildState((prev) => renameCustomSectionEntry(prev, entryId, newId));
-    setNotice(`Renamed entry ID to "${newId.trim()}".`);
+    setTransientNotice(`Renamed entry ID to "${newId.trim()}".`);
   };
 
   const handleRenameCustomOption = (optionId: string, newId: string) => {
     setBuildState((prev) => renameCustomOption(prev, optionId, newId));
-    setNotice(`Renamed entry ID to "${newId.trim()}".`);
+    setTransientNotice(`Renamed entry ID to "${newId.trim()}".`);
   };
 
   const handleDeleteCustomOption = (groupId: string, optionId: string) => {
@@ -896,14 +1091,14 @@ function AppShell() {
       buildState,
       groupId,
       optionId,
-      CYOA_GROUPS,
+      liveGroups,
       FRANCHISE_ORIGINS
     );
     if (result.cascadedIds.length > 0) {
       const removedNames = result.cascadedIds.map(getTitleById).join(', ');
-      setNotice(`Dependent selection removed: ${removedNames}`);
+      setTransientNotice(`Dependent selection removed: ${removedNames}`);
     }
-    setBuildState(result.nextState);
+    setBuildState(withTombstones(result.nextState, [optionId]));
   };
 
   const isAll = activeSection === 'all';
@@ -916,6 +1111,11 @@ function AppShell() {
         onOpenExport={() => setExportOpen(true)}
         onOpenIdList={() => setIdModalMode('list')}
         onOpenIdEditor={() => setIdModalMode('editor')}
+        onOpenEditsBackup={() => setBackupOpen(true)}
+        onUndo={handleUndo}
+        onRedo={handleRedo}
+        canUndo={canUndo}
+        canRedo={canRedo}
       />
 
       {activeWorkspace === 'deck' && (
@@ -949,8 +1149,16 @@ function AppShell() {
           aria-live="polite"
           className="mx-auto mt-4 max-w-[1440px] px-4 sm:px-8"
         >
-          <div className="rounded border border-[#FACC15]/70 bg-[#1B2B5C] px-4 py-2.5 text-xs font-medium text-[#FACC15]">
-            {notice}
+          <div className="flex items-start justify-between gap-3 rounded border border-[#FACC15]/70 bg-[#1B2B5C] px-4 py-2.5 text-xs font-medium text-[#FACC15]">
+            <span>{notice.message}</span>
+            <button
+              type="button"
+              onClick={() => setNotice(null)}
+              aria-label="Dismiss notice"
+              className="shrink-0 rounded border border-[#FACC15]/50 px-1.5 leading-none hover:border-[#FACC15]"
+            >
+              &times;
+            </button>
           </div>
         </div>
       )}
@@ -977,7 +1185,7 @@ function AppShell() {
                     title="Meta"
                     subtitle="Who will be affected by the choices and their knowledge about it?"
                     state={buildState}
-                    groups={CYOA_GROUPS}
+                    groups={liveGroups}
                     franchises={FRANCHISE_ORIGINS}
                     onToggleEntry={handleToggleSectionEntry}
                     onToggleCustomEntry={handleToggleSectionEntry}
@@ -993,7 +1201,7 @@ function AppShell() {
                 {(isAll || activeSection === 'difficulty') && (
                   <DifficultySectionPanel
                     state={buildState}
-                    groups={CYOA_GROUPS}
+                    groups={liveGroups}
                     franchises={FRANCHISE_ORIGINS}
                     onSelectDifficulty={handleSelectDifficulty}
                     onToggleCustomEntry={handleToggleSectionEntry}
@@ -1007,7 +1215,7 @@ function AppShell() {
                 {(isAll || activeSection === 'scenario') && (
                   <ScenarioPanel
                     state={buildState}
-                    groups={CYOA_GROUPS}
+                    groups={liveGroups}
                     franchises={FRANCHISE_ORIGINS}
                     onSelectScenario={handleSelectScenario}
                     onToggleCustomEntry={handleToggleSectionEntry}
@@ -1025,7 +1233,7 @@ function AppShell() {
                       title="Character"
                       subtitle="Who you will be."
                       state={buildState}
-                      groups={CYOA_GROUPS}
+                      groups={liveGroups}
                       franchises={FRANCHISE_ORIGINS}
                       onToggleEntry={handleToggleSectionEntry}
                       onToggleCustomEntry={handleToggleSectionEntry}
@@ -1073,7 +1281,7 @@ function AppShell() {
                       <FranchiseOriginsView
                         franchises={FRANCHISE_ORIGINS}
                         state={buildState}
-                        groups={CYOA_GROUPS}
+                        groups={liveGroups}
                         onSelectOrigin={(originId) => handleSelectOrigin(originId)}
                         onUpdateOverride={handleUpdateEntryOverride}
                         onClearOverride={handleClearEntryOverride}
@@ -1084,7 +1292,7 @@ function AppShell() {
 
                 {(isAll || activeSection === 'perks' || activeSection === 'drawbacks') && (
                   <CompendiumView
-                    groups={CYOA_GROUPS}
+                    groups={liveGroups}
                     franchises={FRANCHISE_ORIGINS}
                     state={buildState}
                     filters={filters}
@@ -1122,7 +1330,7 @@ function AppShell() {
                     title="Powers Origin"
                     subtitle="What is giving you your powers?"
                     state={buildState}
-                    groups={CYOA_GROUPS}
+                    groups={liveGroups}
                     franchises={FRANCHISE_ORIGINS}
                     onToggleEntry={handleToggleSectionEntry}
                     onToggleCustomEntry={handleToggleSectionEntry}
@@ -1137,7 +1345,7 @@ function AppShell() {
 
                 {(isAll || activeSection === 'powers') && (
                   <PowersView
-                    groups={CYOA_GROUPS}
+                    groups={liveGroups}
                     franchises={FRANCHISE_ORIGINS}
                     state={buildState}
                     onTogglePower={handleTogglePower}
@@ -1157,7 +1365,7 @@ function AppShell() {
                     title="Skills"
                     subtitle="Skills that you can have uploaded to your brain like the Matrix."
                     state={buildState}
-                    groups={CYOA_GROUPS}
+                    groups={liveGroups}
                     franchises={FRANCHISE_ORIGINS}
                     onToggleEntry={handleToggleSectionEntry}
                     onToggleCustomEntry={handleToggleSectionEntry}
@@ -1177,7 +1385,7 @@ function AppShell() {
                     title="Items"
                     subtitle="Costume and Items."
                     state={buildState}
-                    groups={CYOA_GROUPS}
+                    groups={liveGroups}
                     franchises={FRANCHISE_ORIGINS}
                     onToggleEntry={handleToggleSectionEntry}
                     onToggleCustomEntry={handleToggleSectionEntry}
@@ -1197,7 +1405,7 @@ function AppShell() {
                     title="Companions"
                     subtitle="Companions."
                     state={buildState}
-                    groups={CYOA_GROUPS}
+                    groups={liveGroups}
                     franchises={FRANCHISE_ORIGINS}
                     onToggleEntry={handleToggleSectionEntry}
                     onToggleCustomEntry={handleToggleSectionEntry}
@@ -1217,7 +1425,7 @@ function AppShell() {
                     title="Missions"
                     subtitle="Those are challenges you can take to make your story more interesting if you want."
                     state={buildState}
-                    groups={CYOA_GROUPS}
+                    groups={liveGroups}
                     franchises={FRANCHISE_ORIGINS}
                     onToggleEntry={handleToggleSectionEntry}
                     onToggleCustomEntry={handleToggleSectionEntry}
@@ -1233,7 +1441,7 @@ function AppShell() {
                 {(isAll || activeSection === 'setting') && (
                   <SettingPanel
                     state={buildState}
-                    groups={CYOA_GROUPS}
+                    groups={liveGroups}
                     franchises={FRANCHISE_ORIGINS}
                     activeOriginLabel={
                       activeOriginHit
@@ -1272,7 +1480,7 @@ function AppShell() {
             {activeWorkspace === 'summary' && (
               <BuildSummaryView
                 state={buildState}
-                groups={CYOA_GROUPS}
+                groups={liveGroups}
                 franchises={FRANCHISE_ORIGINS}
                 metrics={metrics}
                 onRemoveOption={handleToggleOption}
@@ -1293,7 +1501,7 @@ function AppShell() {
               <div className="sticky top-6">
                 <BuildLedgerSidebar
                 state={buildState}
-                groups={CYOA_GROUPS}
+                groups={liveGroups}
                 franchises={FRANCHISE_ORIGINS}
                 metrics={metrics}
                 onRemoveOption={handleToggleOption}
@@ -1355,20 +1563,40 @@ function AppShell() {
       <ExportSheetModal
         isOpen={exportOpen}
         state={buildState}
-        groups={CYOA_GROUPS}
+        groups={liveGroups}
         franchises={FRANCHISE_ORIGINS}
         onClose={() => setExportOpen(false)}
         onImportState={(imported) => {
-          setBuildState(imported);
-          setNotice('Imported character build from JSON.');
+          setBuildState((prev) =>
+            pruneOrphanedStateKeys(
+              applyStateTombstones(imported),
+              applyTombstonesToGroups(liveGroups, imported.deletedIds)
+            )
+          );
+          setTransientNotice('Imported character build from JSON.');
         }}
+      />
+
+      <EditsBackupModal
+        isOpen={backupOpen}
+        slice={extractEditsSlice(buildState)}
+        onImport={(slice) => {
+          setBuildState((prev) =>
+            pruneOrphanedStateKeys(
+              applyStateTombstones(applyEditsSlice(prev, slice)),
+              applyTombstonesToGroups(liveGroups, slice.deletedIds)
+            )
+          );
+          setTransientNotice('Imported persisted edits from backup file.');
+        }}
+        onClose={() => setBackupOpen(false)}
       />
 
       <IdRegistryModal
         isOpen={idModalMode !== null}
         mode={idModalMode ?? 'list'}
         state={buildState}
-        groups={CYOA_GROUPS}
+        groups={liveGroups}
         onClose={() => setIdModalMode(null)}
         onUpdateEntryOverride={handleUpdateEntryOverride}
         onRenameCustomSectionEntry={handleRenameCustomSectionEntry}
