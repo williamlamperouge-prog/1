@@ -5,6 +5,11 @@ $DistDir = Join-Path $RootDir 'dist'
 $HtmlPath = Join-Path $DistDir 'index.html'
 $ExePath = Join-Path $DistDir 'MultiverseCodex.exe'
 
+$Running = Get-Process -Name 'MultiverseCodex' -ErrorAction SilentlyContinue
+if ($Running) {
+  throw 'MultiverseCodex.exe is currently running (its launcher keeps a save server alive). Close it (and its browser window), then run this build again.'
+}
+
 $NeedsBuild = -not (Test-Path $HtmlPath)
 if (-not $NeedsBuild) {
   $HtmlTime = (Get-Item $HtmlPath).LastWriteTimeUtc
@@ -931,11 +936,6 @@ internal static class Program
 '@
 
 Set-Content -Path $TempCs -Value $LauncherCode -Encoding UTF8
-
-$Running = Get-Process -Name 'MultiverseCodex' -ErrorAction SilentlyContinue
-if ($Running) {
-  throw 'MultiverseCodex.exe is currently running (its launcher keeps a save server alive). Close it (and its browser window), then run this build again.'
-}
 
 $CscLog = & $CscPath `
   /nologo `
