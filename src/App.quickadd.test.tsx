@@ -140,3 +140,55 @@ describe('App quick-add persistence chain', () => {
     );
   });
 });
+
+describe('App close flush', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response('{"ok":true}', { status: 200 })))
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  it('flushes the latest edits to the save endpoint when the page closes', async () => {
+    render(<App />);
+
+    fireEvent.click(screen.getAllByLabelText(/Insert a choice (before|after) this card/)[0]);
+    fireEvent.change(await screen.findByLabelText(/Title/), {
+      target: { value: 'Closing Choice' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Insert Choice' }));
+
+    await waitFor(() => {
+      const saved = JSON.parse(localStorage.getItem('multiverse_codex_build_v1') ?? '{}');
+      const savedTitles = (saved.customGroups ?? []).flatMap(
+        (g: { options: { title: string }[] }) => g.options.map((o) => o.title)
+      );
+      expect(savedTitles).toContain('Closing Choice');
+    });
+
+    window.dispatchEvent(new Event('pagehide'));
+
+    await waitFor(() => {
+      const flushCalls = vi
+        .mocked(fetch)
+        .mock.calls.filter(
+          (call) =>
+            String(call[0]).includes('__codex-save') &&
+            (call[1] as RequestInit | undefined)?.keepalive === true
+        );
+      expect(flushCalls.length).toBeGreaterThan(0);
+      const body = JSON.parse(String(flushCalls[0][1]?.body));
+      expect(
+        (body.customGroups ?? []).some((g: { options: { title: string }[] }) =>
+          g.options.some((o) => o.title === 'Closing Choice')
+        )
+      ).toBe(true);
+    });
+  });
+});

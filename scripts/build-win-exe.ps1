@@ -760,7 +760,6 @@ internal static class Program
                 buckets[target][kv.Key] = kv.Value;
             }
 
-            bool wroteAny = false;
             foreach (string name in DataFileNames)
             {
                 if (!sources.ContainsKey(name))
@@ -779,9 +778,10 @@ internal static class Program
                     continue;
                 }
                 File.WriteAllText(Path.Combine(repoRoot, "src", "data", name), next, new UTF8Encoding(false));
-                wroteAny = true;
             }
-            return wroteAny;
+            // Accepted payload: mirror the dev middleware, which returns ok even
+            // when nothing changed (close-time flushes resend the same edits).
+            return true;
         }
         catch
         {

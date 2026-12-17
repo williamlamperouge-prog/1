@@ -183,7 +183,10 @@ which `src/data/*.ts` file defines each entry id, and rewrites each file's
 managed `PERSISTED_EDITS` block (skipped when unchanged). On load,
 `PERSISTED_EDITS` from all five data files seeds `DEFAULT_STATE` for any slice
 that is absent from `localStorage`, so edits survive cache clears, other
-browsers, and redeploys once the blocks are committed.
+browsers, and redeploys once the blocks are committed. Because both saves are
+debounced, the app also flushes on `pagehide`/`beforeunload`: localStorage is
+written synchronously and the endpoint save is re-sent as a beacon (keepalive
+fetch fallback), so edits made right before closing the window survive.
 
 The offline exe (`build-exe.bat`) can do the same: when
 `MultiverseCodex.exe` runs from inside a checkout (its launcher walks up from
