@@ -2,10 +2,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
-import App, { mergeSidecarEdits } from './App';
+import App, { mergeLegacySidecarEdits } from './App';
 import type { BuildState } from './types/cyoa';
 
-describe('mergeSidecarEdits (offline exe sidecar)', () => {
+describe('mergeLegacySidecarEdits (legacy offline exe sidecar migration)', () => {
   const localState: BuildState = {
     characterName: 'x',
     startingBudget: 50,
@@ -40,7 +40,7 @@ describe('mergeSidecarEdits (offline exe sidecar)', () => {
   };
 
   it('adds sidecar-only content, skips duplicates, and lets local overrides win', () => {
-    const merged = mergeSidecarEdits(localState, {
+    const merged = mergeLegacySidecarEdits(localState, {
       entryOverrides: { 'mind-palace': { title: 'Sidecar Title' } },
       customGroups: [
         localState.customGroups[0],
@@ -84,8 +84,8 @@ describe('mergeSidecarEdits (offline exe sidecar)', () => {
   });
 
   it('returns the local state untouched for malformed sidecar payloads', () => {
-    expect(mergeSidecarEdits(localState, null)).toBe(localState);
-    expect(mergeSidecarEdits(localState, 'nope')).toBe(localState);
+    expect(mergeLegacySidecarEdits(localState, null)).toBe(localState);
+    expect(mergeLegacySidecarEdits(localState, 'nope')).toBe(localState);
   });
 });
 

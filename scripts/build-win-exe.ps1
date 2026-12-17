@@ -67,18 +67,16 @@ using System.Threading;
 
 // Launcher for the offline Multiverse Codex bundle.
 //
-// Besides unpacking the embedded single-file HTML, it runs a tiny loopback-only
-// HTTP server (127.0.0.1, fixed port) so the app can persist in-app edits the
-// same way the Vite dev server does:
+// It unpacks the embedded single-file HTML and serves it on a loopback-only
+// HTTP server (127.0.0.1, fixed port):
 //   GET  /                  -> embedded offline bundle
-//   GET  /codex-edits.json  -> saved edits sidecar (or an empty default)
-//   POST /__codex-save      -> appends/overwrites the codex-edits.json sidecar
-// The sidecar (codex-edits.json next to this data folder) is what makes
-// Quick-Add, Forge, and card edits survive browser-data clears and reloads in
-// the offline exe, where no dev server exists to rewrite cyoaGroups.ts.
+//   GET  /codex-edits.json  -> legacy sidecar, read-only (old builds stored
+//                              edits here; the app migrates it into
+//                              localStorage once and never writes it again)
+// Edits persist in the app's localStorage; authored entries live in the
+// src/data/*.ts PERSISTED_EDITS blocks via the dev-server write-back.
 internal static class Program
 {
-    private const int MaxBodyBytes = 8 * 1024 * 1024;
     private static int[] PreferredPorts = new int[] { 48213, 48214, 48215 };
     private static byte[] htmlBytes;
     private static string dataDir;
@@ -262,23 +260,6 @@ internal static class Program
             {
                 WriteResponse(stream, 200, "application/json", ReadEditsFile());
             }
-            else if (method == "POST" && path == "/__codex-save")
-            {
-                int length = GetContentLength(header);
-                byte[] body = ReadBody(stream, length);
-                if (body == null || body.Length == 0 || body[0] != (byte)'{')
-                {
-                    WriteResponse(stream, 400, "application/json", Encoding.UTF8.GetBytes("{\"ok\":false}"));
-                }
-                else if (WriteEditsFile(body))
-                {
-                    WriteResponse(stream, 200, "application/json", Encoding.UTF8.GetBytes("{\"ok\":true}"));
-                }
-                else
-                {
-                    WriteResponse(stream, 500, "application/json", Encoding.UTF8.GetBytes("{\"ok\":false}"));
-                }
-            }
             else
             {
                 WriteResponse(stream, 404, "application/json", Encoding.UTF8.GetBytes("{\"ok\":false}"));
@@ -306,48 +287,6 @@ internal static class Program
             }
         }
         return Encoding.ASCII.GetString(buffer, 0, length);
-    }
-
-    private static int GetContentLength(string header)
-    {
-        string[] lines = header.Split(new string[] { "\r\n" }, StringSplitOptions.RemoveEmptyEntries);
-        for (int i = 1; i < lines.Length; i++)
-        {
-            string line = lines[i].Trim();
-            if (line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase))
-            {
-                int value;
-                if (int.TryParse(line.Substring("Content-Length:".Length).Trim(), out value))
-                {
-                    return value;
-                }
-            }
-        }
-        return 0;
-    }
-
-    private static byte[] ReadBody(NetworkStream stream, int length)
-    {
-        if (length <= 0 || length > MaxBodyBytes)
-        {
-            return null;
-        }
-        byte[] body = new byte[length];
-        int offset = 0;
-        while (offset < length)
-        {
-            int read = stream.Read(body, offset, length - offset);
-            if (read <= 0)
-            {
-                break;
-            }
-            offset += read;
-        }
-        if (offset < length)
-        {
-            return null;
-        }
-        return body;
     }
 
     private static void WriteResponse(NetworkStream stream, int status, string contentType, byte[] body)
@@ -387,25 +326,6 @@ internal static class Program
         }
         return Encoding.UTF8.GetBytes("{\"entryOverrides\":{},\"customGroups\":[],\"customSectionEntries\":[]}");
     }
-
-    private static bool WriteEditsFile(byte[] body)
-    {
-        try
-        {
-            string tempPath = EditsPath + ".tmp";
-            File.WriteAllBytes(tempPath, body);
-            if (File.Exists(EditsPath))
-            {
-                File.Delete(EditsPath);
-            }
-            File.Move(tempPath, EditsPath);
-            return true;
-        }
-        catch
-        {
-            return false;
-        }
-    }
 }
 '@
 
@@ -426,4 +346,4 @@ if (-not (Test-Path $ExePath)) {
 }
 
 Write-Host 'Created standalone offline executable: dist\MultiverseCodex.exe'
-Write-Host 'In-app edits persist to %LocalAppData%\MultiverseCodex\codex-edits.json'
+Write-Host 'In-app edits persist to the app localStorage; authored entries live in src/data PERSISTED_EDITS blocks'

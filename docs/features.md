@@ -175,21 +175,22 @@ fall back to defaults instead of crashing.
 
 Editable codex state — double-click edits (`entryOverrides`), forged custom
 chapters (`customGroups`), forged section entries (`customSectionEntries`), and
-quick-added choices — is additionally written back to a save endpoint. While
-`npm run dev` is running, a debounced effect in `App.tsx` POSTs those three
-slices to the dev-server middleware `persist-codex-edits` (`/__codex-save` in
-`vite.config.ts`), which sanitizes the payload and rewrites the managed
-`PERSISTED_EDITS` block in `src/data/cyoaGroups.ts` (skipped when unchanged).
-On load, `PERSISTED_EDITS` seeds `DEFAULT_STATE` for any slice that is absent
-from `localStorage`, so edits survive cache clears, other browsers, and
-redeploys once the block is committed.
+quick-added choices — lives in the source data files. While `npm run dev` is
+running, a debounced effect in `App.tsx` POSTs those three slices to the
+dev-server middleware `persist-codex-edits` (`/__codex-save` in
+`vite.config.ts`), which sanitizes the payload, partitions the overrides by
+which `src/data/*.ts` file defines each entry id, and rewrites each file's
+managed `PERSISTED_EDITS` block (skipped when unchanged). On load,
+`PERSISTED_EDITS` from all five data files seeds `DEFAULT_STATE` for any slice
+that is absent from `localStorage`, so edits survive cache clears, other
+browsers, and redeploys once the blocks are committed.
 
-The offline exe (`build-exe.bat`) runs the same protocol against its own
-launcher: `MultiverseCodex.exe` serves the bundle from a loopback-only HTTP
-server (`http://localhost:48213`, falling back to 48214/48215) and handles
-`POST /__codex-save` by writing `%LocalAppData%\MultiverseCodex\codex-edits.json`.
-At startup the app fetches that sidecar (`GET /codex-edits.json`) and merges
-anything missing into the build (`mergeSidecarEdits` in `src/App.tsx`; local
-data wins per key), so exe edits survive browser-data clears too. Deployed
-static builds and `file://` fallbacks have no save endpoint; `localStorage`
-stays the only persistence layer there.
+The offline exe (`build-exe.bat`) has no write endpoint: edits persist to the
+app's `localStorage` there, and the bundled data files are baked in at build
+time. For one-time migration, the launcher still serves a read-only
+`GET /codex-edits.json` for sidecar files written by older exe builds into
+`%LocalAppData%\MultiverseCodex`; the app merges that file into the build on
+startup (`mergeLegacySidecarEdits` in `src/App.tsx`; local data wins per key)
+but never writes the sidecar again. Deployed static builds and `file://`
+fallbacks have no such endpoint; `localStorage` stays the only persistence
+layer there.

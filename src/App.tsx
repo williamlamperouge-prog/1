@@ -299,12 +299,13 @@ function loadInitialState(): BuildState {
 }
 
 /**
- * Merges the launcher's codex-edits.json sidecar (offline exe save server)
- * into the locally persisted state: local data wins per key, sidecar entries
- * missing locally are added. Sidecar content is validated with the same
- * shapers used for persisted builds.
+ * Folds a legacy launcher sidecar payload (old exe builds wrote edits to a
+ * %LocalAppData% codex-edits.json file) into the locally persisted state so
+ * existing edits survive the move to localStorage + src/data persistence:
+ * local data wins per key, sidecar entries missing locally are added. Sidecar
+ * content is validated with the same shapers used for persisted builds.
  */
-export function mergeSidecarEdits(local: BuildState, raw: unknown): BuildState {
+export function mergeLegacySidecarEdits(local: BuildState, raw: unknown): BuildState {
   if (!isRecord(raw)) return local;
   const sidecarGroups = customGroupsOrEmpty(raw.customGroups);
   const sidecarEntries = customSectionEntriesOrEmpty(raw.customSectionEntries);
@@ -368,11 +369,12 @@ function AppShell() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Dev server writes PERSISTED_EDITS into src/data/cyoaGroups.ts; the offline
-  // exe launcher serves the same endpoint backed by codex-edits.json. Other
-  // hosts 404 or fail silently; localStorage remains the fallback everywhere.
+  // Dev only: the Vite server writes PERSISTED_EDITS into the src/data/*.ts
+  // files. Production (offline exe / web deploy) has no write endpoint; edits
+  // persist to localStorage there.
   const saveEndpointUnavailable = useRef(false);
   useEffect(() => {
+    if (!import.meta.env.DEV) return;
     if (saveEndpointUnavailable.current) return;
     const payload = JSON.stringify({
       entryOverrides: buildState.entryOverrides ?? {},
@@ -392,9 +394,11 @@ function AppShell() {
     return () => clearTimeout(timer);
   }, [buildState.entryOverrides, buildState.customGroups, buildState.customSectionEntries]);
 
-  // Offline exe: fold the launcher's sidecar file into the build on startup so
-  // edits survive browser-data clears and profile changes. Dev uses the real
-  // source write-back instead.
+  // One-time legacy migration: older exe builds stored edits in a
+  // %LocalAppData% codex-edits.json sidecar. Fold that file into the
+  // localStorage-backed build once so nothing is lost; the sidecar is never
+  // written again — edits persist to localStorage, and authored entries live
+  // in the src/data/*.ts PERSISTED_EDITS blocks (dev write-back).
   useEffect(() => {
     if (import.meta.env.DEV) return;
     let cancelled = false;
@@ -403,7 +407,7 @@ function AppShell() {
       .then((data) => {
         if (cancelled || !data) return;
         setBuildState((prev) =>
-          pruneOrphanedStateKeys(mergeSidecarEdits(prev, data), CYOA_GROUPS)
+          pruneOrphanedStateKeys(mergeLegacySidecarEdits(prev, data), CYOA_GROUPS)
         );
       })
       .catch(() => {
