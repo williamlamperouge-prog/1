@@ -1139,3 +1139,53 @@ test('card order helpers move a block of ids while preserving relative order', (
   assert.equal(shiftIdBlock(['a', 'b', 'c'], ['b', 'c'], 1), null);
   assert.equal(shiftIdBlock(['a', 'b'], ['z'], 1), null);
 });
+
+test('pruneOrphanedStateKeys keeps overrides on franchise origins and custom options', () => {
+  let state = createEmptyState(50);
+  state = {
+    ...state,
+    customGroups: [
+      {
+        id: 'group-custom-keep',
+        number: '99',
+        title: 'Custom',
+        subtitle: '',
+        chapter: 'Fate & Systems',
+        options: [
+          { id: 'custom-opt-keep', title: 'Custom', universe: 'U', tags: [], cpDelta: 0, description: '' },
+        ],
+        isCustom: true,
+      },
+    ],
+    entryOverrides: {
+      'wot-1': { title: 'White Tower Novice Edited' },
+      'custom-opt-keep': { title: 'Custom Edited', maxRank: 3, rankLabels: ['A', 'B', 'C'] },
+      'truly-unknown-id': { title: 'Should be pruned' },
+    },
+  };
+
+  const pruned = pruneOrphanedStateKeys(state, CYOA_GROUPS);
+  assert.deepEqual(Object.keys(pruned.entryOverrides ?? {}).sort(), [
+    'custom-opt-keep',
+    'wot-1',
+  ]);
+  assert.equal((pruned.entryOverrides ?? {})['wot-1']?.title, 'White Tower Novice Edited');
+  assert.equal((pruned.entryOverrides ?? {})['custom-opt-keep']?.maxRank, 3);
+});
+
+test('entryOverrideMapOrEmpty-equivalent load shapers keep rank override fields', () => {
+  const option: CyoaOption = {
+    id: 'ranked',
+    title: 'Ranked',
+    universe: 'Universal',
+    tags: [],
+    cpDelta: -5,
+    description: 'd',
+  };
+  const overridden = applyOptionOverride(option, {
+    ranked: { maxRank: 2, rankLabels: ['Low', 'High'], title: 'Renamed' },
+  });
+  assert.equal(overridden.maxRank, 2);
+  assert.deepEqual(overridden.rankLabels, ['Low', 'High']);
+  assert.equal(overridden.title, 'Renamed');
+});

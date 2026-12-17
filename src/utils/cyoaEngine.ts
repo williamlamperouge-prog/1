@@ -20,6 +20,7 @@ import {
   SETTING_MODIFIER_OPTIONS,
 } from '../data/powersAndSetting';
 import { DIFFICULTY_OPTIONS, SECTION_ENTRIES } from '../data/sectionsCatalog';
+import { FRANCHISE_ORIGINS } from '../data/franchiseOrigins';
 
 export interface RequirementCheck {
   met: boolean;
@@ -1862,6 +1863,12 @@ export function pruneOrphanedStateKeys(
   const knownIds = new Set<string>(extraKnownIds);
   for (const group of groups) {
     for (const opt of group.options) knownIds.add(opt.id);
+  }
+  for (const group of state.customGroups) {
+    for (const opt of group.options) knownIds.add(opt.id);
+  }
+  for (const franchise of FRANCHISE_ORIGINS) {
+    for (const origin of franchise.origins) knownIds.add(origin.id);
   }
   for (const pwr of POWER_OPTIONS) knownIds.add(pwr.id);
   for (const mod of SETTING_MODIFIER_OPTIONS) knownIds.add(mod.id);

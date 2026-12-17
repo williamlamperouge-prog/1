@@ -100,6 +100,8 @@ function entryOverrideOrEmpty(val: unknown): EntryOverride {
   if (Array.isArray(val.requires)) override.requires = stringArrayOrEmpty(val.requires);
   if (typeof val.description === 'string') override.description = val.description;
   if (typeof val.cpDelta === 'number') override.cpDelta = val.cpDelta;
+  if (typeof val.maxRank === 'number') override.maxRank = val.maxRank;
+  if (Array.isArray(val.rankLabels)) override.rankLabels = stringArrayOrEmpty(val.rankLabels);
   return override;
 }
 
@@ -386,10 +388,17 @@ function AppShell() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: payload,
-      }).catch(() => {
-        // Network-level failure (e.g. file:// page): stop retrying; localStorage still holds the edits
-        saveEndpointUnavailable.current = true;
-      });
+      })
+        .then((res) => {
+          if (res.ok) return;
+          // Endpoint refused the write (e.g. exe run outside a checkout).
+          saveEndpointUnavailable.current = true;
+          setNotice('Edits could not be saved to the data files; they remain in this browser only.');
+        })
+        .catch(() => {
+          // Network-level failure (e.g. file:// page): stop retrying; localStorage still holds the edits
+          saveEndpointUnavailable.current = true;
+        });
     }, 600);
     return () => clearTimeout(timer);
   }, [buildState.entryOverrides, buildState.customGroups, buildState.customSectionEntries]);
