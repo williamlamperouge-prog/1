@@ -453,6 +453,11 @@ function AppShell() {
         }).catch(() => {
           // Best effort only; localStorage already holds the edits.
         });
+        if (!import.meta.env.DEV) {
+          fetch('__codex-shutdown', { method: 'POST', keepalive: true }).catch(() => {
+            // Best effort only; the launcher also exits on its quiet-period timeout.
+          });
+        }
       } catch {
         // Best effort only; localStorage already holds the edits.
       }

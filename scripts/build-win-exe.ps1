@@ -266,7 +266,6 @@ internal static class Program
         WaitForAppClose();
     }
 
-    private static bool shutdownSignaled;
     private static DateTime lastRequestUtc = DateTime.UtcNow;
 
     private static void WaitForAppClose()
@@ -274,8 +273,7 @@ internal static class Program
         DateTime deadline = DateTime.UtcNow.AddHours(24);
         while (DateTime.UtcNow < deadline)
         {
-            if (shutdownSignaled
-                && (DateTime.UtcNow - lastRequestUtc).TotalSeconds >= 5)
+            if ((DateTime.UtcNow - lastRequestUtc).TotalSeconds >= 5)
             {
                 return;
             }
@@ -362,11 +360,6 @@ internal static class Program
                 path = path.Substring(0, query);
             }
             lastRequestUtc = DateTime.UtcNow;
-            bool isShutdown = method == "POST" && path == "/__codex-shutdown";
-            if (!isShutdown)
-            {
-                shutdownSignaled = false;
-            }
 
             if (method == "GET" && (path == "/" || path == "/index.html"))
             {
@@ -376,9 +369,8 @@ internal static class Program
             {
                 WriteResponse(stream, 200, "application/json", ReadEditsFile());
             }
-            else if (isShutdown)
+            else if (method == "POST" && path == "/__codex-shutdown")
             {
-                shutdownSignaled = true;
                 WriteResponse(stream, 200, "application/json", Encoding.UTF8.GetBytes("{\"ok\":true}"));
             }
             else if (method == "GET" && path == "/__codex-ping")
