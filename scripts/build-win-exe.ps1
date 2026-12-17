@@ -5,12 +5,24 @@ $DistDir = Join-Path $RootDir 'dist'
 $HtmlPath = Join-Path $DistDir 'index.html'
 $ExePath = Join-Path $DistDir 'MultiverseCodex.exe'
 
-if (-not (Test-Path $HtmlPath)) {
+$NeedsBuild = -not (Test-Path $HtmlPath)
+if (-not $NeedsBuild) {
+  $HtmlTime = (Get-Item $HtmlPath).LastWriteTimeUtc
+  $NewerSource = Get-ChildItem -Path (Join-Path $RootDir 'src'), (Join-Path $RootDir 'index.html'), (Join-Path $RootDir 'vite.config.ts') -Recurse -File -ErrorAction SilentlyContinue |
+    Where-Object { $_.LastWriteTimeUtc -gt $HtmlTime } |
+    Select-Object -First 1
+  if ($NewerSource) {
+    Write-Host ("dist\index.html is older than " + $NewerSource.FullName + "; rebuilding...")
+    $NeedsBuild = $true
+  }
+}
+
+if ($NeedsBuild) {
   Write-Host 'Building offline single-file app (dist\index.html)...'
   Push-Location $RootDir
   try {
     if (-not (Get-Command npm -ErrorAction SilentlyContinue)) {
-      throw 'dist\index.html was not found and npm is not installed. Either include a prebuilt dist\index.html or install Node.js.'
+      throw 'dist\index.html is missing or stale and npm is not installed, so it cannot be rebuilt. Install Node.js (or restore a current prebuilt dist\index.html).'
     }
     if (-not (Test-Path (Join-Path $RootDir 'node_modules'))) {
       npm install

@@ -92,8 +92,10 @@ Outputs `dist/`. Two custom Vite plugins in `vite.config.ts` run on build:
 build-exe.bat
 ```
 
-Runs `scripts/build-win-exe.ps1`, which builds `dist/index.html` if missing
-(running `npm install`/`npm run build` when needed), then compiles a thin
+Runs `scripts/build-win-exe.ps1`, which builds `dist/index.html` when it is
+missing or stale (any file under `src/`, `index.html`, or `vite.config.ts`
+newer than the bundle; running `npm install`/`npm run build` when needed),
+then compiles a thin
 .NET launcher with `csc.exe` into `dist\MultiverseCodex.exe` that opens the
 offline bundle in a browser window. Requires .NET Framework 4's C# compiler
 (present on stock Windows) and Node.js only if `dist/index.html` is absent.
