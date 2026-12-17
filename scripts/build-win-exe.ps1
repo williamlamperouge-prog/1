@@ -122,7 +122,7 @@ internal static class Program
     };
     private static readonly string[] OverrideKeys = new string[]
     {
-        "id", "title", "universe", "primaryTag", "requires", "description",
+        "title", "universe", "primaryTag", "requires", "description",
         "cpDelta", "maxRank", "rankLabels",
     };
     private static readonly string[] OptionKeys = new string[]
@@ -403,6 +403,11 @@ internal static class Program
             }
             else if (method == "POST" && path == "/__codex-shutdown")
             {
+                if (!IsSameOriginRequest(headerLines))
+                {
+                    WriteResponse(stream, 403, "application/json", Encoding.UTF8.GetBytes("{\"ok\":false,\"error\":\"cross-origin request rejected\"}"));
+                    return;
+                }
                 WriteResponse(stream, 200, "application/json", Encoding.UTF8.GetBytes("{\"ok\":true}"));
             }
             else if (method == "GET" && path == "/__codex-ping")
@@ -411,6 +416,12 @@ internal static class Program
             }
             else if (method == "POST" && path == "/__codex-save")
             {
+                if (!IsSameOriginRequest(headerLines))
+                {
+                    Log("save rejected: cross-origin request");
+                    WriteResponse(stream, 403, "application/json", Encoding.UTF8.GetBytes("{\"ok\":false,\"error\":\"cross-origin request rejected\"}"));
+                    return;
+                }
                 int length = GetContentLength(header);
                 byte[] body = ReadBody(stream, length);
                 string error = body == null ? "request body missing" : WriteSourceEdits(body);
@@ -458,20 +469,44 @@ internal static class Program
         return Encoding.ASCII.GetString(buffer, 0, length);
     }
 
-    private static int GetContentLength(string header)
+    private static string GetHeaderValue(string[] lines, string headerName)
     {
-        string[] lines = header.Split(new string[] { "\r\n" }, StringSplitOptions.RemoveEmptyEntries);
+        string prefix = headerName + ":";
         for (int i = 1; i < lines.Length; i++)
         {
             string line = lines[i].Trim();
-            if (line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase))
+            if (line.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
             {
-                int value;
-                if (int.TryParse(line.Substring("Content-Length:".Length).Trim(), out value))
-                {
-                    return value;
-                }
+                return line.Substring(prefix.Length).Trim();
             }
+        }
+        return null;
+    }
+
+    private static bool IsSameOriginRequest(string[] lines)
+    {
+        string originHeader = GetHeaderValue(lines, "Origin");
+        string hostHeader = GetHeaderValue(lines, "Host");
+        if (string.IsNullOrEmpty(originHeader) || string.IsNullOrEmpty(hostHeader))
+        {
+            return false;
+        }
+        Uri originUri;
+        if (!Uri.TryCreate(originHeader, UriKind.Absolute, out originUri))
+        {
+            return false;
+        }
+        return string.Equals(originUri.Authority, hostHeader, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static int GetContentLength(string header)
+    {
+        string[] lines = header.Split(new string[] { "\r\n" }, StringSplitOptions.RemoveEmptyEntries);
+        string raw = GetHeaderValue(lines, "Content-Length");
+        int value;
+        if (!string.IsNullOrEmpty(raw) && int.TryParse(raw, out value))
+        {
+            return value;
         }
         return 0;
     }
@@ -502,7 +537,7 @@ internal static class Program
 
     private static void WriteResponse(NetworkStream stream, int status, string contentType, byte[] body)
     {
-        string statusText = status == 200 ? "OK" : (status == 400 ? "Bad Request" : (status == 500 ? "Internal Server Error" : "Not Found"));
+        string statusText = status == 200 ? "OK" : (status == 400 ? "Bad Request" : (status == 403 ? "Forbidden" : (status == 500 ? "Internal Server Error" : "Not Found")));
         string head = "HTTP/1.1 " + status + " " + statusText + "\r\n"
             + "Content-Type: " + contentType + "\r\n"
             + "Content-Length: " + (body == null ? 0 : body.Length) + "\r\n"
@@ -713,6 +748,30 @@ internal static class Program
         return result;
     }
 
+    private static ArrayList SanitizeStringList(object raw)
+    {
+        ArrayList source = AsList(raw);
+        var seen = new HashSet<string>();
+        var result = new ArrayList();
+        if (source == null)
+        {
+            return result;
+        }
+        foreach (object item in source)
+        {
+            string s = item as string;
+            if (!string.IsNullOrEmpty(s))
+            {
+                string trimmed = s.Trim();
+                if (trimmed.Length > 0 && seen.Add(trimmed))
+                {
+                    result.Add(trimmed);
+                }
+            }
+        }
+        return result;
+    }
+
     private static string StripEditsBlock(string source)
     {
         int startIdx = source.IndexOf(BlockStart, StringComparison.Ordinal);
@@ -836,14 +895,38 @@ internal static class Program
 
     private static void WriteSourceFile(string path, string content)
     {
+        string tmpPath = path + ".tmp";
+        var utf8NoBom = new UTF8Encoding(false);
         try
         {
-            File.WriteAllText(path, content, new UTF8Encoding(false));
+            File.WriteAllText(tmpPath, content, utf8NoBom);
+            if (File.Exists(path))
+            {
+                File.Replace(tmpPath, path, null);
+            }
+            else
+            {
+                File.Move(tmpPath, path);
+            }
         }
         catch (UnauthorizedAccessException)
         {
-            File.SetAttributes(path, File.GetAttributes(path) & ~FileAttributes.ReadOnly);
-            File.WriteAllText(path, content, new UTF8Encoding(false));
+            if (File.Exists(path))
+            {
+                File.SetAttributes(path, File.GetAttributes(path) & ~FileAttributes.ReadOnly);
+                File.Replace(tmpPath, path, null);
+            }
+            else
+            {
+                File.Move(tmpPath, path);
+            }
+        }
+        finally
+        {
+            if (File.Exists(tmpPath))
+            {
+                try { File.Delete(tmpPath); } catch { }
+            }
         }
     }
 
@@ -871,6 +954,8 @@ internal static class Program
                 payload.ContainsKey("customGroups") ? payload["customGroups"] : null, GroupKeys);
             var customSectionEntries = SanitizeList(
                 payload.ContainsKey("customSectionEntries") ? payload["customSectionEntries"] : null, EntryKeys);
+            var deletedIds = SanitizeStringList(
+                payload.ContainsKey("deletedIds") ? payload["deletedIds"] : null);
 
             var idsByFile = new Dictionary<string, HashSet<string>>();
             var sources = new Dictionary<string, string>();
@@ -916,6 +1001,7 @@ internal static class Program
                     { "entryOverrides", buckets[name] },
                     { "customGroups", name == "cyoaGroups.ts" ? customGroups : new ArrayList() },
                     { "customSectionEntries", name == "cyoaGroups.ts" ? customSectionEntries : new ArrayList() },
+                    { "deletedIds", name == "cyoaGroups.ts" ? deletedIds : new ArrayList() },
                 };
                 string next = ReplaceEditsBlock(sources[name], BuildEditsBlock(fileEdits));
                 if (next == sources[name])
@@ -954,7 +1040,7 @@ internal static class Program
         catch
         {
         }
-        return Encoding.UTF8.GetBytes("{\"entryOverrides\":{},\"customGroups\":[],\"customSectionEntries\":[]}");
+        return Encoding.UTF8.GetBytes("{\"entryOverrides\":{},\"customGroups\":[],\"customSectionEntries\":[],\"deletedIds\":[]}");
     }
 }
 '@

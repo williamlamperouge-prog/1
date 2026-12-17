@@ -1,0 +1,75 @@
+export const OFFLINE_BUNDLE_ENDPOINT = '/__offline-bundle.html';
+export const OFFLINE_BUNDLE_FILENAME = 'multiverse-codex-offline.html';
+
+export type OfflineBundleStrategy = 'dev-endpoint' | 'same-origin' | 'dom-serialize';
+
+export interface OfflineStrategyContext {
+  isDev: boolean;
+  protocol: string;
+  hasDevEntryScript: boolean;
+}
+
+export function resolveOfflineBundleStrategy(
+  ctx: OfflineStrategyContext
+): OfflineBundleStrategy {
+  if (ctx.isDev) {
+    return 'dev-endpoint';
+  }
+  if (ctx.protocol === 'file:' && !ctx.hasDevEntryScript) {
+    return 'dom-serialize';
+  }
+  return 'same-origin';
+}
+
+export function isSelfContainedOfflineHtml(html: string): boolean {
+  if (!html || !html.includes('<div id="root"')) {
+    return false;
+  }
+  if (/<script\b[^>]*\bsrc=["'][^"']*\/src\/main\.tsx["']/i.test(html)) {
+    return false;
+  }
+  return /<script\b/i.test(html);
+}
+
+export async function loadOfflineBundleHtml(
+  deps: {
+    isDev?: boolean;
+    protocol?: string;
+    href?: string;
+    hasDevEntryScript?: boolean;
+    serializeDocument?: () => string;
+    fetcher?: typeof fetch;
+  } = {}
+): Promise<string> {
+  const isDev = deps.isDev ?? Boolean(import.meta.env?.DEV);
+  const protocol = deps.protocol ?? (typeof window !== 'undefined' ? window.location.protocol : 'https:');
+  const href = deps.href ?? (typeof window !== 'undefined' ? window.location.href : '/');
+  const hasDevEntryScript =
+    deps.hasDevEntryScript ??
+    (typeof document !== 'undefined'
+      ? Boolean(document.querySelector('script[src*="/src/main.tsx"]'))
+      : false);
+  const fetcher = deps.fetcher ?? fetch;
+  const strategy = resolveOfflineBundleStrategy({ isDev, protocol, hasDevEntryScript });
+
+  if (strategy === 'dom-serialize') {
+    const html = deps.serializeDocument
+      ? deps.serializeDocument()
+      : '<!doctype html>\n' + document.documentElement.outerHTML;
+    if (!isSelfContainedOfflineHtml(html)) {
+      throw new Error('The current document is not a self-contained offline bundle.');
+    }
+    return html;
+  }
+
+  const targetUrl = strategy === 'dev-endpoint' ? OFFLINE_BUNDLE_ENDPOINT : href;
+  const response = await fetcher(targetUrl, { cache: 'no-store' });
+  if (!response.ok) {
+    throw new Error(`Could not prepare offline app (${response.status}).`);
+  }
+  const html = await response.text();
+  if (!isSelfContainedOfflineHtml(html)) {
+    throw new Error('The offline single-file bundle is unavailable on this host.');
+  }
+  return html;
+}
