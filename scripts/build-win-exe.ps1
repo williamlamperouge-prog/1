@@ -224,10 +224,11 @@ internal static class Program
             }
             if (edge != null)
             {
-                // Keep this process (and its loopback server) alive for as long
-                // as the app window is open. A dedicated user-data-dir keeps the
-                // launched browser process alive until the window closes.
-                edge.WaitForExit();
+                // Keep this process (and its loopback server) alive while the
+                // app window is open: exit when the Edge process exits, or on
+                // the 5s request quiet period if Edge lingers in the
+                // background after the window closes.
+                WaitForAppExit(edge);
                 return;
             }
         }
@@ -253,16 +254,17 @@ internal static class Program
 
         if (browser != null && !browser.WaitForExit(3000))
         {
-            // The handle is the real browser process: keep the server alive
-            // until the browser closes.
-            browser.WaitForExit();
+            // The handle may be the real browser process or an already-running
+            // browser that outlives the app tab: exit when it exits, or on the
+            // 5s request quiet period, whichever comes first.
+            WaitForAppExit(browser);
             return;
         }
 
         // The launch handed off to an already-running browser instance (the
         // stub process exited) or the launch failed: keep serving until the
-        // app signals shutdown via its close-time beacon and stays quiet
-        // (heartbeats from any still-open tab cancel the shutdown), or 24h.
+        // app goes quiet (heartbeats from any still-open tab cancel the
+        // exit), or 24h.
         WaitForAppClose();
     }
 
@@ -273,6 +275,36 @@ internal static class Program
         DateTime deadline = DateTime.UtcNow.AddHours(24);
         while (DateTime.UtcNow < deadline)
         {
+            if ((DateTime.UtcNow - lastRequestUtc).TotalSeconds >= 5)
+            {
+                return;
+            }
+            Thread.Sleep(250);
+        }
+    }
+
+    // Returns once the launched browser process has exited, or once no request
+    // (heartbeat, save, or shutdown beacon) has arrived for 5 seconds —
+    // whichever comes first. A browser process can outlive the app window
+    // (background Edge processes, a launch handed off to an already-running
+    // browser), and heartbeats stop as soon as every app tab is closed, so
+    // either condition means the app is gone.
+    private static void WaitForAppExit(Process browserProcess)
+    {
+        DateTime deadline = DateTime.UtcNow.AddHours(24);
+        while (DateTime.UtcNow < deadline)
+        {
+            try
+            {
+                if (browserProcess != null && browserProcess.HasExited)
+                {
+                    return;
+                }
+            }
+            catch
+            {
+                return;
+            }
             if ((DateTime.UtcNow - lastRequestUtc).TotalSeconds >= 5)
             {
                 return;
