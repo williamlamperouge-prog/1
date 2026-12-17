@@ -5,6 +5,8 @@
  * value only needs to be added here (and in the data files), never in several places.
  */
 
+import type { PersistedEdits } from '../types/cyoa';
+
 export const CYOA_TAG_VALUES = [
   'Mental',
   'Physical',
@@ -41,3 +43,11 @@ export const ENTRY_SECTIONS = [
   'powers',
   'setting',
 ] as const;
+
+/* PERSISTED_EDITS_START -- Auto-written by the dev server when in-app edits change. Do not edit manually. */
+export const PERSISTED_EDITS: PersistedEdits = {
+  "entryOverrides": {},
+  "customGroups": [],
+  "customSectionEntries": []
+};
+/* PERSISTED_EDITS_END */

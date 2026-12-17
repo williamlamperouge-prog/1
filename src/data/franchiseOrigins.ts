@@ -1,4 +1,4 @@
-import type { FranchiseEntry } from '../types/cyoa';
+import type { FranchiseEntry, PersistedEdits } from '../types/cyoa';
 
 export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
   {
@@ -1640,3 +1640,11 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     ],
   },
 ];
+
+/* PERSISTED_EDITS_START -- Auto-written by the dev server when in-app edits change. Do not edit manually. */
+export const PERSISTED_EDITS: PersistedEdits = {
+  "entryOverrides": {},
+  "customGroups": [],
+  "customSectionEntries": []
+};
+/* PERSISTED_EDITS_END */

@@ -1,8 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { pruneOrphanedStateKeysWithReport } from './utils/cyoaEngine';
 import { CYOA_GROUPS, PERSISTED_EDITS } from './data/cyoaGroups';
-import { FRANCHISE_ORIGINS } from './data/franchiseOrigins';
-import { POWER_OPTIONS, SCENARIO_OPTIONS, SETTING_MODIFIER_OPTIONS } from './data/powersAndSetting';
+import { FRANCHISE_ORIGINS, PERSISTED_EDITS as FRANCHISE_PERSISTED_EDITS } from './data/franchiseOrigins';
+import {
+  POWER_OPTIONS,
+  PERSISTED_EDITS as POWERS_PERSISTED_EDITS,
+  SCENARIO_OPTIONS,
+  SETTING_MODIFIER_OPTIONS,
+} from './data/powersAndSetting';
 import type {
   BuildState,
   CyoaGroup,
@@ -68,7 +73,13 @@ const STORAGE_KEY = 'multiverse_codex_build_v1';
 /** Bump when the persisted shape changes; newer payloads fall back to defaults. */
 const PERSISTED_SCHEMA_VERSION = 2;
 
-import { CYOA_CHAPTER_VALUES as CHAPTER_VALUES_SRC, CYOA_TAG_VALUES as TAG_VALUES_SRC, ENTRY_SECTIONS } from './data/constants';
+import {
+  CYOA_CHAPTER_VALUES as CHAPTER_VALUES_SRC,
+  CYOA_TAG_VALUES as TAG_VALUES_SRC,
+  ENTRY_SECTIONS,
+  PERSISTED_EDITS as CONSTANTS_PERSISTED_EDITS,
+} from './data/constants';
+import { PERSISTED_EDITS as SECTIONS_PERSISTED_EDITS } from './data/sectionsCatalog';
 
 const CYOA_TAG_VALUES: readonly CyoaTag[] = TAG_VALUES_SRC;
 const CYOA_CHAPTER_VALUES: readonly CyoaGroup['chapter'][] = CHAPTER_VALUES_SRC;
@@ -192,7 +203,13 @@ const DEFAULT_STATE: BuildState = {
   customInputs: {},
   customGroups: customGroupsOrEmpty(PERSISTED_EDITS.customGroups),
   customSectionEntries: customSectionEntriesOrEmpty(PERSISTED_EDITS.customSectionEntries),
-  entryOverrides: entryOverrideMapOrEmpty(PERSISTED_EDITS.entryOverrides),
+  entryOverrides: entryOverrideMapOrEmpty({
+    ...CONSTANTS_PERSISTED_EDITS.entryOverrides,
+    ...SECTIONS_PERSISTED_EDITS.entryOverrides,
+    ...POWERS_PERSISTED_EDITS.entryOverrides,
+    ...FRANCHISE_PERSISTED_EDITS.entryOverrides,
+    ...PERSISTED_EDITS.entryOverrides,
+  }),
 };
 
 const VALID_ENTRY_SECTIONS: readonly EntrySectionType[] = ENTRY_SECTIONS;

@@ -183,6 +183,8 @@ export function applyOptionOverride(
     requires: ov.requires !== undefined ? (ov.requires.length > 0 ? ov.requires : undefined) : option.requires,
     cpDelta: ov.cpDelta !== undefined ? ov.cpDelta : option.cpDelta,
     description: ov.description !== undefined ? ov.description : option.description,
+    maxRank: ov.maxRank !== undefined ? ov.maxRank : option.maxRank,
+    rankLabels: ov.rankLabels !== undefined ? ov.rankLabels : option.rankLabels,
   };
 }
 
