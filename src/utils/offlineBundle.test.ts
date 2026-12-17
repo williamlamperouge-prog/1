@@ -79,3 +79,33 @@ test('loadOfflineBundleHtml throws when endpoint responds with error', async () 
     /Could not prepare offline app/
   );
 });
+
+test('loadOfflineBundleHtml falls back to DOM serialization when same-origin fetch fails', async () => {
+  const inlinedHtml =
+    '<!doctype html><html><head><style>body{}</style><script type="module">window.__app=1</script></head><body><div id="root"></div></body></html>';
+  const html = await loadOfflineBundleHtml({
+    isDev: false,
+    protocol: 'https:',
+    href: 'https://ais-pre-example.run.app/',
+    hasDevEntryScript: false,
+    fetcher: (async () => {
+      throw new TypeError('Failed to fetch');
+    }) as typeof fetch,
+    serializeDocument: () => inlinedHtml,
+  });
+  assert.equal(html, inlinedHtml);
+});
+
+test('loadOfflineBundleHtml falls back to DOM serialization when same-origin returns login HTML', async () => {
+  const inlinedHtml =
+    '<!doctype html><html><head><style>body{}</style><script type="module">window.__app=1</script></head><body><div id="root"></div></body></html>';
+  const html = await loadOfflineBundleHtml({
+    isDev: false,
+    protocol: 'https:',
+    href: 'https://ais-pre-example.run.app/',
+    hasDevEntryScript: false,
+    fetcher: (async () => new Response('<html><body>Sign in</body></html>', { status: 200 })) as typeof fetch,
+    serializeDocument: () => inlinedHtml,
+  });
+  assert.equal(html, inlinedHtml);
+});

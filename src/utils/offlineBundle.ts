@@ -31,6 +31,19 @@ export function isSelfContainedOfflineHtml(html: string): boolean {
   return /<script\b/i.test(html);
 }
 
+export function serializeCleanDocumentHtml(doc: Document | undefined = typeof document !== 'undefined' ? document : undefined): string {
+  if (!doc?.documentElement) {
+    return '';
+  }
+  const clone = doc.documentElement.cloneNode(true) as HTMLElement;
+  clone.removeAttribute('style');
+  const root = clone.querySelector('#root');
+  if (root) {
+    root.innerHTML = '';
+  }
+  return '<!doctype html>\n' + clone.outerHTML;
+}
+
 export async function loadOfflineBundleHtml(
   deps: {
     isDev?: boolean;
@@ -51,19 +64,39 @@ export async function loadOfflineBundleHtml(
       : false);
   const fetcher = deps.fetcher ?? fetch;
   const strategy = resolveOfflineBundleStrategy({ isDev, protocol, hasDevEntryScript });
+  const getSerialized = () =>
+    deps.serializeDocument ? deps.serializeDocument() : serializeCleanDocumentHtml();
 
   if (strategy === 'dom-serialize') {
-    const html = deps.serializeDocument
-      ? deps.serializeDocument()
-      : '<!doctype html>\n' + document.documentElement.outerHTML;
+    const html = getSerialized();
     if (!isSelfContainedOfflineHtml(html)) {
       throw new Error('The current document is not a self-contained offline bundle.');
     }
     return html;
   }
 
-  const targetUrl = strategy === 'dev-endpoint' ? OFFLINE_BUNDLE_ENDPOINT : href;
-  const response = await fetcher(targetUrl, { cache: 'no-store' });
+  if (strategy === 'same-origin') {
+    try {
+      const response = await fetcher(href, { credentials: 'same-origin' });
+      if (response.ok) {
+        const html = await response.text();
+        if (isSelfContainedOfflineHtml(html)) {
+          return html;
+        }
+      }
+    } catch {
+      // Static/shared preview proxies may reject same-origin fetch on auth/CORS redirects;
+      // fall back to serializing the already-inlined production document directly.
+    }
+    const fallbackHtml = getSerialized();
+    if (isSelfContainedOfflineHtml(fallbackHtml)) {
+      return fallbackHtml;
+    }
+    throw new Error('The offline single-file bundle is unavailable on this host.');
+  }
+
+  const targetUrl = OFFLINE_BUNDLE_ENDPOINT;
+  const response = await fetcher(targetUrl, { credentials: 'same-origin', cache: 'no-store' });
   if (!response.ok) {
     throw new Error(`Could not prepare offline app (${response.status}).`);
   }

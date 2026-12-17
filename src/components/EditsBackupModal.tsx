@@ -1,5 +1,5 @@
-import React, { useRef, useState } from 'react';
-import { Download, FileDown, Upload, X } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { Check, Copy, Download, FileArchive, FileCode2, FileDown, Upload, X } from 'lucide-react';
 import type { EditsSlice } from '../types/cyoa';
 import {
   shapeDeletedIds,
@@ -8,6 +8,9 @@ import {
   shapeSectionEntryList,
 } from '../utils/persistedEditsSchema';
 import { loadOfflineBundleHtml, OFFLINE_BUNDLE_FILENAME } from '../utils/offlineBundle';
+import { generateDataFilesWithEdits } from '../utils/dataFileTemplates';
+import type { ExportedDataFile } from '../utils/exportDataFiles';
+import { createZipBytes } from '../utils/zipArchive';
 
 interface EditsBackupModalProps {
   isOpen: boolean;
@@ -18,6 +21,15 @@ interface EditsBackupModalProps {
 
 const BACKUP_KIND = 'multiverse-codex-persisted-edits';
 const BACKUP_SCHEMA_VERSION = 3;
+
+function formatFileSummary(file: ExportedDataFile): string {
+  const parts: string[] = [];
+  if (file.overrideCount > 0) parts.push(`${file.overrideCount} override${file.overrideCount === 1 ? '' : 's'}`);
+  const forged = file.forgedGroupCount + file.forgedEntryCount;
+  if (forged > 0) parts.push(`${forged} forged`);
+  if (file.tombstoneCount > 0) parts.push(`${file.tombstoneCount} deleted`);
+  return parts.length > 0 ? parts.join(' · ') : 'clean';
+}
 
 /**
  * Export/import for the persisted-edits slice (entry overrides, forged
@@ -35,7 +47,15 @@ export const EditsBackupModal: React.FC<EditsBackupModalProps> = ({
 }) => {
   const [error, setError] = useState<string | null>(null);
   const [downloadingOffline, setDownloadingOffline] = useState(false);
+  const [showDataExport, setShowDataExport] = useState(false);
+  const [copiedFile, setCopiedFile] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const exportedFiles = useMemo(
+    () => (isOpen && showDataExport ? generateDataFilesWithEdits(slice) : []),
+    [isOpen, showDataExport, slice]
+  );
+
   if (!isOpen) return null;
 
   const triggerDownload = (blob: Blob, filename: string) => {
@@ -73,6 +93,51 @@ export const EditsBackupModal: React.FC<EditsBackupModalProps> = ({
       );
     } finally {
       setDownloadingOffline(false);
+    }
+  };
+
+  const handleDownloadDataZip = () => {
+    setError(null);
+    const zipBytes = createZipBytes(
+      exportedFiles.map((file) => ({ path: file.repoPath, content: file.content }))
+    );
+    triggerDownload(new Blob([zipBytes], { type: 'application/zip' }), 'multiverse-codex-data-ts.zip');
+  };
+
+  const handleDownloadAllDataFiles = () => {
+    setError(null);
+    exportedFiles.forEach((file, index) => {
+      const downloadOne = () =>
+        triggerDownload(
+          new Blob([file.content], { type: 'text/typescript;charset=utf-8' }),
+          file.filename
+        );
+      if (index === 0) {
+        downloadOne();
+      } else {
+        window.setTimeout(downloadOne, index * 160);
+      }
+    });
+  };
+
+  const handleDownloadSingleDataFile = (file: ExportedDataFile) => {
+    setError(null);
+    triggerDownload(
+      new Blob([file.content], { type: 'text/typescript;charset=utf-8' }),
+      file.filename
+    );
+  };
+
+  const handleCopyDataFile = async (file: ExportedDataFile) => {
+    setError(null);
+    try {
+      await navigator.clipboard.writeText(file.content);
+      setCopiedFile(file.filename);
+      window.setTimeout(() => {
+        setCopiedFile((current) => (current === file.filename ? null : current));
+      }, 1500);
+    } catch {
+      setError(`Could not copy ${file.filename} to the clipboard.`);
     }
   };
 
@@ -116,7 +181,7 @@ export const EditsBackupModal: React.FC<EditsBackupModalProps> = ({
       aria-modal="true"
       aria-label="Persisted edits backup"
     >
-      <div className="w-full max-w-lg rounded-md border border-[#856414] bg-[#060910] p-6">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-md border border-[#856414] bg-[#060910] p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="font-display text-xl font-semibold text-[#FACC15]">
@@ -187,6 +252,18 @@ export const EditsBackupModal: React.FC<EditsBackupModalProps> = ({
             <FileDown className="h-4 w-4" aria-hidden="true" />
             {downloadingOffline ? 'Preparing Offline App...' : 'Download Offline App'}
           </button>
+          <button
+            type="button"
+            aria-expanded={showDataExport}
+            onClick={() => setShowDataExport((prev) => !prev)}
+            className={`inline-flex items-center gap-2 rounded border px-4 py-2 text-xs font-medium transition-colors ${
+              showDataExport
+                ? 'border-[#FACC15] bg-[#1B2B5C] text-[#FACC15]'
+                : 'border-[#856414] bg-black text-[#EAB308] hover:border-[#FACC15]'
+            }`}
+          >
+            <FileCode2 className="h-4 w-4" aria-hidden="true" /> Export Data (.ts)
+          </button>
           <input
             ref={fileInputRef}
             type="file"
@@ -199,6 +276,73 @@ export const EditsBackupModal: React.FC<EditsBackupModalProps> = ({
             }}
           />
         </div>
+
+        {showDataExport && (
+          <section
+            aria-label="Export TypeScript data files"
+            className="mt-4 rounded border border-[#856414]/80 bg-black p-3"
+          >
+            <p className="text-xs text-[#CBD5E1]">
+              Outputs updated <code className="font-mono text-[#FACC15]">src/data/*.ts</code> files
+              with current edits applied to each <code className="font-mono text-[#FACC15]">PERSISTED_EDITS</code> block.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleDownloadDataZip}
+                className="inline-flex items-center gap-1.5 rounded border border-[#FACC15] bg-[#1B2B5C] px-3 py-1.5 text-xs font-semibold text-[#FACC15] hover:bg-[#1E3A8A]"
+              >
+                <FileArchive className="h-3.5 w-3.5" aria-hidden="true" /> Download All (.zip)
+              </button>
+              <button
+                type="button"
+                onClick={handleDownloadAllDataFiles}
+                className="inline-flex items-center gap-1.5 rounded border border-[#856414] bg-[#060910] px-3 py-1.5 text-xs font-medium text-[#EAB308] hover:border-[#FACC15]"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" /> Download 5 .ts Files
+              </button>
+            </div>
+            <ul className="mt-3 space-y-1.5">
+              {exportedFiles.map((file) => {
+                const isCopied = copiedFile === file.filename;
+                return (
+                  <li
+                    key={file.key}
+                    className="flex flex-col gap-2 rounded border border-[#856414]/50 bg-[#060910] px-2.5 py-2 text-xs sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0">
+                      <div className="break-all font-mono text-[#F3F4F6] sm:truncate">{file.filename}</div>
+                      <div className="text-[11px] text-[#CA8A04]">{formatFileSummary(file)}</div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        aria-label={`Copy ${file.filename}`}
+                        onClick={() => void handleCopyDataFile(file)}
+                        className="inline-flex items-center gap-1 rounded border border-[#856414] bg-black px-2 py-1 text-[11px] text-[#CBD5E1] hover:border-[#FACC15] hover:text-[#FACC15]"
+                      >
+                        {isCopied ? (
+                          <Check className="h-3 w-3 text-[#FACC15]" aria-hidden="true" />
+                        ) : (
+                          <Copy className="h-3 w-3" aria-hidden="true" />
+                        )}
+                        {isCopied ? 'Copied' : 'Copy'}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Download ${file.filename}`}
+                        onClick={() => handleDownloadSingleDataFile(file)}
+                        className="inline-flex items-center gap-1 rounded border border-[#856414] bg-black px-2 py-1 text-[11px] text-[#EAB308] hover:border-[#FACC15] hover:text-[#FACC15]"
+                      >
+                        <Download className="h-3 w-3" aria-hidden="true" /> Download
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
       </div>
     </div>
   );

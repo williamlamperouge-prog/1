@@ -156,7 +156,9 @@ export default defineConfig(() => {
                 const html = fs.readFileSync(distHtmlPath, 'utf-8');
                 res.statusCode = 200;
                 res.setHeader('Content-Type', 'text/html; charset=utf-8');
-                res.setHeader('Content-Disposition', 'attachment; filename="multiverse-codex-offline.html"');
+                if (typeof req.url === 'string' && req.url.includes('download=1')) {
+                  res.setHeader('Content-Disposition', 'attachment; filename="multiverse-codex-offline.html"');
+                }
                 res.setHeader('Cache-Control', 'no-store');
                 res.end(html);
               })
