@@ -9,6 +9,7 @@ Documentation for the Multiverse Codex interactive CYOA character builder
 | [Engine](engine.md) | `src/utils/cyoaEngine.ts`: state mutations, prerequisite tokens, pruning, overrides, metrics, export, tests. |
 | [UI](ui.md) | Component tree, workspaces, section panels, ledger sidebar, and shared primitives. |
 | [Settings Menu](setting-section.md) | The Setting & World Modifiers panel (`SettingView.tsx`): categories, universe filters, and inline edits. |
+| [Roadmap](roadmap.md) | Fifty candidate feature ideas for future change requests, grouped by area. |
 
 ## Quick orientation
 
