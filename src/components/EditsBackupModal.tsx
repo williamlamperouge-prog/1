@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Download, Upload, X } from 'lucide-react';
+import { Download, FileDown, Upload, X } from 'lucide-react';
 import type { EditsSlice } from '../types/cyoa';
 import {
   shapeDeletedIds,
@@ -7,6 +7,7 @@ import {
   shapeOverrideMap,
   shapeSectionEntryList,
 } from '../utils/persistedEditsSchema';
+import { loadOfflineBundleHtml, OFFLINE_BUNDLE_FILENAME } from '../utils/offlineBundle';
 
 interface EditsBackupModalProps {
   isOpen: boolean;
@@ -33,8 +34,20 @@ export const EditsBackupModal: React.FC<EditsBackupModalProps> = ({
   onClose,
 }) => {
   const [error, setError] = useState<string | null>(null);
+  const [downloadingOffline, setDownloadingOffline] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   if (!isOpen) return null;
+
+  const triggerDownload = (blob: Blob, filename: string) => {
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  };
 
   const handleExport = () => {
     const payload = JSON.stringify(
@@ -42,13 +55,25 @@ export const EditsBackupModal: React.FC<EditsBackupModalProps> = ({
       null,
       2
     );
-    const blob = new Blob([payload], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = 'codex-persisted-edits.json';
-    anchor.click();
-    URL.revokeObjectURL(url);
+    triggerDownload(new Blob([payload], { type: 'application/json' }), 'codex-persisted-edits.json');
+  };
+
+  const handleDownloadOfflineApp = async () => {
+    setError(null);
+    setDownloadingOffline(true);
+    try {
+      const html = await loadOfflineBundleHtml();
+      triggerDownload(
+        new Blob([html], { type: 'text/html;charset=utf-8' }),
+        OFFLINE_BUNDLE_FILENAME
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Could not download the offline single-file app.'
+      );
+    } finally {
+      setDownloadingOffline(false);
+    }
   };
 
   const handleImportFile = async (file: File) => {
@@ -152,6 +177,15 @@ export const EditsBackupModal: React.FC<EditsBackupModalProps> = ({
             className="inline-flex items-center gap-2 rounded border border-[#856414] bg-black px-4 py-2 text-xs font-medium text-[#EAB308] hover:border-[#FACC15]"
           >
             <Upload className="h-4 w-4" aria-hidden="true" /> Import edits JSON
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleDownloadOfflineApp()}
+            disabled={downloadingOffline}
+            className="inline-flex items-center gap-2 rounded border border-[#CA8A04] bg-black px-4 py-2 text-xs font-medium text-[#FACC15] hover:border-[#FACC15] hover:bg-[#1B2B5C] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <FileDown className="h-4 w-4" aria-hidden="true" />
+            {downloadingOffline ? 'Preparing Offline App...' : 'Download Offline App'}
           </button>
           <input
             ref={fileInputRef}

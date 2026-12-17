@@ -1,5 +1,6 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { execFile } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
@@ -7,6 +8,7 @@ import {
   sanitizeEntryOverrides,
   sanitizeCyoaGroup,
   sanitizeSectionEntry,
+  sanitizeDeletedIds,
   writePersistedEdits,
   MAX_SAVE_BODY_BYTES,
 } from './scripts/persisted-edits-schema.ts';
@@ -72,6 +74,7 @@ export default defineConfig(() => {
                   'entryOverrides',
                   'customGroups',
                   'customSectionEntries',
+                  'deletedIds',
                 ].some((key) => key in parsed);
                 if (!hasKnownKey) {
                   res.statusCode = 400;
@@ -86,6 +89,7 @@ export default defineConfig(() => {
                   customSectionEntries: Array.isArray(parsed.customSectionEntries)
                     ? parsed.customSectionEntries.map(sanitizeSectionEntry).filter(Boolean)
                     : [],
+                  deletedIds: sanitizeDeletedIds(parsed.deletedIds),
                 };
                 writePersistedEdits(edits);
                 res.statusCode = 200;
@@ -96,6 +100,71 @@ export default defineConfig(() => {
                 res.end('{"ok":false}');
               }
             });
+          });
+
+          let pendingOfflineBuild: Promise<void> | null = null;
+          const rootDir = import.meta.dirname;
+          const distHtmlPath = path.resolve(rootDir, 'dist/index.html');
+          const newestMtimeMs = (targetPath: string): number => {
+            if (!fs.existsSync(targetPath)) return 0;
+            const stat = fs.statSync(targetPath);
+            if (!stat.isDirectory()) return stat.mtimeMs;
+            let latest = stat.mtimeMs;
+            for (const entry of fs.readdirSync(targetPath, { withFileTypes: true })) {
+              const childMtime = newestMtimeMs(path.join(targetPath, entry.name));
+              if (childMtime > latest) latest = childMtime;
+            }
+            return latest;
+          };
+          const ensureOfflineBundle = async (): Promise<void> => {
+            const distMtime = fs.existsSync(distHtmlPath) ? fs.statSync(distHtmlPath).mtimeMs : 0;
+            const latestSourceMtime = Math.max(
+              newestMtimeMs(path.resolve(rootDir, 'src')),
+              newestMtimeMs(path.resolve(rootDir, 'index.html')),
+              newestMtimeMs(path.resolve(rootDir, 'vite.config.ts')),
+            );
+            if (distMtime > 0 && distMtime >= latestSourceMtime) {
+              return;
+            }
+            if (!pendingOfflineBuild) {
+              const viteBin = path.resolve(rootDir, 'node_modules/vite/bin/vite.js');
+              pendingOfflineBuild = new Promise<void>((resolve, reject) => {
+                execFile(process.execPath, [viteBin, 'build'], { cwd: rootDir }, (err) => {
+                  pendingOfflineBuild = null;
+                  if (err) reject(err);
+                  else resolve();
+                });
+              });
+            }
+            await pendingOfflineBuild;
+          };
+
+          server.middlewares.use('/__offline-bundle.html', (req, res) => {
+            if (req.method !== 'GET') {
+              res.statusCode = 405;
+              res.end();
+              return;
+            }
+            ensureOfflineBundle()
+              .then(() => {
+                if (!fs.existsSync(distHtmlPath)) {
+                  res.statusCode = 500;
+                  res.setHeader('Content-Type', 'application/json');
+                  res.end('{"ok":false,"error":"Offline bundle missing"}');
+                  return;
+                }
+                const html = fs.readFileSync(distHtmlPath, 'utf-8');
+                res.statusCode = 200;
+                res.setHeader('Content-Type', 'text/html; charset=utf-8');
+                res.setHeader('Content-Disposition', 'attachment; filename="multiverse-codex-offline.html"');
+                res.setHeader('Cache-Control', 'no-store');
+                res.end(html);
+              })
+              .catch(() => {
+                res.statusCode = 500;
+                res.setHeader('Content-Type', 'application/json');
+                res.end('{"ok":false,"error":"Failed to build offline bundle"}');
+              });
           });
         },
       },
@@ -170,7 +239,11 @@ export default defineConfig(() => {
       assetsInlineLimit: 10 * 1024 * 1024,
       cssCodeSplit: false,
     },
+    optimizeDeps: {
+      include: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
+    },
     resolve: {
+      dedupe: ['react', 'react-dom'],
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),
       },
