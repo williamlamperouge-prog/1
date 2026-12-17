@@ -12,12 +12,13 @@ import {
   areRequirementsMet,
   buildOptionIndex,
   collectAllSelectedEntryIds,
-  filterGroups,
   findOriginById,
   combineGroups,
   type CompendiumFilters,
 } from '../utils/cyoaEngine';
 import { insertCardIdAt } from '../utils/cardOrder';
+import { readRaw, readJson, StorageKeys, writeJson, writeRaw } from '../utils/storage';
+import { useWorkerFilterGroups } from '../utils/useWorkerFilterGroups';
 import { OptionCard } from './OptionCard';
 import { ReorderableCardGrid } from './ReorderableCardGrid';
 import { QuickAddChoiceModal, type QuickAddDraft } from './QuickAddChoiceModal';
@@ -66,41 +67,25 @@ const CHAPTERS: (CyoaGroup['chapter'] | 'All')[] = [
   'Drawbacks Meta',
 ];
 
-const LAYOUT_STORAGE_KEY = 'multiverse_codex_compendium_layout_v1';
-const FOLDER_STATE_STORAGE_KEY = 'multiverse_codex_folder_state_v1';
-
 type CompendiumLayout = 'list' | 'folders';
 
 function loadLayout(): CompendiumLayout {
-  try {
-    return localStorage.getItem(LAYOUT_STORAGE_KEY) === 'folders' ? 'folders' : 'list';
-  } catch {
-    return 'list';
-  }
+  return readRaw(StorageKeys.COMPENDIUM_LAYOUT) === 'folders' ? 'folders' : 'list';
 }
 
 function loadFolderState(): Record<string, boolean> {
-  try {
-    const raw = localStorage.getItem(FOLDER_STATE_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as unknown;
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
-    const state: Record<string, boolean> = {};
-    for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
-      if (typeof value === 'boolean') state[key] = value;
-    }
-    return state;
-  } catch {
-    return {};
+  const parsed = readJson(StorageKeys.FOLDER_STATE);
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
+  const state: Record<string, boolean> = {};
+  for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+    if (typeof value === 'boolean') state[key] = value;
   }
+  return state;
 }
 
 function saveFolderState(state: Record<string, boolean>): void {
-  try {
-    localStorage.setItem(FOLDER_STATE_STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Ignore storage quota errors; folders fall back to their default state.
-  }
+  // Storage failures are reported centrally by the storage module.
+  writeJson(StorageKeys.FOLDER_STATE, state);
 }
 
 export const CompendiumView: React.FC<CompendiumViewProps> = ({
@@ -126,11 +111,7 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
   const [folderState, setFolderState] = useState<Record<string, boolean>>(loadFolderState);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(LAYOUT_STORAGE_KEY, layout);
-    } catch {
-      // Ignore storage quota errors; layout falls back to list.
-    }
+    writeRaw(StorageKeys.COMPENDIUM_LAYOUT, layout);
   }, [layout]);
 
   const toggleFolder = (key: string) => {
@@ -154,7 +135,9 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
   const activeOrigin = originHit?.origin ?? null;
   const entryIds = collectAllSelectedEntryIds(state);
 
-  const visibleGroups = filterGroups(allGroups, state, franchises, filters);
+  // Filtering (including search matching) runs off the main thread when a
+  // worker is available, keeping typing smooth as the catalog grows.
+  const visibleGroups = useWorkerFilterGroups(allGroups, state, franchises, filters);
 
   const resetFilters = () => {
     onUpdateFilters({
