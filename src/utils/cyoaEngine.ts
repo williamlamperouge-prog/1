@@ -199,6 +199,31 @@ export function applyOverridesToGroups(
   }));
 }
 
+/** Serializes maxRank + rankLabels into the double-click rank editor format "N; Label; ...". */
+export function formatRankEditValue(maxRank?: number, rankLabels?: string[]): string {
+  const rank = maxRank && maxRank > 1 ? maxRank : 1;
+  const labels = (rankLabels ?? []).slice(0, rank);
+  return [String(rank), ...labels].join('; ');
+}
+
+/**
+ * Parses the double-click rank editor format "N; Label; ..." into an override
+ * patch. Empty input resets to single-rank; invalid ranks return null.
+ */
+export function parseRankEditValue(
+  value: string
+): { maxRank: number; rankLabels: string[] } | null {
+  const trimmed = value.trim();
+  if (trimmed.length === 0) {
+    return { maxRank: 1, rankLabels: [] };
+  }
+  const parts = trimmed.split(';').map((part) => part.trim());
+  const rank = Number(parts[0]);
+  if (!Number.isInteger(rank) || rank < 1 || rank > 20) return null;
+  const labels = parts.slice(1).filter((label) => label.length > 0);
+  return { maxRank: rank, rankLabels: labels.slice(0, rank) };
+}
+
 export function applyIdOverrideToId(
   originalId: string,
   overrides?: Record<string, EntryOverride>

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Lock, Minus, Plus, Check, RotateCcw } from 'lucide-react';
 import type { CyoaOption, CyoaTag, EntryOverride } from '../types/cyoa';
-import { formatCpDelta, parseCpInput, parsePrerequisitesInput } from '../utils/cyoaEngine';
+import { formatCpDelta, formatRankEditValue, parseCpInput, parsePrerequisitesInput, parseRankEditValue } from '../utils/cyoaEngine';
 import { InlineEditField } from './InlineEditField';
 import { LoreText } from './LoreText';
 
@@ -200,6 +200,39 @@ export const OptionCard: React.FC<OptionCardProps> = ({
             )
           )}
         </div>
+
+        {onUpdateOverride && (
+          <div className="mt-1 text-xs">
+            <InlineEditField
+              testId={`edit-ranks-${option.id}`}
+              value={formatRankEditValue(option.maxRank, option.rankLabels)}
+              fieldLabel="Ranks"
+              mode="text"
+              allowEmpty
+              placeholder="e.g., 3; Novice; Adept; Master"
+              displayClassName={isMultiRank ? 'font-medium text-[#CA8A04]' : 'text-[#94A3B8]'}
+              renderDisplay={() => {
+                const maxRank = option.maxRank ?? 1;
+                const labels = option.rankLabels ?? [];
+                if (maxRank > 1) {
+                  return (
+                    <span>
+                      Ranks: {maxRank}
+                      {labels.length > 0 ? ` · ${labels.join(' / ')}` : ''}
+                    </span>
+                  );
+                }
+                return <span className="italic">Ranks: 1 — double-click to add ranks</span>;
+              }}
+              onCommit={(nextVal) => {
+                const parsed = parseRankEditValue(nextVal);
+                if (parsed) {
+                  onUpdateOverride(option.id, parsed);
+                }
+              }}
+            />
+          </div>
+        )}
 
         <div className="mt-2.5 text-sm leading-relaxed text-[#E5E7EB]">
           {onUpdateOverride ? (
