@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Download, Pencil, Search, X } from 'lucide-react';
-import type { BuildState, CyoaGroup, EntryOverride } from '../types/cyoa';
+import type { BuildState, CyoaGroup } from '../types/cyoa';
 import {
   DIFFICULTY_OPTIONS,
   SECTION_ENTRIES,
@@ -33,7 +33,6 @@ interface IdRegistryModalProps {
   state: BuildState;
   groups: CyoaGroup[];
   onClose: () => void;
-  onUpdateEntryOverride: (entryId: string, patch: Partial<EntryOverride>) => void;
   onRenameCustomSectionEntry: (entryId: string, newId: string) => void;
   onRenameCustomOption: (optionId: string, newId: string) => void;
 }
@@ -44,7 +43,6 @@ export const IdRegistryModal: React.FC<IdRegistryModalProps> = ({
   state,
   groups,
   onClose,
-  onUpdateEntryOverride,
   onRenameCustomSectionEntry,
   onRenameCustomOption,
 }) => {
@@ -216,7 +214,7 @@ export const IdRegistryModal: React.FC<IdRegistryModalProps> = ({
       return;
     }
     if (effectiveIdSet.has(nextId)) {
-      setError(`"${nextId}" is already used by another entry.`);
+      setError(`\"${nextId}\" is already used by another entry.`);
       return;
     }
     if (row.kind === 'custom-section') {
@@ -224,7 +222,10 @@ export const IdRegistryModal: React.FC<IdRegistryModalProps> = ({
     } else if (row.kind === 'custom-option') {
       onRenameCustomOption(row.originalId, nextId);
     } else {
-      onUpdateEntryOverride(row.originalId, { id: nextId });
+      // Built-in codex IDs are fixed: overrides are keyed by the original id
+      // and no longer carry an inner `id` (schema v3).
+      setError('Built-in codex IDs cannot be renamed.');
+      return;
     }
     setDrafts((prev) => {
       const next = { ...prev };
@@ -235,98 +236,98 @@ export const IdRegistryModal: React.FC<IdRegistryModalProps> = ({
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="id-registry-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+      role=\"dialog\"
+      aria-modal=\"true\"
+      aria-labelledby=\"id-registry-title\"
+      className=\"fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4\"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[85vh] w-full max-w-3xl flex-col rounded-md border border-[#CA8A04] bg-[#060910] shadow-2xl"
+        className=\"flex max-h-[85vh] w-full max-w-3xl flex-col rounded-md border border-[#CA8A04] bg-[#060910] shadow-2xl\"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[#856414]/50 p-5">
+        <div className=\"flex items-start justify-between gap-4 border-b border-[#856414]/50 p-5\">
           <div>
             <h2
-              id="id-registry-title"
-              className="font-display text-2xl font-semibold text-[#FACC15]"
+              id=\"id-registry-title\"
+              className=\"font-display text-2xl font-semibold text-[#FACC15]\"
             >
               {mode === 'editor' ? 'ID Editor' : 'Id / Name List'}
             </h2>
-            <p className="mt-1 text-xs text-[#CBD5E1]">
+            <p className=\"mt-1 text-xs text-[#CBD5E1]\">
               {mode === 'editor'
                 ? 'Rename any entry ID. Prerequisites referencing the old ID keep working via titles; update them if they matched the ID exactly.'
                 : 'Every codex entry ID with its display name. Search by ID, name, or source.'}
             </p>
           </div>
           <button
-            type="button"
+            type=\"button\"
             onClick={onClose}
-            aria-label="Close"
-            className="rounded border border-[#856414] px-2 py-1 text-[#CBD5E1] hover:border-[#FB923C] hover:text-[#FB923C]"
+            aria-label=\"Close\"
+            className=\"rounded border border-[#856414] px-2 py-1 text-[#CBD5E1] hover:border-[#FB923C] hover:text-[#FB923C]\"
           >
-            <X className="h-4 w-4" aria-hidden="true" />
+            <X className=\"h-4 w-4\" aria-hidden=\"true\" />
           </button>
         </div>
 
-        <div className="border-b border-[#856414]/40 p-4">
-          <div className="flex items-center gap-2 rounded border border-[#856414] bg-[#0B0F19] px-3 py-2">
-            <Search className="h-4 w-4 shrink-0 text-[#CA8A04]" aria-hidden="true" />
+        <div className=\"border-b border-[#856414]/40 p-4\">
+          <div className=\"flex items-center gap-2 rounded border border-[#856414] bg-[#0B0F19] px-3 py-2\">
+            <Search className=\"h-4 w-4 shrink-0 text-[#CA8A04]\" aria-hidden=\"true\" />
             <input
               ref={inputRef}
-              type="text"
+              type=\"text\"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search IDs and names..."
-              className="w-full bg-transparent text-sm text-[#F3F4F6] placeholder:text-[#64748B] focus:outline-none"
+              placeholder=\"Search IDs and names...\"
+              className=\"w-full bg-transparent text-sm text-[#F3F4F6] placeholder:text-[#64748B] focus:outline-none\"
             />
           </div>
           {error && (
-            <p role="status" className="mt-2 text-xs font-medium text-[#FB923C]">
+            <p role=\"status\" className=\"mt-2 text-xs font-medium text-[#FB923C]\">
               {error}
             </p>
           )}
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <p className="font-mono text-xs text-[#CA8A04]">
+        <div className=\"min-h-0 flex-1 overflow-y-auto p-4\">
+          <div className=\"mb-2 flex items-center justify-between gap-2\">
+            <p className=\"font-mono text-xs text-[#CA8A04]\">
               {filteredRows.length} {filteredRows.length === 1 ? 'entry' : 'entries'}
             </p>
             {mode === 'list' && (
               <button
-                type="button"
+                type=\"button\"
                 onClick={handleExportList}
-                className="inline-flex items-center gap-1.5 rounded border border-[#CA8A04] px-2.5 py-1 text-[11px] font-medium text-[#FACC15] hover:border-[#FACC15] hover:bg-[#1B2B5C]"
+                className=\"inline-flex items-center gap-1.5 rounded border border-[#CA8A04] px-2.5 py-1 text-[11px] font-medium text-[#FACC15] hover:border-[#FACC15] hover:bg-[#1B2B5C]\"
               >
-                <Download className="h-3 w-3" aria-hidden="true" />
+                <Download className=\"h-3 w-3\" aria-hidden=\"true\" />
                 <span>Export List</span>
               </button>
             )}
           </div>
-          <ul className="space-y-1.5">
+          <ul className=\"space-y-1.5\">
             {filteredRows.map((row) => {
               const draft = drafts[row.originalId] ?? '';
               const dirty = draft.trim().length > 0 && draft.trim() !== row.effectiveId;
               return (
                 <li
                   key={`${row.kind}-${row.originalId}`}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#856414]/60 bg-black px-3 py-2"
+                  className=\"flex flex-wrap items-center justify-between gap-2 rounded border border-[#856414]/60 bg-black px-3 py-2\"
                 >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-[#F3F4F6]">{row.title}</p>
-                    <p className="truncate font-mono text-xs text-[#94A3B8]">
+                  <div className=\"min-w-0\">
+                    <p className=\"truncate text-sm font-medium text-[#F3F4F6]\">{row.title}</p>
+                    <p className=\"truncate font-mono text-xs text-[#94A3B8]\">
                       {row.effectiveId}
                       {row.effectiveId !== row.originalId && (
-                        <span className="text-[#FB923C]"> (was {row.originalId})</span>
+                        <span className=\"text-[#FB923C]\"> (was {row.originalId})</span>
                       )}
                     </p>
-                    <p className="truncate text-[11px] text-[#64748B]">{row.source}</p>
+                    <p className=\"truncate text-[11px] text-[#64748B]\">{row.source}</p>
                   </div>
-                  {mode === 'editor' && (
-                    <div className="flex shrink-0 items-center gap-1.5">
+                  {mode === 'editor' && row.kind !== 'builtin' && (
+                    <div className=\"flex shrink-0 items-center gap-1.5\">
                       <input
-                        type="text"
+                        type=\"text\"
                         value={draft}
                         onChange={(e) =>
                           setDrafts((prev) => ({ ...prev, [row.originalId]: e.target.value }))
@@ -346,7 +347,7 @@ export const IdRegistryModal: React.FC<IdRegistryModalProps> = ({
                         }`}
                       />
                       <button
-                        type="button"
+                        type=\"button\"
                         onClick={() => commit(row)}
                         disabled={!dirty}
                         aria-label={`Save ID for ${row.title}`}
@@ -356,13 +357,13 @@ export const IdRegistryModal: React.FC<IdRegistryModalProps> = ({
                             : 'cursor-not-allowed border-[#3F3518] text-[#64748B]'
                         }`}
                       >
-                        <Check className="h-3 w-3" aria-hidden="true" />
+                        <Check className=\"h-3 w-3\" aria-hidden=\"true\" />
                         <span>Save</span>
                       </button>
                     </div>
                   )}
-                  {mode === 'list' && (
-                    <span className="shrink-0 rounded border border-[#856414]/60 px-2 py-0.5 text-[11px] text-[#94A3B8]">
+                  {(mode === 'list' || row.kind === 'builtin') && (
+                    <span className=\"shrink-0 rounded border border-[#856414]/60 px-2 py-0.5 text-[11px] text-[#94A3B8]\">
                       {row.kind === 'builtin' ? 'codex' : 'custom'}
                     </span>
                   )}
@@ -373,8 +374,8 @@ export const IdRegistryModal: React.FC<IdRegistryModalProps> = ({
         </div>
 
         {mode === 'editor' && (
-          <div className="flex items-center gap-2 border-t border-[#856414]/40 p-3 text-xs text-[#94A3B8]">
-            <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <div className=\"flex items-center gap-2 border-t border-[#856414]/40 p-3 text-xs text-[#94A3B8]\">
+            <Pencil className=\"h-3.5 w-3.5 shrink-0\" aria-hidden=\"true\" />
             <span>
               Type a new ID and press Enter or Save. IDs must be unique across the codex.
             </span>
