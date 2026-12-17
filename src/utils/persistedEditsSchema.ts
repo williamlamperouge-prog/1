@@ -27,6 +27,9 @@ const entryOverrideSchema = z.object({
   cpDelta: z.number().finite().optional(),
   maxRank: z.number().finite().optional(),
   rankLabels: stringArray.optional(),
+  // Provenance timestamps (set by the engine on create/update).
+  createdAt: z.string().optional(),
+  updatedAt: z.string().optional(),
 });
 
 export function shapeEntryOverride(val: unknown): EntryOverride {
@@ -42,6 +45,8 @@ export function shapeEntryOverride(val: unknown): EntryOverride {
   if (raw.cpDelta !== undefined) out.cpDelta = Math.round(raw.cpDelta);
   if (raw.maxRank !== undefined) out.maxRank = Math.max(1, Math.round(raw.maxRank));
   if (raw.rankLabels !== undefined) out.rankLabels = raw.rankLabels;
+  if (raw.createdAt !== undefined) out.createdAt = raw.createdAt;
+  if (raw.updatedAt !== undefined) out.updatedAt = raw.updatedAt;
   return out;
 }
 

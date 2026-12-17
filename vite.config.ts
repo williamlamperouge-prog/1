@@ -33,6 +33,28 @@ export default defineConfig(() => {
               res.end();
               return;
             }
+            // Same-origin enforcement: browsers always attach an Origin header
+            // to POST requests, and the app page is served by this same
+            // server, so a matching origin proves the write came from the
+            // app. A mismatching or missing origin (CSRF from another page,
+            // a non-browser client) is rejected before touching the data
+            // files. The offline exe launcher should mirror this check.
+            const originHeader = req.headers.origin;
+            const hostHeader = req.headers.host;
+            let originHost: string | null = null;
+            if (typeof originHeader === 'string' && typeof hostHeader === 'string') {
+              try {
+                originHost = new URL(originHeader).host;
+              } catch {
+                originHost = null;
+              }
+            }
+            if (originHost === null || originHost !== hostHeader) {
+              res.statusCode = 403;
+              res.setHeader('Content-Type', 'application/json');
+              res.end('{"ok":false,"error":"cross-origin request rejected"}');
+              return;
+            }
             let body = '';
             let overflow = false;
             req.on('data', (chunk) => {

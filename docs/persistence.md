@@ -20,8 +20,12 @@ authoritative and when, and the rules for changing the persisted shape.
    the shared zod schemas in `src/utils/persistedEditsSchema.ts` - the same
    module the app uses on load, sidecar merge, and backup import - so every
    entry point applies identical rules.
-3. Overrides are partitioned back into the data file that defines the entry id;
-   each file's block is replaced atomically (temp file + rename).
+3. Overrides are partitioned back into the data file whose imported catalog
+   defines the entry id (structured ownership, no source-text scanning); each
+   file's block is replaced atomically (temp file + rename).
+4. The `/__codex-save` endpoint enforces same-origin POSTs (`Origin` must
+   match the request `Host`), so other pages or non-browser processes cannot
+   rewrite the data files. The offline exe launcher should mirror this check.
 
 ## Durable deletions (tombstones)
 
