@@ -1621,8 +1621,250 @@ export const CYOA_GROUPS: CyoaGroup[] = [
 
 /* PERSISTED_EDITS_START -- Auto-written by the dev server when in-app edits change. Do not edit manually. */
 export const PERSISTED_EDITS: PersistedEdits = {
-  "entryOverrides": {},
-  "customGroups": [],
-  "customSectionEntries": []
+  "entryOverrides": {
+    "bene-gesserit": {
+      "description": "TBD mmYYnn bjvghcxsxdfcgvtfcuvyigbubctrdbxdcfvbfc vb tyghnv"
+    },
+    "custom-opt-mxr6wm82-5pv5b": {
+      "description": "etgb"
+    },
+    "custom-opt-mxr6munv-3y317": {
+      "description": "zndg"
+    },
+    "custom-opt-mxr7kp7v-uk2lr": {
+      "title": "Bene Gesserit 2",
+      "universe": "Dune",
+      "description": "v sslace",
+      "createdAt": "2026-12-17T23:15:07.672Z",
+      "updatedAt": "2026-12-17T23:15:07.672Z"
+    },
+    "custom-opt-mxr15ll7-cdg96": {
+      "title": "Synth-Sleeve (Eclipse Phase)",
+      "universe": "Eclipse Phase",
+      "requires": [
+        "Dollificed"
+      ],
+      "createdAt": "2026-12-17T23:27:43.236Z",
+      "updatedAt": "2026-12-17T23:28:36.682Z"
+    },
+    "Objectification-3": {
+      "requires": [
+        "Dollificed"
+      ],
+      "createdAt": "2026-12-17T23:28:39.856Z",
+      "updatedAt": "2026-12-17T23:28:39.856Z"
+    },
+    "custom-opt-mxs6yr32-rsc5t": {
+      "universe": "Detroit: Become Human",
+      "createdAt": "2026-12-17T23:29:53.240Z",
+      "updatedAt": "2026-12-17T23:29:53.240Z"
+    },
+    "Objectification-2": {
+      "title": "Host (Westworld)",
+      "createdAt": "2026-12-17T23:32:29.444Z",
+      "updatedAt": "2026-12-17T23:32:29.444Z"
+    }
+  },
+  "customGroups": [
+    {
+      "id": "group-12-custom",
+      "number": "12",
+      "title": "Objectification",
+      "subtitle": "User-authored additions to this chapter",
+      "chapter": "Wardrobe & Restraint",
+      "options": [
+        {
+          "id": "custom-opt-mxr15ll7-cdg96",
+          "title": "jn nj vfdbbbs",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxs6vai0-5f97x",
+          "title": "Android",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxs6vl54-av14f",
+          "title": "Dollificed",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxs6x7ul-dhw9i",
+          "title": "Porcelain Skin",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxs6xv98-res4q",
+          "title": "Barcode (Neck Stamp)",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxs6y0un-ink1s",
+          "title": "Doll's Smile",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxs6yefz-25qg4",
+          "title": "Android Model (NieR: Automata)",
+          "universe": "NieR: Automata",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "requires": [
+            "Android"
+          ],
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxs6yr32-rsc5t",
+          "title": "Android (Detroit: Become Human)",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "requires": [
+            "Detroit: Become Human"
+          ],
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxs6zir2-y5nks",
+          "title": "Self-Repair Cycle",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "You slowly repair minor damage while resting.",
+          "isCustom": true
+        }
+      ],
+      "isCustom": true
+    },
+    {
+      "id": "group-1-custom",
+      "number": "01",
+      "title": "Psychic",
+      "subtitle": "User-authored additions to this chapter",
+      "chapter": "Mind & Psyche",
+      "options": [
+        {
+          "id": "custom-opt-mxr3epck-wlpbw",
+          "title": "gwsvxf",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "bd",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxr6gfic-ozayz",
+          "title": "bsrhned",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "bm djkewmn sbs",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxr6munv-3y317",
+          "title": "hrsbh",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "ehhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxr6n3f3-0rs98",
+          "title": "bsbs",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "bbbbbbbbbbbbbbe4444444444444444444444qqqqqqqqqqqqqq",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxr6wm82-5pv5b",
+          "title": "hhhhh000000000000000000",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "0000000000000",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxr7kp7v-uk2lr",
+          "title": "vvvvv",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "v",
+          "isCustom": true
+        }
+      ],
+      "isCustom": true
+    }
+  ],
+  "customSectionEntries": [
+    {
+      "id": "custom-sec-mxsuy7yk-6dkb8",
+      "section": "items",
+      "title": "Apparel",
+      "categoryLabel": "Wardrobe",
+      "cpDelta": -10,
+      "description": "n",
+      "universe": "Universal",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxt8jqsg-9hx1x",
+      "section": "powers",
+      "title": "Unfindable by Others",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Dimension and Territory Powers",
+      "requires": [
+        "Create Your Own Demiplane"
+      ],
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxth8b4o-a36h3",
+      "section": "powers",
+      "title": "Atomic Scanner",
+      "categoryLabel": "Custom",
+      "cpDelta": -15,
+      "description": "The scanner allows you to create an accurate model of any object, down to the last atom, enabling you to study any discovered technology or artifacts.",
+      "universe": "Universal",
+      "category": "Objects of Power",
+      "isCustom": true
+    }
+  ],
+  "deletedIds": []
 };
 /* PERSISTED_EDITS_END */

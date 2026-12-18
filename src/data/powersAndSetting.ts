@@ -1453,8 +1453,34 @@ export const LORE_GLOSSARY: LoreTermEntry[] = [
 
 /* PERSISTED_EDITS_START -- Auto-written by the dev server when in-app edits change. Do not edit manually. */
 export const PERSISTED_EDITS: PersistedEdits = {
-  "entryOverrides": {},
+  "entryOverrides": {
+    "pwr-codex-sanctum": {
+      "title": "Create Your Own Demiplane",
+      "createdAt": "2026-12-18T17:06:59.465Z",
+      "updatedAt": "2026-12-18T17:06:59.465Z"
+    },
+    "pwr-threshold-step": {
+      "title": "Expanding Dimensions",
+      "createdAt": "2026-12-18T18:25:45.107Z",
+      "updatedAt": "2026-12-18T18:25:45.107Z"
+    },
+    "pwr-OOP-1": {
+      "title": "Horadric Cube",
+      "description": "This ancient artifact, this cube, mixes and enhances anything placed in it. Most of the time it produces worthless items, but occasionally you can get an extraordinary result.",
+      "cpDelta": -21,
+      "createdAt": "2026-12-18T21:02:35.929Z",
+      "updatedAt": "2026-12-18T21:04:56.762Z"
+    },
+    "pwr-OOP-2": {
+      "title": "Duplicator",
+      "description": "Tesla's latest invention! It consumes an unimaginable amount of energy, but allows you to create an exact copy of any object! It is better not to experiment with living beings, and even more so with yourself...",
+      "cpDelta": -18,
+      "createdAt": "2026-12-18T21:03:34.531Z",
+      "updatedAt": "2026-12-18T21:05:10.891Z"
+    }
+  },
   "customGroups": [],
-  "customSectionEntries": []
+  "customSectionEntries": [],
+  "deletedIds": []
 };
 /* PERSISTED_EDITS_END */
