@@ -4,6 +4,7 @@ import type { CyoaOption, CyoaTag, EntryOverride } from '../types/cyoa';
 import { formatCpDelta, formatRankEditValue, parseCpInput, parsePrerequisitesInput, parseRankEditValue } from '../utils/cyoaEngine';
 import { InlineEditField } from './InlineEditField';
 import { LoreText } from './LoreText';
+import { useUiPreferences } from './UiPreferences';
 
 const PRIMARY_TAG_OPTIONS: CyoaTag[] = [
   'Mental',
@@ -49,6 +50,7 @@ export const OptionCard: React.FC<OptionCardProps> = ({
   onUpdateOverride,
   onClearOverride,
 }) => {
+  const { showEditor, showPrerequisites } = useUiPreferences();
   const isMultiRank = Boolean(option.maxRank && option.maxRank > 1);
   const effectiveDelta = option.cpDelta * (isSelected && isMultiRank ? rank : 1);
   const primaryTag = option.tags[0] ?? 'System';
@@ -189,6 +191,7 @@ export const OptionCard: React.FC<OptionCardProps> = ({
               }
             />
           ) : (
+            showPrerequisites &&
             option.requires &&
             option.requires.length > 0 && (
               <p className="font-medium text-[#FB923C]">
@@ -201,7 +204,7 @@ export const OptionCard: React.FC<OptionCardProps> = ({
           )}
         </div>
 
-        {onUpdateOverride && (
+        {onUpdateOverride && (showEditor || isMultiRank) && (
           <div className="mt-1 text-xs">
             <InlineEditField
               testId={`edit-ranks-${option.id}`}
@@ -222,7 +225,9 @@ export const OptionCard: React.FC<OptionCardProps> = ({
                     </span>
                   );
                 }
-                return <span className="italic">Ranks: 1 — double-click to add ranks</span>;
+                return showEditor ? (
+                  <span className="italic">Ranks: 1 — double-click to add ranks</span>
+                ) : null;
               }}
               onCommit={(nextVal) => {
                 const parsed = parseRankEditValue(nextVal);
@@ -247,11 +252,11 @@ export const OptionCard: React.FC<OptionCardProps> = ({
                   <p>
                     <LoreText text={option.description} />
                   </p>
-                ) : (
+                ) : showEditor ? (
                   <p className="italic text-[#64748B]">
                     Double-click to add a description
                   </p>
-                )
+                ) : null
               }
               onCommit={(nextVal) =>
                 onUpdateOverride(option.id, { description: nextVal })

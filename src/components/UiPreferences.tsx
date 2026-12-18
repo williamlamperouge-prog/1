@@ -6,10 +6,14 @@ export interface UiPreferences {
   showEditor: boolean;
   showPrerequisites: boolean;
   showLedger: boolean;
+  showQuickAdd: boolean;
+  showCardReorder: boolean;
   setTextScale: (scale: number) => void;
   setShowEditor: (show: boolean) => void;
   setShowPrerequisites: (show: boolean) => void;
   setShowLedger: (show: boolean) => void;
+  setShowQuickAdd: (show: boolean) => void;
+  setShowCardReorder: (show: boolean) => void;
 }
 
 const DEFAULT_PREFS = {
@@ -17,6 +21,8 @@ const DEFAULT_PREFS = {
   showEditor: true,
   showPrerequisites: true,
   showLedger: true,
+  showQuickAdd: true,
+  showCardReorder: true,
 };
 
 const UiPreferencesContext = createContext<UiPreferences>({
@@ -25,6 +31,8 @@ const UiPreferencesContext = createContext<UiPreferences>({
   setShowEditor: () => {},
   setShowPrerequisites: () => {},
   setShowLedger: () => {},
+  setShowQuickAdd: () => {},
+  setShowCardReorder: () => {},
 });
 
 function loadStoredPrefs(): typeof DEFAULT_PREFS {
@@ -40,6 +48,9 @@ function loadStoredPrefs(): typeof DEFAULT_PREFS {
       showPrerequisites:
         typeof parsed.showPrerequisites === 'boolean' ? parsed.showPrerequisites : true,
       showLedger: typeof parsed.showLedger === 'boolean' ? parsed.showLedger : true,
+      showQuickAdd: typeof parsed.showQuickAdd === 'boolean' ? parsed.showQuickAdd : true,
+      showCardReorder:
+        typeof parsed.showCardReorder === 'boolean' ? parsed.showCardReorder : true,
     };
   }
 }
@@ -65,6 +76,9 @@ export const UiPreferencesProvider: React.FC<{ children: React.ReactNode }> = ({
       setShowPrerequisites: (show) =>
         setPrefs((prev) => ({ ...prev, showPrerequisites: show })),
       setShowLedger: (show) => setPrefs((prev) => ({ ...prev, showLedger: show })),
+      setShowQuickAdd: (show) => setPrefs((prev) => ({ ...prev, showQuickAdd: show })),
+      setShowCardReorder: (show) =>
+        setPrefs((prev) => ({ ...prev, showCardReorder: show })),
     }),
     [prefs]
   );

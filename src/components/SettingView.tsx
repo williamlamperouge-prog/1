@@ -6,6 +6,7 @@ import type {
   CyoaTag,
   EntryOverride,
   FranchiseEntry,
+  SectionEntryOption,
   SettingCategory,
 } from '../types/cyoa';
 import {
@@ -23,9 +24,12 @@ import {
   parsePrerequisitesInput,
   combineGroups,
 } from '../utils/cyoaEngine';
+import { insertCardIdAt } from '../utils/cardOrder';
 import { CustomSectionEntryCard } from './CustomSectionEntryCard';
 import { InlineEditField } from './InlineEditField';
 import { LoreText } from './LoreText';
+import { QuickAddChoiceModal, type QuickAddDraft } from './QuickAddChoiceModal';
+import { ReorderableCardGrid } from './ReorderableCardGrid';
 
 const SETTING_TAG_OPTIONS: string[] = [
   'Sci-Fi',
@@ -67,6 +71,8 @@ interface SettingPanelProps {
   onOpenCharacterOrigins: () => void;
   onUpdateOverride: (entryId: string, patch: Partial<EntryOverride>) => void;
   onClearOverride: (entryId: string) => void;
+  onAddCustomSectionEntry?: (entry: SectionEntryOption) => void;
+  onUpdateCustomSectionEntry?: (entry: SectionEntryOption) => void;
 }
 
 export const SettingPanel: React.FC<SettingPanelProps> = ({
@@ -80,10 +86,13 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
   onOpenCharacterOrigins,
   onUpdateOverride,
   onClearOverride,
+  onAddCustomSectionEntry,
+  onUpdateCustomSectionEntry,
 }) => {
   const [selectedSettingCat, setSelectedSettingCat] = useState<SettingCategory | 'ALL'>(
     'ALL'
   );
+  const [quickAdd, setQuickAdd] = useState<{ categoryId: string; index: number } | null>(null);
   const [universeGenre, setUniverseGenre] = useState<UniverseGenreFilter>('ALL');
   const [universeSearch, setUniverseSearch] = useState('');
   const [selectedUniversesOnly, setSelectedUniversesOnly] = useState(false);
@@ -165,6 +174,37 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
     selectedUniversesOnly,
     state.selectedSettingModifierIds,
   ]);
+
+  const customSettingEntries = useMemo(
+    () => state.customSectionEntries.filter((entry) => entry.section === 'setting'),
+    [state.customSectionEntries]
+  );
+
+  const handleQuickAddCreate = (draft: QuickAddDraft) => {
+    if (!quickAdd) return;
+    const id = `custom-sec-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    const entry: SectionEntryOption = {
+      id,
+      section: 'setting',
+      title: draft.title,
+      universe: draft.universe,
+      category: quickAdd.categoryId,
+      categoryLabel: 'Custom',
+      cpDelta: draft.cpDelta,
+      description: draft.description,
+      isCustom: true,
+    };
+    if (draft.requires.length > 0) entry.requires = draft.requires;
+    onAddCustomSectionEntry?.(entry);
+    const currentIds = [
+      ...SETTING_MODIFIER_OPTIONS.filter((m) => m.category === quickAdd.categoryId).map((m) => m.id),
+      ...customSettingEntries
+        .filter((e) => (e.category ?? '') === quickAdd.categoryId)
+        .map((e) => e.id),
+    ];
+    insertCardIdAt(`setting:${quickAdd.categoryId}`, currentIds, id, quickAdd.index);
+    setQuickAdd(null);
+  };
 
   return (
     <div className="space-y-8">
@@ -333,7 +373,8 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
               </div>
             )}
 
-            {items.length === 0 ? (
+            {items.length === 0 &&
+            !customSettingEntries.some((entry) => (entry.category ?? '') === category.id) ? (
               <div className="rounded-md border border-[#856414] bg-[#060910] p-8 text-center">
                 <p className="font-display text-xl font-semibold text-[#FACC15]">
                   No matching universes
@@ -344,44 +385,48 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {items.map((mod) => {
-                  const isSelected = state.selectedSettingModifierIds.includes(mod.id);
-                  const hasOverride = Boolean(state.entryOverrides?.[mod.id]);
-                  const universeLabel =
-                    mod.universe ??
-                    (mod.category === 'Franchise Universe' ? mod.title : 'Universal');
-                  const primaryTag = mod.primaryTag ?? mod.category;
-                  const requiresValue = (mod.requires ?? []).join(', ');
-                  const reqCheck = areRequirementsMet(
-                    mod,
-                    state.selectedOptionIds,
-                    optionIndex,
-                    activeOrigin,
-                    state.selectedPowerIds,
-                    entryIds,
-                    state.entryOverrides,
-                    state.selectedSettingModifierIds,
-                    state.selectedScenarioId,
-                    state.customSectionEntries
-                  );
+              <ReorderableCardGrid
+                orderKey={`setting:${category.id}`}
+                items={[
+                  ...items.map((mod) => {
+                    const isSelected = state.selectedSettingModifierIds.includes(mod.id);
+                    const hasOverride = Boolean(state.entryOverrides?.[mod.id]);
+                    const universeLabel =
+                      mod.universe ??
+                      (mod.category === 'Franchise Universe' ? mod.title : 'Universal');
+                    const primaryTag = mod.primaryTag ?? mod.category;
+                    const requiresValue = (mod.requires ?? []).join(', ');
+                    const reqCheck = areRequirementsMet(
+                      mod,
+                      state.selectedOptionIds,
+                      optionIndex,
+                      activeOrigin,
+                      state.selectedPowerIds,
+                      entryIds,
+                      state.entryOverrides,
+                      state.selectedSettingModifierIds,
+                      state.selectedScenarioId,
+                      state.customSectionEntries
+                    );
 
-                  const cpTone =
-                    mod.cpDelta < 0
-                      ? 'text-[#93C5FD]'
-                      : mod.cpDelta > 0
-                      ? 'text-[#FBBF24]'
-                      : 'text-[#CBD5E1]';
+                    const cpTone =
+                      mod.cpDelta < 0
+                        ? 'text-[#93C5FD]'
+                        : mod.cpDelta > 0
+                        ? 'text-[#FBBF24]'
+                        : 'text-[#CBD5E1]';
 
-                  const tagSelectOptions = Array.from(
-                    new Set<string>([
-                      primaryTag,
-                      ...SETTING_TAG_OPTIONS,
-                      ...(['System', 'Meta Perk'] as CyoaTag[]),
-                    ])
-                  );
+                    const tagSelectOptions = Array.from(
+                      new Set<string>([
+                        primaryTag,
+                        ...SETTING_TAG_OPTIONS,
+                        ...(['System', 'Meta Perk'] as CyoaTag[]),
+                      ])
+                    );
 
-                  return (
+                    return {
+                      id: mod.id,
+                      node: (
                     <article
                       key={mod.id}
                       data-testid={`setting-card-${mod.id}`}
@@ -550,40 +595,60 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
                         )}
                       </div>
                     </article>
-                  );
-                })}
-
-                {state.customSectionEntries
-                  .filter((entry) => (entry.category ?? '') === category.id)
-                  .map((entry) => {
-                    const reqCheck = areRequirementsMet(
-                      entry,
-                      state.selectedOptionIds,
-                      optionIndex,
-                      activeOrigin,
-                      state.selectedPowerIds,
-                      entryIds,
-                      state.entryOverrides,
-                      state.selectedSettingModifierIds,
-                      state.selectedScenarioId,
-                      state.customSectionEntries
-                    );
-                    return (
-                      <CustomSectionEntryCard
-                        key={entry.id}
-                        entry={entry}
-                        isSelected={state.selectedSettingModifierIds.includes(entry.id)}
-                        missingRequirements={reqCheck.met ? [] : reqCheck.missing}
-                        onToggle={onToggleCustomEntry}
-                        onDelete={onDeleteCustomEntry}
-                      />
-                    );
-                  })}
-              </div>
+                      ),
+                    };
+                  }),
+                  ...customSettingEntries
+                    .filter((entry) => (entry.category ?? '') === category.id)
+                    .map((entry) => {
+                      const reqCheck = areRequirementsMet(
+                        entry,
+                        state.selectedOptionIds,
+                        optionIndex,
+                        activeOrigin,
+                        state.selectedPowerIds,
+                        entryIds,
+                        state.entryOverrides,
+                        state.selectedSettingModifierIds,
+                        state.selectedScenarioId,
+                        state.customSectionEntries
+                      );
+                      return {
+                        id: entry.id,
+                        node: (
+                          <CustomSectionEntryCard
+                            entry={entry}
+                            isSelected={state.selectedSettingModifierIds.includes(entry.id)}
+                            missingRequirements={reqCheck.met ? [] : reqCheck.missing}
+                            onUpdate={onUpdateCustomSectionEntry}
+                            onToggle={onToggleCustomEntry}
+                            onDelete={onDeleteCustomEntry}
+                          />
+                        ),
+                      };
+                    }),
+                ]}
+                onQuickAdd={
+                  onAddCustomSectionEntry
+                    ? (index) => setQuickAdd({ categoryId: category.id, index })
+                    : undefined
+                }
+              />
             )}
           </section>
         ))}
       </div>
+
+      <QuickAddChoiceModal
+        isOpen={quickAdd !== null}
+        heading={
+          quickAdd
+            ? `Insert a custom modifier into ${quickAdd.categoryId} at position ${quickAdd.index + 1}.`
+            : ''
+        }
+        onClose={() => setQuickAdd(null)}
+        onCreate={handleQuickAddCreate}
+      />
     </div>
   );
 };

@@ -256,7 +256,7 @@ export const IdRegistryModal: React.FC<IdRegistryModalProps> = ({
             </h2>
             <p className="mt-1 text-xs text-[#CBD5E1]">
               {mode === 'editor'
-                ? 'Rename any entry ID. Prerequisites referencing the old ID keep working via titles; update them if they matched the ID exactly.'
+                ? 'Rename custom entry IDs (built-in codex IDs are fixed). Prerequisites referencing the old ID keep working via titles; update them if they matched the ID exactly.'
                 : 'Every codex entry ID with its display name. Search by ID, name, or source.'}
             </p>
           </div>

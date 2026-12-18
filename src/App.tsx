@@ -1208,6 +1208,7 @@ function AppShell() {
                     onDeleteCustomEntry={handleDeleteCustomSectionEntry}
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
+                    onAddCustomSectionEntry={handleCreateCustomSectionEntry}
                     onUpdateCustomSectionEntry={handleUpdateCustomSectionEntry}
                   />
                 )}
@@ -1222,6 +1223,8 @@ function AppShell() {
                     onDeleteCustomEntry={handleDeleteCustomSectionEntry}
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
+                    onAddCustomSectionEntry={handleCreateCustomSectionEntry}
+                    onUpdateCustomSectionEntry={handleUpdateCustomSectionEntry}
                   />
                 )}
 
@@ -1454,6 +1457,8 @@ function AppShell() {
                     onOpenCharacterOrigins={() => handleSelectSection('character')}
                     onUpdateOverride={handleUpdateEntryOverride}
                     onClearOverride={handleClearEntryOverride}
+                    onAddCustomSectionEntry={handleCreateCustomSectionEntry}
+                    onUpdateCustomSectionEntry={handleUpdateCustomSectionEntry}
                   />
                 )}
               </>

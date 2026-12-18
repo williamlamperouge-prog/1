@@ -1,10 +1,11 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Check, Lock, RotateCcw } from 'lucide-react';
 import type {
   BuildState,
   CyoaGroup,
   EntryOverride,
   FranchiseEntry,
+  SectionEntryOption,
 } from '../types/cyoa';
 import { SCENARIO_OPTIONS } from '../data/powersAndSetting';
 import {
@@ -18,9 +19,12 @@ import {
   parsePrerequisitesInput,
   combineGroups,
 } from '../utils/cyoaEngine';
+import { insertCardIdAt } from '../utils/cardOrder';
 import { CustomSectionEntryCard } from './CustomSectionEntryCard';
 import { InlineEditField } from './InlineEditField';
 import { LoreText } from './LoreText';
+import { QuickAddChoiceModal, type QuickAddDraft } from './QuickAddChoiceModal';
+import { ReorderableCardGrid } from './ReorderableCardGrid';
 
 const SCENARIO_TAG_OPTIONS: string[] = [
   'Scenario',
@@ -42,6 +46,8 @@ interface ScenarioPanelProps {
   onDeleteCustomEntry: (entryId: string) => void;
   onUpdateOverride: (entryId: string, patch: Partial<EntryOverride>) => void;
   onClearOverride: (entryId: string) => void;
+  onAddCustomSectionEntry?: (entry: SectionEntryOption) => void;
+  onUpdateCustomSectionEntry?: (entry: SectionEntryOption) => void;
 }
 
 export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
@@ -53,7 +59,10 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
   onDeleteCustomEntry,
   onUpdateOverride,
   onClearOverride,
+  onAddCustomSectionEntry,
+  onUpdateCustomSectionEntry,
 }) => {
+  const [quickAddIndex, setQuickAddIndex] = useState<number | null>(null);
   const allGroups = useMemo(
     () => combineGroups(groups, state.customGroups),
     [groups, state.customGroups],
@@ -66,6 +75,35 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
   );
   const activeOrigin = originHit?.origin ?? null;
   const entryIds = collectAllSelectedEntryIds(state);
+
+  const handleQuickAddCreate = (draft: QuickAddDraft) => {
+    if (quickAddIndex === null) return;
+    const id = `custom-sec-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    const entry: SectionEntryOption = {
+      id,
+      section: 'scenario',
+      title: draft.title,
+      universe: draft.universe,
+      categoryLabel: 'Custom',
+      cpDelta: draft.cpDelta,
+      description: draft.description,
+      isCustom: true,
+    };
+    if (draft.requires.length > 0) entry.requires = draft.requires;
+    onAddCustomSectionEntry?.(entry);
+    insertCardIdAt(
+      'section:scenario',
+      [
+        ...SCENARIO_OPTIONS.map((s) => s.id),
+        ...state.customSectionEntries
+          .filter((e) => e.section === 'scenario')
+          .map((e) => e.id),
+      ],
+      id,
+      quickAddIndex
+    );
+    setQuickAddIndex(null);
+  };
 
   return (
     <section
@@ -88,34 +126,39 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
         </p>
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
-        {SCENARIO_OPTIONS.map((rawScenario) => {
-          const scenario = applyScenarioOverride(rawScenario, state.entryOverrides);
-          const isSelected = state.selectedScenarioId === scenario.id;
-          const hasOverride = Boolean(state.entryOverrides?.[scenario.id]);
-          const universeLabel = scenario.universe ?? 'Universal';
-          const primaryTag = scenario.primaryTag ?? 'Scenario';
-          const requiresValue = (scenario.requires ?? []).join(', ');
-          const reqCheck = areRequirementsMet(
-            scenario,
-            state.selectedOptionIds,
-            optionIndex,
-            activeOrigin,
-            state.selectedPowerIds,
-            entryIds,
-            state.entryOverrides,
-            state.selectedSettingModifierIds,
-            state.selectedScenarioId,
-            state.customSectionEntries,
-          );
+      <div className="mt-5">
+        <ReorderableCardGrid
+          orderKey="section:scenario"
+          items={[
+            ...SCENARIO_OPTIONS.map((rawScenario) => {
+              const scenario = applyScenarioOverride(rawScenario, state.entryOverrides);
+              const isSelected = state.selectedScenarioId === scenario.id;
+              const hasOverride = Boolean(state.entryOverrides?.[scenario.id]);
+              const universeLabel = scenario.universe ?? 'Universal';
+              const primaryTag = scenario.primaryTag ?? 'Scenario';
+              const requiresValue = (scenario.requires ?? []).join(', ');
+              const reqCheck = areRequirementsMet(
+                scenario,
+                state.selectedOptionIds,
+                optionIndex,
+                activeOrigin,
+                state.selectedPowerIds,
+                entryIds,
+                state.entryOverrides,
+                state.selectedSettingModifierIds,
+                state.selectedScenarioId,
+                state.customSectionEntries,
+              );
 
-          const cpTone =
-            scenario.cpDelta < 0
-              ? 'text-[#93C5FD]'
-              : scenario.cpDelta > 0
-              ? 'text-[#FBBF24]'
-              : 'text-[#CBD5E1]';
-          return (
+              const cpTone =
+                scenario.cpDelta < 0
+                  ? 'text-[#93C5FD]'
+                  : scenario.cpDelta > 0
+                  ? 'text-[#FBBF24]'
+                  : 'text-[#CBD5E1]';
+              return {
+                id: scenario.id,
+                node: (
             <article
               key={scenario.id}
               data-testid={`scenario-card-${scenario.id}`}
@@ -284,36 +327,55 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
                 )}
               </div>
             </article>
-          );
-        })}
-
-        {state.customSectionEntries
-          .filter((e) => e.section === 'scenario')
-          .map((entry) => {
-            const reqCheck = areRequirementsMet(
-              entry,
-              state.selectedOptionIds,
-              optionIndex,
-              activeOrigin,
-              state.selectedPowerIds,
-              entryIds,
-              state.entryOverrides,
-              state.selectedSettingModifierIds,
-              state.selectedScenarioId,
-              state.customSectionEntries
-            );
-            return (
-              <CustomSectionEntryCard
-                key={entry.id}
-                entry={entry}
-                isSelected={state.selectedScenarioId === entry.id}
-                missingRequirements={reqCheck.met ? [] : reqCheck.missing}
-                onToggle={onToggleCustomEntry}
-                onDelete={onDeleteCustomEntry}
-              />
-            );
-          })}
+                ),
+              };
+            }),
+            ...state.customSectionEntries
+              .filter((e) => e.section === 'scenario')
+              .map((entry) => {
+                const reqCheck = areRequirementsMet(
+                  entry,
+                  state.selectedOptionIds,
+                  optionIndex,
+                  activeOrigin,
+                  state.selectedPowerIds,
+                  entryIds,
+                  state.entryOverrides,
+                  state.selectedSettingModifierIds,
+                  state.selectedScenarioId,
+                  state.customSectionEntries
+                );
+                return {
+                  id: entry.id,
+                  node: (
+                    <CustomSectionEntryCard
+                      entry={entry}
+                      isSelected={state.selectedScenarioId === entry.id}
+                      missingRequirements={reqCheck.met ? [] : reqCheck.missing}
+                      onToggle={onToggleCustomEntry}
+                      onDelete={onDeleteCustomEntry}
+                      onUpdate={onUpdateCustomSectionEntry}
+                    />
+                  ),
+                };
+              }),
+          ]}
+          onQuickAdd={
+            onAddCustomSectionEntry ? (index) => setQuickAddIndex(index) : undefined
+          }
+        />
       </div>
+
+      <QuickAddChoiceModal
+        isOpen={quickAddIndex !== null}
+        heading={
+          quickAddIndex !== null
+            ? `Insert a custom scenario into Scenario at position ${quickAddIndex + 1}.`
+            : ''
+        }
+        onClose={() => setQuickAddIndex(null)}
+        onCreate={handleQuickAddCreate}
+      />
     </section>
   );
 };

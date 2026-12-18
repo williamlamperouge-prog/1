@@ -27,6 +27,7 @@ import { InlineEditField } from './InlineEditField';
 import { LoreText } from './LoreText';
 import { ReorderableCardGrid } from './ReorderableCardGrid';
 import { QuickAddChoiceModal, type QuickAddDraft } from './QuickAddChoiceModal';
+import { useUiPreferences } from './UiPreferences';
 
 const PRIMARY_TAG_OPTIONS: CyoaTag[] = [
   'Power',
@@ -68,6 +69,7 @@ export const PowersView: React.FC<PowersViewProps> = ({
   onAddCustomSectionEntry,
   onUpdateCustomSectionEntry,
 }) => {
+  const { showEditor } = useUiPreferences();
   const [selectedCategory, setSelectedCategory] = useState<PowerCategory | 'ALL'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [quickAdd, setQuickAdd] = useState<{ categoryId: string; index: number } | null>(null);
@@ -398,11 +400,11 @@ export const PowersView: React.FC<PowersViewProps> = ({
                                 <p>
                                   <LoreText text={power.description} />
                                 </p>
-                              ) : (
+                              ) : showEditor ? (
                                 <p className="italic text-[#64748B]">
                                   Double-click to add a description
                                 </p>
-                              )
+                              ) : null
                             }
                             onCommit={(nextVal) =>
                               onUpdateOverride(power.id, { description: nextVal })

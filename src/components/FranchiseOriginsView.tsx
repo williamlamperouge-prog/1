@@ -19,6 +19,7 @@ import {
 } from '../utils/cyoaEngine';
 import { InlineEditField } from './InlineEditField';
 import { LoreText } from './LoreText';
+import { ReorderableCardGrid } from './ReorderableCardGrid';
 
 const ORIGIN_TAG_OPTIONS: string[] = [
   'Listed Archetype',
@@ -402,11 +403,14 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
                     <h4 className="text-xs font-semibold uppercase tracking-wider text-[#93C5FD]">
                       Origins
                     </h4>
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                      {originList.map((origin) =>
-                        renderOriginItem(origin, franchise.name)
-                      )}
-                    </div>
+                    <ReorderableCardGrid
+                      orderKey={`origins:${franchise.id}`}
+                      gridClassName="grid grid-cols-1 gap-4 md:grid-cols-3"
+                      items={originList.map((origin) => ({
+                        id: origin.id,
+                        node: renderOriginItem(origin, franchise.name),
+                      }))}
+                    />
                   </div>
                 )}
               </section>

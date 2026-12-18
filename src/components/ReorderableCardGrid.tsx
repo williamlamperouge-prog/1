@@ -7,6 +7,7 @@ import {
   saveCardOrder,
   shiftIdBlock,
 } from "../utils/cardOrder";
+import { useUiPreferences } from "./UiPreferences";
 
 export interface ReorderableGridItem {
   id: string;
@@ -19,6 +20,8 @@ interface ReorderableCardGridProps {
   items: ReorderableGridItem[];
   /** When set, hovering between two cards reveals a + button that inserts a choice at that spot. */
   onQuickAdd?: (index: number) => void;
+  /** Optional grid layout classes; defaults to 1 column on mobile and 2 columns on md+. */
+  gridClassName?: string;
 }
 
 /**
@@ -31,7 +34,10 @@ export const ReorderableCardGrid: React.FC<ReorderableCardGridProps> = ({
   orderKey,
   items,
   onQuickAdd,
+  gridClassName = "grid grid-cols-1 gap-4 md:grid-cols-2",
 }) => {
+  const { showQuickAdd, showCardReorder } = useUiPreferences();
+  const quickAddEnabled = Boolean(onQuickAdd) && showQuickAdd;
   const [storedOrder, setStoredOrder] = useState<string[]>(() =>
     loadCardOrder(orderKey),
   );
@@ -55,6 +61,14 @@ export const ReorderableCardGrid: React.FC<ReorderableCardGridProps> = ({
   useEffect(() => {
     setSelectedIds(new Set());
   }, [orderKey]);
+
+  useEffect(() => {
+    if (!showCardReorder) {
+      setSelectedIds(new Set());
+      setDraggingId(null);
+      setDropHint(null);
+    }
+  }, [showCardReorder]);
 
   const clearDragState = () => {
     setDraggingId(null);
@@ -147,7 +161,7 @@ export const ReorderableCardGrid: React.FC<ReorderableCardGridProps> = ({
 
   return (
     <div>
-      {selectionCount > 0 && (
+      {showCardReorder && selectionCount > 0 && (
         <div
           role="toolbar"
           aria-label="Move selected entries"
@@ -188,111 +202,120 @@ export const ReorderableCardGrid: React.FC<ReorderableCardGridProps> = ({
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className={gridClassName}>
         {orderedItems.map((item, index) => {
-          const isDropTarget = dropHint?.id === item.id && draggingId !== null;
-          const isSelected = selectedIds.has(item.id);
+          const isDropTarget =
+            showCardReorder && dropHint?.id === item.id && draggingId !== null;
+          const isSelected = showCardReorder && selectedIds.has(item.id);
           return (
             <div
               key={item.id}
               className={`group/card relative rounded-md ${
                 isSelected ? 'outline outline-2 outline-[#FACC15]' : ''
               }`}
-              onDragOver={handleDragOver(item.id)}
-              onDrop={handleDrop(item.id)}
-              onDragLeave={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget as Node)) {
-                  setDropHint(null);
-                }
-              }}
+              onDragOver={showCardReorder ? handleDragOver(item.id) : undefined}
+              onDrop={showCardReorder ? handleDrop(item.id) : undefined}
+              onDragLeave={
+                showCardReorder
+                  ? (e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                        setDropHint(null);
+                      }
+                    }
+                  : undefined
+              }
             >
               {item.node}
 
-              <button
-                type="button"
-                aria-pressed={isSelected}
-                aria-label={`Select ${`card ${index + 1}`} for multi-move`}
-                title={isSelected ? 'Deselect (Shift-click for range)' : 'Select for multi-move (Shift-click for range)'}
-                onClick={(e) => toggleSelected(item.id, e.shiftKey)}
-                className={`absolute left-2 top-2 z-20 flex h-6 w-6 items-center justify-center rounded border transition-opacity ${
-                  isSelected
-                    ? 'border-[#FACC15] bg-[#1B2B5C] text-[#FACC15] opacity-100'
-                    : 'border-[#856414] bg-[#060910]/90 text-transparent hover:text-[#CA8A04] opacity-0 group-hover/card:opacity-100 focus-visible:opacity-100'
-                }`}
-              >
-                <Check className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
+              {showCardReorder && (
+                <>
+                  <button
+                    type="button"
+                    aria-pressed={isSelected}
+                    aria-label={`Select ${`card ${index + 1}`} for multi-move`}
+                    title={isSelected ? 'Deselect (Shift-click for range)' : 'Select for multi-move (Shift-click for range)'}
+                    onClick={(e) => toggleSelected(item.id, e.shiftKey)}
+                    className={`absolute left-2 top-2 z-20 flex h-6 w-6 items-center justify-center rounded border transition-opacity ${
+                      isSelected
+                        ? 'border-[#FACC15] bg-[#1B2B5C] text-[#FACC15] opacity-100'
+                        : 'border-[#856414] bg-[#060910]/90 text-transparent hover:text-[#CA8A04] opacity-0 group-hover/card:opacity-100 focus-visible:opacity-100'
+                    }`}
+                  >
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
 
-              {isDropTarget && (
-              <div
-                aria-hidden="true"
-                className={`absolute inset-y-0 z-10 w-1 rounded bg-[#FACC15] shadow-[0_0_8px_#FACC15] ${
-                  dropHint?.before ? "-left-2.5" : "-right-2.5"
-                }`}
-              />
-            )}
+                  {isDropTarget && (
+                    <div
+                      aria-hidden="true"
+                      className={`absolute inset-y-0 z-10 w-1 rounded bg-[#FACC15] shadow-[0_0_8px_#FACC15] ${
+                        dropHint?.before ? "-left-2.5" : "-right-2.5"
+                      }`}
+                    />
+                  )}
 
+                  <button
+                    type="button"
+                    draggable
+                    onDragStart={handleDragStart(item.id)}
+                    onDragEnd={clearDragState}
+                    aria-label={`Drag to reorder this card (position ${index + 1})`}
+                    title="Drag to reorder"
+                    className="absolute right-2 top-2 z-20 flex h-6 w-6 cursor-grab items-center justify-center rounded border border-[#856414] bg-[#060910]/90 text-[#CA8A04] opacity-0 transition-opacity hover:border-[#FACC15] hover:text-[#FACC15] focus-visible:opacity-100 group-hover/card:opacity-100 active:cursor-grabbing"
+                  >
+                    <GripVertical className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </>
+              )}
+
+              {quickAddEnabled && (
+                <>
+                  <div className="absolute inset-y-0 -left-3 z-20 flex w-6 items-center justify-start opacity-0 transition-opacity hover:opacity-100 focus-within:opacity-100">
+                    <button
+                      type="button"
+                      aria-label={`Insert a choice before this card (position ${index + 1})`}
+                      title="Insert a choice here"
+                      onClick={() => onQuickAdd?.(index)}
+                      className="flex h-7 w-7 items-center justify-center rounded-full border border-[#FACC15] bg-[#060910] text-[#FACC15] shadow-lg hover:bg-[#1B2B5C]"
+                    >
+                      <span aria-hidden="true" className="text-lg leading-none">
+                        +
+                      </span>
+                    </button>
+                  </div>
+                  <div className="absolute inset-y-0 -right-3 z-20 flex w-6 items-center justify-end opacity-0 transition-opacity hover:opacity-100 focus-within:opacity-100">
+                    <button
+                      type="button"
+                      aria-label={`Insert a choice after this card (position ${index + 2})`}
+                      title="Insert a choice here"
+                      onClick={() => onQuickAdd?.(index + 1)}
+                      className="flex h-7 w-7 items-center justify-center rounded-full border border-[#FACC15] bg-[#060910] text-[#FACC15] shadow-lg hover:bg-[#1B2B5C]"
+                    >
+                      <span aria-hidden="true" className="text-lg leading-none">
+                        +
+                      </span>
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          );
+        })}
+
+        {quickAddEnabled && orderedItems.length === 0 && (
+          <div className="flex justify-center py-4">
             <button
               type="button"
-              draggable
-              onDragStart={handleDragStart(item.id)}
-              onDragEnd={clearDragState}
-              aria-label={`Drag to reorder this card (position ${index + 1})`}
-              title="Drag to reorder"
-              className="absolute right-2 top-2 z-20 flex h-6 w-6 cursor-grab items-center justify-center rounded border border-[#856414] bg-[#060910]/90 text-[#CA8A04] opacity-0 transition-opacity hover:border-[#FACC15] hover:text-[#FACC15] focus-visible:opacity-100 group-hover/card:opacity-100 active:cursor-grabbing"
+              onClick={() => onQuickAdd?.(0)}
+              className="flex h-7 w-7 items-center justify-center rounded-full border border-dashed border-[#CA8A04] text-[#CA8A04] hover:border-[#FACC15] hover:text-[#FACC15]"
+              aria-label="Insert a choice"
+              title="Insert a choice here"
             >
-              <GripVertical className="h-3.5 w-3.5" aria-hidden="true" />
+              <span aria-hidden="true" className="text-lg leading-none">
+                +
+              </span>
             </button>
-
-            {onQuickAdd && (
-              <>
-                <div className="absolute inset-y-0 -left-3 z-20 flex w-6 items-center justify-start opacity-0 transition-opacity hover:opacity-100">
-                  <button
-                    type="button"
-                    aria-label={`Insert a choice before this card (position ${index + 1})`}
-                    title="Insert a choice here"
-                    onClick={() => onQuickAdd(index)}
-                    className="flex h-7 w-7 items-center justify-center rounded-full border border-[#FACC15] bg-[#060910] text-[#FACC15] shadow-lg hover:bg-[#1B2B5C]"
-                  >
-                    <span aria-hidden="true" className="text-lg leading-none">
-                      +
-                    </span>
-                  </button>
-                </div>
-                <div className="absolute inset-y-0 -right-3 z-20 flex w-6 items-center justify-end opacity-0 transition-opacity hover:opacity-100">
-                  <button
-                    type="button"
-                    aria-label={`Insert a choice after this card (position ${index + 2})`}
-                    title="Insert a choice here"
-                    onClick={() => onQuickAdd(index + 1)}
-                    className="flex h-7 w-7 items-center justify-center rounded-full border border-[#FACC15] bg-[#060910] text-[#FACC15] shadow-lg hover:bg-[#1B2B5C]"
-                  >
-                    <span aria-hidden="true" className="text-lg leading-none">
-                      +
-                    </span>
-                  </button>
-                </div>
-              </>
-            )}
           </div>
-        );
-      })}
-
-      {onQuickAdd && orderedItems.length === 0 && (
-        <div className="flex justify-center py-4">
-          <button
-            type="button"
-            onClick={() => onQuickAdd(0)}
-            className="flex h-7 w-7 items-center justify-center rounded-full border border-dashed border-[#CA8A04] text-[#CA8A04] hover:border-[#FACC15] hover:text-[#FACC15]"
-            aria-label="Insert a choice"
-            title="Insert a choice here"
-          >
-            <span aria-hidden="true" className="text-lg leading-none">
-              +
-            </span>
-          </button>
-        </div>
-      )}
+        )}
       </div>
     </div>
   );

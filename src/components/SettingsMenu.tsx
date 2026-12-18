@@ -13,8 +13,20 @@ export const SettingsMenu: React.FC<SettingsMenuProps> = ({
 }) => {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const { textScale, showEditor, showPrerequisites, showLedger, setTextScale, setShowEditor, setShowPrerequisites, setShowLedger } =
-    useUiPreferences();
+  const {
+    textScale,
+    showEditor,
+    showPrerequisites,
+    showLedger,
+    showQuickAdd,
+    showCardReorder,
+    setTextScale,
+    setShowEditor,
+    setShowPrerequisites,
+    setShowLedger,
+    setShowQuickAdd,
+    setShowCardReorder,
+  } = useUiPreferences();
 
   useEffect(() => {
     if (!open) return;
@@ -133,6 +145,26 @@ export const SettingsMenu: React.FC<SettingsMenuProps> = ({
               type="checkbox"
               checked={showLedger}
               onChange={(e) => setShowLedger(e.target.checked)}
+              className="h-4 w-4 accent-[#FACC15]"
+            />
+          </label>
+
+          <label className="mt-1 flex cursor-pointer items-center justify-between rounded px-3 py-2 text-sm text-[#F3F4F6] hover:bg-[#1B2B5C]">
+            <span>Quick-Add Ghost Cards</span>
+            <input
+              type="checkbox"
+              checked={showQuickAdd}
+              onChange={(e) => setShowQuickAdd(e.target.checked)}
+              className="h-4 w-4 accent-[#FACC15]"
+            />
+          </label>
+
+          <label className="mt-1 flex cursor-pointer items-center justify-between rounded px-3 py-2 text-sm text-[#F3F4F6] hover:bg-[#1B2B5C]">
+            <span>Drag-and-Drop Card Reordering</span>
+            <input
+              type="checkbox"
+              checked={showCardReorder}
+              onChange={(e) => setShowCardReorder(e.target.checked)}
               className="h-4 w-4 accent-[#FACC15]"
             />
           </label>
