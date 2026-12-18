@@ -16,6 +16,7 @@ export const StorageKeys = {
   SIDECAR_MIGRATED: 'multiverse_codex_sidecar_migrated_v1',
   UI_PREFS: 'multiverse_codex_ui_prefs_v1',
   CARD_ORDER: 'multiverse_codex_card_order_v1',
+  CARD_CONTAINERS: 'multiverse_codex_card_containers_v1',
   COMPENDIUM_LAYOUT: 'multiverse_codex_compendium_layout_v1',
   FOLDER_STATE: 'multiverse_codex_folder_state_v1',
 } as const;

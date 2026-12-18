@@ -220,6 +220,7 @@ export interface BuildState {
   startingBudget: number;
   selectedDifficultyId: string | null;
   selectedOriginId: string | null;
+  selectedExtraOriginIds?: string[];
   selectedScenarioId: string | null;
   selectedPowersOriginId: string | null;
   selectedMetaIds: string[];

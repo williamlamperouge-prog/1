@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import { CYOA_TAG_VALUES } from '../data/constants';
-import { Pencil, Plus, Trash2, TriangleAlert, ChevronUp, ChevronDown } from 'lucide-react';
 import type {
   CyoaGroup,
   CyoaOption,
@@ -18,6 +17,13 @@ import {
 import { SECTION_ENTRIES } from '../data/sectionsCatalog';
 import { FRANCHISE_ORIGINS } from '../data/franchiseOrigins';
 import { normalizeToken, parsePrerequisitesInput } from '../utils/cyoaEngine';
+import { ForgeChapterForm } from './forge/ForgeChapterForm';
+import { ForgeEntriesList, ForgeSectionEntriesList } from './forge/ForgeEntriesList';
+import {
+  ForgeSectionEntryForm,
+  type ForgeEditingTarget,
+  type ForgeTargetKind,
+} from './forge/ForgeSectionEntryForm';
 
 interface CustomForgeViewProps {
   baseGroups: CyoaGroup[];
@@ -37,122 +43,7 @@ interface CustomForgeViewProps {
 
 const TAG_OPTIONS: readonly CyoaTag[] = CYOA_TAG_VALUES;
 
-interface ForgeOptionRowProps {
-  option: CyoaOption;
-  /** True when this row is the one currently being edited. */
-  isEditing: boolean;
-  onStartEdit: () => void;
-  onCancelEdit: () => void;
-  onDelete: () => void;
-  /** When set, renders entry move-up/down tools next to the row's Edit/Delete. */
-  onMove?: (offset: -1 | 1) => void;
-  moveUpDisabled?: boolean;
-  moveDownDisabled?: boolean;
-}
-
-/** Shared Edit/Delete row for a forged option, used by both chapter lists below. */
-function ForgeOptionRow({
-  option,
-  isEditing,
-  onStartEdit,
-  onCancelEdit,
-  onDelete,
-  onMove,
-  moveUpDisabled = false,
-  moveDownDisabled = false,
-}: ForgeOptionRowProps) {
-  return (
-    <li className="flex items-center justify-between gap-2 text-xs">
-      <span className="min-w-0 truncate">
-        <span
-          className={`font-mono ${
-            option.cpDelta < 0 ? 'text-[#93C5FD]' : 'text-[#FBBF24]'
-          }`}
-        >
-          {option.cpDelta < 0
-            ? `-${Math.abs(option.cpDelta)}`
-            : `+${option.cpDelta}`}{' '}
-          CP
-        </span>{' '}
-        {option.title}
-      </span>
-      <span className="flex shrink-0 items-center gap-1.5">
-        {onMove && (
-          <span className="flex items-center gap-0.5" role="group" aria-label={`Move ${option.title}`}>
-            <button
-              type="button"
-              onClick={() => onMove(-1)}
-              disabled={moveUpDisabled}
-              aria-label={`Move ${option.title} up`}
-              title="Move entry up"
-              className="flex h-6 w-6 items-center justify-center rounded border border-[#856414] text-[#CBD5E1] hover:border-[#FACC15] hover:text-[#FACC15] disabled:opacity-40 disabled:hover:border-[#856414] disabled:hover:text-[#CBD5E1]"
-            >
-              <ChevronUp className="h-3 w-3" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onMove(1)}
-              disabled={moveDownDisabled}
-              aria-label={`Move ${option.title} down`}
-              title="Move entry down"
-              className="flex h-6 w-6 items-center justify-center rounded border border-[#856414] text-[#CBD5E1] hover:border-[#FACC15] hover:text-[#FACC15] disabled:opacity-40 disabled:hover:border-[#856414] disabled:hover:text-[#CBD5E1]"
-            >
-              <ChevronDown className="h-3 w-3" aria-hidden="true" />
-            </button>
-          </span>
-        )}
-        <button
-          type="button"
-          onClick={onStartEdit}
-          aria-label={`Edit custom entry ${option.title}`}
-          className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-medium ${
-            isEditing
-              ? 'border-[#FACC15] bg-[#1B2B5C] text-[#FACC15]'
-              : 'border-[#856414] text-[#CBD5E1] hover:border-[#FACC15] hover:text-[#FACC15]'
-          }`}
-        >
-          <Pencil className="h-3 w-3" aria-hidden="true" />
-          <span>Edit</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (isEditing) onCancelEdit();
-            onDelete();
-          }}
-          aria-label={`Delete custom entry ${option.title}`}
-          className="inline-flex items-center gap-1 rounded border border-[#856414] px-2 py-0.5 font-medium text-[#CBD5E1] hover:border-[#FB923C] hover:text-[#FB923C]"
-        >
-          <Trash2 className="h-3 w-3" aria-hidden="true" />
-          <span>Delete</span>
-        </button>
-      </span>
-    </li>
-  );
-}
-
-
-const SECTION_TARGETS: { id: EntrySectionType; label: string; hint: string }[] = [
-  { id: 'meta', label: 'Meta', hint: 'Continuity & knowledge rules' },
-  { id: 'difficulty', label: 'Difficulty', hint: 'Custom budget tier (value = Starting CP)' },
-  { id: 'scenario', label: 'Scenario', hint: 'One-per-build insertion timing' },
-  { id: 'character', label: 'Character', hint: 'Identity & physiology traits' },
-  { id: 'powers-origin', label: 'Powers Origin', hint: 'Single source conduit' },
-  { id: 'powers', label: 'Powers', hint: 'Pick one of the 15 power domains below' },
-  { id: 'skills', label: 'Skills', hint: 'Neural matrix imprints' },
-  { id: 'items', label: 'Items', hint: 'Equipment & regalia' },
-  { id: 'companions', label: 'Companions', hint: 'Allies & entourage' },
-  { id: 'missions', label: 'Missions', hint: 'Optional challenges' },
-  { id: 'setting', label: 'Setting', hint: 'World & reality modifiers' },
-];
-
-type ForgeTargetKind = 'group' | 'section';
-
-type EditingTarget =
-  | { kind: 'group'; groupId: string; optionId: string }
-  | { kind: 'section'; entryId: string };
-
-const inputClasses =
+const INPUT_CLASSES =
   'mt-1.5 w-full rounded border border-[#856414] bg-[#0B0F19] px-3 py-2 text-sm text-[#F3F4F6] placeholder:text-[#64748B] focus:border-[#FACC15] focus:outline-none';
 
 export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
@@ -183,7 +74,7 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
   const [requires, setRequires] = useState('');
   const [description, setDescription] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [editing, setEditing] = useState<EditingTarget | null>(null);
+  const [editing, setEditing] = useState<ForgeEditingTarget | null>(null);
 
   const [newGroupTitle, setNewGroupTitle] = useState('');
   const [newGroupSubtitle, setNewGroupSubtitle] = useState('');
@@ -192,7 +83,8 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
 
   const isSectionTarget = targetKind === 'section';
   const isDifficultyTarget = isSectionTarget && sectionTarget === 'difficulty';
-  const needsDomain = isSectionTarget && (sectionTarget === 'powers' || sectionTarget === 'setting');
+  const needsDomain =
+    isSectionTarget && (sectionTarget === 'powers' || sectionTarget === 'setting');
   const domainOptions = useMemo(
     () =>
       sectionTarget === 'setting'
@@ -248,9 +140,11 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
 
   const editingGroupOption = useMemo(() => {
     if (!editing || editing.kind !== 'group') return null;
-    return allGroups
-      .find((g) => g.id === editing.groupId)
-      ?.options.find((o) => o.id === editing.optionId) ?? null;
+    return (
+      allGroups
+        .find((g) => g.id === editing.groupId)
+        ?.options.find((o) => o.id === editing.optionId) ?? null
+    );
   }, [editing, allGroups]);
 
   const editingSectionEntry = useMemo(() => {
@@ -287,13 +181,20 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
     setTargetKind('section');
     setSectionTarget(entry.section);
     if (entry.section === 'powers' || entry.section === 'setting') {
-      setDomain(entry.category ?? (entry.section === 'setting' ? SETTING_CATEGORIES[0].id : POWER_CATEGORIES[0].id));
+      setDomain(
+        entry.category ??
+          (entry.section === 'setting'
+            ? SETTING_CATEGORIES[0].id
+            : POWER_CATEGORIES[0].id)
+      );
     }
     setTitle(entry.title);
     setUniverse(entry.universe || 'Universal');
-    setTag((entry.categoryLabel && TAG_OPTIONS.includes(entry.categoryLabel as CyoaTag)
-      ? entry.categoryLabel
-      : 'System') as CyoaTag);
+    setTag(
+      (entry.categoryLabel && TAG_OPTIONS.includes(entry.categoryLabel as CyoaTag)
+        ? entry.categoryLabel
+        : 'System') as CyoaTag
+    );
     setMode(entry.cpDelta < 0 ? 'cost' : 'gain');
     setCpAmount(Math.abs(entry.cpDelta));
     setRequires((entry.requires ?? []).join(', '));
@@ -320,10 +221,10 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
 
     if (isSectionTarget) {
       const sectionDuplicate = customSectionEntries.some(
-        (e) =>
-          e.section === sectionTarget &&
-          normalizeToken(e.title) === normalizedTitle &&
-          !(editing?.kind === 'section' && editing.entryId === e.id)
+        (entry) =>
+          entry.section === sectionTarget &&
+          normalizeToken(entry.title) === normalizedTitle &&
+          !(editing?.kind === 'section' && editing.entryId === entry.id)
       );
       if (sectionDuplicate) {
         setFeedback(
@@ -332,8 +233,7 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
         return;
       }
 
-      const cpValue = Number(cpAmount) || 0;
-      const absCp = Math.max(0, Math.min(1000, cpValue));
+      const absCp = Math.max(0, Math.min(1000, Number(cpAmount) || 0));
       const entryCpDelta = isDifficultyTarget
         ? absCp
         : mode === 'cost'
@@ -516,559 +416,74 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
           </p>
         )}
 
-        <form onSubmit={handleCreateOption} className="mt-6 space-y-5">
-          {editing && (
-            <div className="flex items-center justify-between rounded border border-[#FACC15]/70 bg-[#1B2B5C] px-3 py-2 text-xs font-semibold text-[#FACC15]">
-              <span>
-                Editing entry in{' '}
-                {editing.kind === 'group'
-                  ? (() => {
-                      const group = allGroups.find((g) => g.id === editing.groupId);
-                      return group ? `chapter ${group.number}. ${group.title}` : editing.groupId;
-                    })()
-                  : `section ${editingSectionEntry?.section ?? ''}`}
-              </span>
-              <button
-                type="button"
-                onClick={cancelEditing}
-                className="rounded border border-[#856414] px-2 py-1 font-medium text-[#CBD5E1] hover:border-[#FB923C] hover:text-[#FB923C]"
-              >
-                Cancel Edit
-              </button>
-            </div>
-          )}
-
-          <div>
-            <span className="block text-xs font-medium text-[#CBD5E1]">
-              Forge Target
-            </span>
-            <div className="mt-1.5 inline-flex items-center gap-1 rounded border border-[#856414] bg-[#0B0F19] p-1">
-              <button
-                type="button"
-                onClick={() => setTargetKind('group')}
-                aria-pressed={targetKind === 'group'}
-                className={`rounded px-3 py-1 text-xs font-medium ${
-                  targetKind === 'group'
-                    ? 'border border-[#FACC15]/70 bg-[#1B2B5C] text-[#FACC15]'
-                    : 'text-[#CBD5E1]'
-                }`}
-              >
-                Chapter Group
-              </button>
-              <button
-                type="button"
-                onClick={() => setTargetKind('section')}
-                aria-pressed={targetKind === 'section'}
-                className={`rounded px-3 py-1 text-xs font-medium ${
-                  targetKind === 'section'
-                    ? 'border border-[#FACC15]/70 bg-[#1B2B5C] text-[#FACC15]'
-                    : 'text-[#CBD5E1]'
-                }`}
-              >
-                CYOA Section
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {isSectionTarget ? (
-              <>
-                <div>
-                  <label
-                    htmlFor="forge-section"
-                    className="block text-xs font-medium text-[#CBD5E1]"
-                  >
-                    Target CYOA Section
-                  </label>
-                  <select
-                    id="forge-section"
-                    value={sectionTarget}
-                    disabled={Boolean(editing)}
-                    onChange={(e) => setSectionTarget(e.target.value as EntrySectionType)}
-                    className={inputClasses}
-                  >
-                    {SECTION_TARGETS.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.label}
-                      </option>
-                    ))}
-                  </select>
-                  <p className="mt-1 text-xs text-[#94A3B8]">
-                    {SECTION_TARGETS.find((s) => s.id === sectionTarget)?.hint}
-                  </p>
-                </div>
-                {needsDomain && (
-                  <div>
-                    <label
-                      htmlFor="forge-domain"
-                      className="block text-xs font-medium text-[#CBD5E1]"
-                    >
-                      {sectionTarget === 'powers' ? 'Power Domain' : 'Setting Category'}
-                    </label>
-                    <select
-                      id="forge-domain"
-                      value={domain}
-                      disabled={Boolean(editing)}
-                      onChange={(e) => setDomain(e.target.value)}
-                      className={inputClasses}
-                    >
-                      {domainOptions.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.id}
-                        </option>
-                      ))}
-                    </select>
-                    <p className="mt-1 text-xs text-[#94A3B8]">
-                      {domainOptions.find((c) => c.id === domain)?.description}
-                    </p>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div>
-                <label
-                  htmlFor="forge-group"
-                  className="block text-xs font-medium text-[#CBD5E1]"
-                >
-                  Target Chapter Group
-                </label>
-                <select
-                  id="forge-group"
-                  value={groupId}
-                  disabled={Boolean(editing)}
-                  onChange={(e) => setGroupId(e.target.value)}
-                  className={inputClasses}
-                >
-                  {allGroups.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.number}. {g.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            <div>
-              <label
-                htmlFor="forge-title"
-                className="block text-xs font-medium text-[#CBD5E1]"
-              >
-                Entry Title
-              </label>
-              <input
-                id="forge-title"
-                type="text"
-                required
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g., Chronos Lock"
-                className={inputClasses}
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="forge-universe"
-                className="block text-xs font-medium text-[#CBD5E1]"
-              >
-                Universe / Setting
-              </label>
-              <input
-                id="forge-universe"
-                type="text"
-                value={universe}
-                onChange={(e) => setUniverse(e.target.value)}
-                className={inputClasses}
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="forge-tag"
-                className="block text-xs font-medium text-[#CBD5E1]"
-              >
-                Primary Tag
-              </label>
-              <select
-                id="forge-tag"
-                value={tag}
-                onChange={(e) => setTag(e.target.value as CyoaTag)}
-                className={inputClasses}
-              >
-                {TAG_OPTIONS.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <span className="block text-xs font-medium text-[#CBD5E1]">
-                {isDifficultyTarget
-                  ? 'Starting Choice Points'
-                  : 'Choice Point Type & Value'}
-              </span>
-              <div className="mt-1.5 flex items-center gap-2">
-                {!isDifficultyTarget && (
-                  <select
-                    aria-label="Choice point direction"
-                    value={mode}
-                    onChange={(e) => setMode(e.target.value as 'cost' | 'gain')}
-                    className="rounded border border-[#856414] bg-[#0B0F19] px-3 py-2 text-sm text-[#F3F4F6] focus:border-[#FACC15] focus:outline-none"
-                  >
-                    <option value="cost">Cost (Perk)</option>
-                    <option value="gain">Gain (Drawback)</option>
-                  </select>
-                )}
-                <input
-                  aria-label="Choice point amount"
-                  type="number"
-                  min={0}
-                  max={isDifficultyTarget ? 1000 : 100}
-                  value={cpAmount}
-                  onChange={(e) => setCpAmount(Number(e.target.value))}
-                  className="w-24 rounded border border-[#856414] bg-[#0B0F19] px-3 py-2 font-mono text-sm text-[#FACC15] focus:border-[#FACC15] focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label
-                htmlFor="forge-req"
-                className="block text-xs font-medium text-[#CBD5E1]"
-              >
-                Prerequisites (optional, comma-separated)
-              </label>
-              <input
-                id="forge-req"
-                type="text"
-                list="forge-req-suggestions"
-                value={requires}
-                onChange={(e) => setRequires(e.target.value)}
-                placeholder="e.g., Mind-Palace, Cyborg"
-                className={inputClasses}
-              />
-              <datalist id="forge-req-suggestions">
-                {prerequisiteSuggestions.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label}
-                  </option>
-                ))}
-              </datalist>
-              {unresolvedPrerequisites.length > 0 && (
-                <p className="mt-1.5 flex items-start gap-1.5 text-xs text-[#FB923C]">
-                  <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>
-                    No codex entry matches:{' '}
-                    <span className="font-mono">{unresolvedPrerequisites.join(', ')}</span>.
-                    Pick a suggestion or the prerequisite will never unlock.
-                  </span>
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div>
-            <label
-              htmlFor="forge-description"
-              className="block text-xs font-medium text-[#CBD5E1]"
-            >
-              Rules &amp; Lore Description
-            </label>
-            <textarea
-              id="forge-description"
-              rows={3}
-              required
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Describe the mechanics, constraints, or supernatural effects..."
-              className={inputClasses}
-            />
-          </div>
-
-          <button
-            type="submit"
-            className="inline-flex items-center gap-2 rounded border border-[#FACC15] bg-[#1B2B5C] px-4 py-2 text-xs font-semibold text-[#FACC15] transition-colors hover:bg-[#1E3A8A]"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>
-              {editing
-                ? 'Save Entry Changes'
-                : isSectionTarget
-                ? `Forge Entry into ${
-                    SECTION_TARGETS.find((s) => s.id === sectionTarget)?.label ?? 'Section'
-                  }`
-                : 'Add Entry to Codex'}
-            </span>
-          </button>
-        </form>
+        <ForgeSectionEntryForm
+          inputClasses={INPUT_CLASSES}
+          allGroups={allGroups}
+          targetKind={targetKind}
+          groupId={groupId}
+          sectionTarget={sectionTarget}
+          domain={domain}
+          domainOptions={domainOptions}
+          title={title}
+          universe={universe}
+          tag={tag}
+          mode={mode}
+          cpAmount={cpAmount}
+          requires={requires}
+          description={description}
+          editing={editing}
+          editingSectionEntry={editingSectionEntry}
+          prerequisiteSuggestions={prerequisiteSuggestions}
+          unresolvedPrerequisites={unresolvedPrerequisites}
+          onChangeTargetKind={setTargetKind}
+          onChangeGroupId={setGroupId}
+          onChangeSectionTarget={setSectionTarget}
+          onChangeDomain={setDomain}
+          onChangeTitle={setTitle}
+          onChangeUniverse={setUniverse}
+          onChangeTag={setTag}
+          onChangeMode={setMode}
+          onChangeCpAmount={setCpAmount}
+          onChangeRequires={setRequires}
+          onChangeDescription={setDescription}
+          onCancelEdit={cancelEditing}
+          onSubmit={handleCreateOption}
+        />
       </section>
 
-      {customSectionEntries.length > 0 && (
-        <section className="rounded-md border border-[#CA8A04] bg-[#060910] p-6">
-          <h3 className="font-display text-2xl font-semibold text-[#FACC15]">
-            Forged Section Entries ({customSectionEntries.length})
-          </h3>
-          <p className="mt-1 text-sm text-[#CBD5E1]">
-            Entries forged directly into CYOA sections. They appear inside their section
-            panels and count toward the CP ledger.
-          </p>
-          <ul className="mt-4 space-y-1.5">
-            {customSectionEntries.map((entry, entryIdx) => (
-              <li
-                key={entry.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#856414] bg-black px-3 py-2 text-sm text-[#F3F4F6]"
-              >
-                <span className="min-w-0 truncate">
-                  <span
-                    className={`font-mono ${
-                      entry.cpDelta < 0 ? 'text-[#93C5FD]' : 'text-[#FBBF24]'
-                    }`}
-                  >
-                    {entry.section === 'difficulty'
-                      ? `${entry.cpDelta} Start CP`
-                      : entry.cpDelta < 0
-                      ? `-${Math.abs(entry.cpDelta)}`
-                      : `+${entry.cpDelta}`}{' '}
-                    CP
-                  </span>{' '}
-                  {entry.title}
-                  <span className="ml-2 rounded border border-[#856414]/60 px-1.5 py-0.5 text-[11px] uppercase tracking-wide text-[#94A3B8]">
-                    {entry.section}
-                    {entry.category ? ` · ${entry.category}` : ''}
-                  </span>
-                </span>
-                <span className="flex shrink-0 items-center gap-1.5">
-                  {onMoveCustomSectionEntry && (
-                    <span
-                      className="flex items-center gap-0.5"
-                      role="group"
-                      aria-label={`Move ${entry.title}`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => onMoveCustomSectionEntry(entry.id, -1)}
-                        disabled={entryIdx === 0}
-                        aria-label={`Move ${entry.title} up`}
-                        title="Move entry up"
-                        className="flex h-6 w-6 items-center justify-center rounded border border-[#856414] text-[#CBD5E1] hover:border-[#FACC15] hover:text-[#FACC15] disabled:opacity-40 disabled:hover:border-[#856414] disabled:hover:text-[#CBD5E1]"
-                      >
-                        <ChevronUp className="h-3 w-3" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onMoveCustomSectionEntry(entry.id, 1)}
-                        disabled={entryIdx === customSectionEntries.length - 1}
-                        aria-label={`Move ${entry.title} down`}
-                        title="Move entry down"
-                        className="flex h-6 w-6 items-center justify-center rounded border border-[#856414] text-[#CBD5E1] hover:border-[#FACC15] hover:text-[#FACC15] disabled:opacity-40 disabled:hover:border-[#856414] disabled:hover:text-[#CBD5E1]"
-                      >
-                        <ChevronDown className="h-3 w-3" aria-hidden="true" />
-                      </button>
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => startEditingSectionEntry(entry)}
-                    aria-label={`Edit forged entry ${entry.title}`}
-                    className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-medium ${
-                      editing?.kind === 'section' && editing.entryId === entry.id
-                        ? 'border-[#FACC15] bg-[#1B2B5C] text-[#FACC15]'
-                        : 'border-[#856414] text-[#CBD5E1] hover:border-[#FACC15] hover:text-[#FACC15]'
-                    }`}
-                  >
-                    <Pencil className="h-3 w-3" aria-hidden="true" />
-                    <span>Edit</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (editing?.kind === 'section' && editing.entryId === entry.id) {
-                        cancelEditing();
-                      }
-                      onDeleteCustomSectionEntry(entry.id);
-                    }}
-                    aria-label={`Delete forged entry ${entry.title}`}
-                    className="inline-flex items-center gap-1 rounded border border-[#856414] px-2 py-0.5 font-medium text-[#CBD5E1] hover:border-[#FB923C] hover:text-[#FB923C]"
-                  >
-                    <Trash2 className="h-3 w-3" aria-hidden="true" />
-                    <span>Delete</span>
-                  </button>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <ForgeSectionEntriesList
+        customSectionEntries={customSectionEntries}
+        editing={editing}
+        onStartEditSectionEntry={startEditingSectionEntry}
+        onCancelEdit={cancelEditing}
+        onDeleteSectionEntry={onDeleteCustomSectionEntry}
+        onMoveSectionEntry={onMoveCustomSectionEntry}
+      />
 
       <section className="rounded-md border border-[#CA8A04] bg-[#060910] p-6">
         <h3 className="font-display text-2xl font-semibold text-[#FACC15]">
           Create Custom Chapter Group
         </h3>
-        <form onSubmit={handleCreateGroup} className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div>
-            <label
-              htmlFor="new-group-title"
-              className="block text-xs font-medium text-[#CBD5E1]"
-            >
-              Chapter Title
-            </label>
-            <input
-              id="new-group-title"
-              type="text"
-              required
-              value={newGroupTitle}
-              onChange={(e) => setNewGroupTitle(e.target.value)}
-              placeholder="e.g., Companions & Contracts"
-              className={inputClasses}
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="new-group-subtitle"
-              className="block text-xs font-medium text-[#CBD5E1]"
-            >
-              Subtitle
-            </label>
-            <input
-              id="new-group-subtitle"
-              type="text"
-              value={newGroupSubtitle}
-              onChange={(e) => setNewGroupSubtitle(e.target.value)}
-              placeholder="Brief chapter summary"
-              className={inputClasses}
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="new-group-chapter"
-              className="block text-xs font-medium text-[#CBD5E1]"
-            >
-              Section Classification
-            </label>
-            <select
-              id="new-group-chapter"
-              value={newGroupChapter}
-              onChange={(e) =>
-                setNewGroupChapter(e.target.value as CyoaGroup['chapter'])
-              }
-              className={inputClasses}
-            >
-              <option value="Mind & Psyche">Mind &amp; Psyche</option>
-              <option value="Form & Species">Form &amp; Species</option>
-              <option value="Wardrobe & Restraint">Wardrobe &amp; Restraint</option>
-              <option value="Fate & Systems">Fate &amp; Systems</option>
-              <option value="Drawbacks Meta">Drawbacks Meta</option>
-            </select>
-          </div>
-          <div className="sm:col-span-3">
-            <button
-              type="submit"
-              className="rounded border border-[#CA8A04] bg-black px-4 py-2 text-xs font-medium text-[#FACC15] transition-colors hover:border-[#FACC15] hover:bg-[#1B2B5C]"
-            >
-              Create Chapter
-            </button>
-          </div>
-        </form>
-
-        {customGroups.length > 0 && (
-          <div className="mt-6 border-t border-[#856414]/40 pt-4">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-[#CA8A04]">
-              Custom Chapters ({customGroups.length})
-            </h4>
-            <ul className="mt-2 space-y-3">
-              {customGroups.map((g) => (
-                <li
-                  key={g.id}
-                  className="rounded border border-[#856414] bg-black px-3 py-2 text-sm text-[#F3F4F6]"
-                >
-                  <div className="flex items-center justify-between">
-                    <span>
-                      {g.number}. {g.title} ({g.options.length}{' '}
-                      {g.options.length === 1 ? 'entry' : 'entries'})
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => onRemoveCustomGroup(g.id)}
-                      aria-label={`Delete custom group ${g.title}`}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[#FB923C] hover:underline"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Delete</span>
-                    </button>
-                  </div>
-                  {g.options.length > 0 && (
-                    <ul className="mt-2 space-y-1.5 border-t border-[#856414]/30 pt-2">
-                      {g.options.map((o, optionIdx) => (
-                        <ForgeOptionRow
-                            key={o.id}
-                            option={o}
-                            isEditing={editing?.kind === 'group' && editing.optionId === o.id}
-                            onStartEdit={() => startEditingGroupOption(g.id, o)}
-                            onCancelEdit={cancelEditing}
-                            onDelete={() => onDeleteCustomOption(g.id, o.id)}
-                            onMove={
-                              onMoveCustomOption
-                                ? (offset) => onMoveCustomOption(g.id, o.id, offset)
-                                : undefined
-                            }
-                            moveUpDisabled={optionIdx === 0}
-                            moveDownDisabled={optionIdx === g.options.length - 1}
-                          />
-                      ))}
-                    </ul>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {(() => {
-          const baseForged = baseGroups
-            .map((g) => ({ group: g, forged: g.options.filter((o) => o.isCustom) }))
-            .filter((x) => x.forged.length > 0);
-          if (baseForged.length === 0) return null;
-          return (
-            <div className="mt-6 border-t border-[#856414]/40 pt-4">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-[#CA8A04]">
-                Entries Added to Existing Chapters
-              </h4>
-              <ul className="mt-2 space-y-3">
-                {baseForged.map(({ group, forged }) => (
-                  <li
-                    key={group.id}
-                    className="rounded border border-[#856414] bg-black px-3 py-2 text-sm text-[#F3F4F6]"
-                  >
-                    <span>
-                      Chapter {group.number}. {group.title} ({forged.length}{' '}
-                      {forged.length === 1 ? 'entry' : 'entries'})
-                    </span>
-                    <ul className="mt-2 space-y-1.5 border-t border-[#856414]/30 pt-2">
-                      {forged.map((o, optionIdx) => (
-                        <ForgeOptionRow
-                            key={o.id}
-                            option={o}
-                            isEditing={editing?.kind === 'group' && editing.optionId === o.id}
-                            onStartEdit={() => startEditingGroupOption(group.id, o)}
-                            onCancelEdit={cancelEditing}
-                            onDelete={() => onDeleteCustomOption(group.id, o.id)}
-                            onMove={
-                              onMoveCustomOption
-                                ? (offset) => onMoveCustomOption(group.id, o.id, offset)
-                                : undefined
-                            }
-                            moveUpDisabled={optionIdx === 0}
-                            moveDownDisabled={optionIdx === forged.length - 1}
-                          />
-                      ))}
-                    </ul>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          );
-        })()}
+        <ForgeChapterForm
+          inputClasses={INPUT_CLASSES}
+          newGroupTitle={newGroupTitle}
+          newGroupSubtitle={newGroupSubtitle}
+          newGroupChapter={newGroupChapter}
+          onChangeTitle={setNewGroupTitle}
+          onChangeSubtitle={setNewGroupSubtitle}
+          onChangeChapter={setNewGroupChapter}
+          onSubmit={handleCreateGroup}
+        />
+        <ForgeEntriesList
+          baseGroups={baseGroups}
+          customGroups={customGroups}
+          editing={editing}
+          onStartEditGroupOption={startEditingGroupOption}
+          onCancelEdit={cancelEditing}
+          onRemoveCustomGroup={onRemoveCustomGroup}
+          onDeleteCustomOption={onDeleteCustomOption}
+          onMoveCustomOption={onMoveCustomOption}
+        />
       </section>
     </div>
   );

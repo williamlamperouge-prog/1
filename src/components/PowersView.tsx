@@ -15,17 +15,24 @@ import {
   areRequirementsMet,
   buildOptionIndex,
   collectAllSelectedEntryIds,
-  findOriginById,
   formatCpDelta,
+  getActiveOrigins,
   parseCpInput,
   parsePrerequisitesInput,
   combineGroups,
 } from '../utils/cyoaEngine';
-import { insertCardIdAt } from '../utils/cardOrder';
+import {
+  clearCardContainers,
+  insertCardIdAt,
+  insertCardIdsAt,
+  loadCardContainers,
+  removeCardIdsFromOrder,
+  setCardContainers,
+} from '../utils/cardOrder';
 import { CustomSectionEntryCard } from './CustomSectionEntryCard';
 import { InlineEditField } from './InlineEditField';
 import { LoreText } from './LoreText';
-import { ReorderableCardGrid } from './ReorderableCardGrid';
+import { ReorderableCardGrid, type CrossGridDropPayload } from './ReorderableCardGrid';
 import { QuickAddChoiceModal, type QuickAddDraft } from './QuickAddChoiceModal';
 import { useUiPreferences } from './UiPreferences';
 
@@ -55,6 +62,7 @@ interface PowersViewProps {
   onClearOverride: (entryId: string) => void;
   onAddCustomSectionEntry?: (entry: SectionEntryOption) => void;
   onUpdateCustomSectionEntry?: (entry: SectionEntryOption) => void;
+  onMoveCustomPowersToCategory?: (entryIds: string[], targetCategory: string) => void;
 }
 
 export const PowersView: React.FC<PowersViewProps> = ({
@@ -68,28 +76,67 @@ export const PowersView: React.FC<PowersViewProps> = ({
   onClearOverride,
   onAddCustomSectionEntry,
   onUpdateCustomSectionEntry,
+  onMoveCustomPowersToCategory,
 }) => {
   const { showEditor } = useUiPreferences();
   const [selectedCategory, setSelectedCategory] = useState<PowerCategory | 'ALL'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [quickAdd, setQuickAdd] = useState<{ categoryId: string; index: number } | null>(null);
+  const [cardContainers, setCardContainersState] = useState<Record<string, string>>(() =>
+    loadCardContainers('powers')
+  );
 
   const allGroups = useMemo(
     () => combineGroups(groups, state.customGroups),
     [groups, state.customGroups],
   );
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
-  const originHit = findOriginById(
-    state.selectedOriginId,
-    franchises,
-    state.entryOverrides
-  );
-  const activeOrigin = originHit?.origin ?? null;
+  const activeOrigin = getActiveOrigins(state, franchises);
   const entryIds = collectAllSelectedEntryIds(state);
+
+  const homeCategoryByPowerId = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const p of POWER_OPTIONS) {
+      map.set(p.id, p.category);
+    }
+    return map;
+  }, []);
 
   const customPowerEntries = useMemo(
     () => state.customSectionEntries.filter((e) => e.section === 'powers'),
     [state.customSectionEntries]
+  );
+
+  const customPowerIdSet = useMemo(
+    () => new Set(customPowerEntries.map((e) => e.id)),
+    [customPowerEntries]
+  );
+
+  const validCategoryIds = useMemo(
+    () => new Set<string>(POWER_CATEGORIES.map((c) => c.id)),
+    []
+  );
+
+  const effectivePowers = useMemo(
+    () =>
+      POWER_OPTIONS.map((p) => {
+        const overridden = applyPowerOverride(p, state.entryOverrides);
+        const movedCat = cardContainers[p.id];
+        if (movedCat && validCategoryIds.has(movedCat) && movedCat !== p.category) {
+          return { ...overridden, category: movedCat as PowerCategory };
+        }
+        return overridden;
+      }),
+    [state.entryOverrides, cardContainers, validCategoryIds]
+  );
+
+  const movedCount = useMemo(
+    () =>
+      Object.entries(cardContainers).filter(([powerId, targetCat]) => {
+        const homeCat = homeCategoryByPowerId.get(powerId);
+        return homeCat && homeCat !== targetCat;
+      }).length,
+    [cardContainers, homeCategoryByPowerId]
   );
 
   const groupedPowers = useMemo(() => {
@@ -98,8 +145,8 @@ export const PowersView: React.FC<PowersViewProps> = ({
       (cat) => selectedCategory === 'ALL' || cat.id === selectedCategory
     )
       .map((cat) => {
-        const items = POWER_OPTIONS.filter((p) => p.category === cat.id)
-          .map((p) => applyPowerOverride(p, state.entryOverrides))
+        const items = effectivePowers
+          .filter((p) => p.category === cat.id)
           .filter((p) => {
             if (!q) return true;
             return `${p.title} ${p.universe} ${p.primaryTag ?? ''} ${p.category} ${p.description}`
@@ -110,10 +157,54 @@ export const PowersView: React.FC<PowersViewProps> = ({
       })
       .filter(
         (entry) =>
+          !q ||
           entry.items.length > 0 ||
           customPowerEntries.some((e) => (e.category ?? '') === entry.category.id)
       );
-  }, [selectedCategory, searchQuery, state.entryOverrides, customPowerEntries]);
+  }, [selectedCategory, searchQuery, effectivePowers, customPowerEntries]);
+
+  const handleCrossGridDrop = ({
+    sourceOrderKey,
+    movingIds,
+    targetOrderKey,
+    insertAt,
+  }: CrossGridDropPayload) => {
+    const prefix = 'powers:';
+    if (!targetOrderKey.startsWith(prefix)) return;
+    const targetCategoryId = targetOrderKey.slice(prefix.length);
+    if (!validCategoryIds.has(targetCategoryId)) return;
+
+    const currentTargetIds = [
+      ...effectivePowers.filter((p) => p.category === targetCategoryId).map((p) => p.id),
+      ...customPowerEntries
+        .filter((e) => (e.category ?? '') === targetCategoryId)
+        .map((e) => e.id),
+    ];
+
+    removeCardIdsFromOrder(sourceOrderKey, movingIds);
+    insertCardIdsAt(targetOrderKey, currentTargetIds, movingIds, insertAt);
+
+    const customMovingIds = movingIds.filter((id) => customPowerIdSet.has(id));
+    const builtInMovingIds = movingIds.filter((id) => !customPowerIdSet.has(id));
+
+    if (builtInMovingIds.length > 0) {
+      const nextMap = setCardContainers(
+        'powers',
+        builtInMovingIds,
+        targetCategoryId,
+        homeCategoryByPowerId
+      );
+      setCardContainersState(nextMap);
+    }
+    if (customMovingIds.length > 0 && onMoveCustomPowersToCategory) {
+      onMoveCustomPowersToCategory(customMovingIds, targetCategoryId);
+    }
+  };
+
+  const handleResetMovedPowers = () => {
+    clearCardContainers('powers');
+    setCardContainersState({});
+  };
 
   const handleQuickAddCreate = (draft: QuickAddDraft) => {
     if (!quickAdd) return;
@@ -158,9 +249,22 @@ export const PowersView: React.FC<PowersViewProps> = ({
               and Foundation cores to Objects of Power and Fusions &amp; Upgrades.
             </p>
           </div>
-          <span className="font-mono text-xs text-[#FACC15]">
-            {state.selectedPowerIds.length} selected
-          </span>
+          <div className="flex items-center gap-3">
+            {movedCount > 0 && (
+              <button
+                type="button"
+                onClick={handleResetMovedPowers}
+                aria-label="Reset moved power cards"
+                className="inline-flex items-center gap-1 rounded border border-[#856414] px-2.5 py-1 text-xs font-medium text-[#FDE047] hover:border-[#FACC15] whitespace-nowrap"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Reset Moves ({movedCount})</span>
+              </button>
+            )}
+            <span className="font-mono text-xs text-[#FACC15]">
+              {state.selectedPowerIds.length} selected
+            </span>
+          </div>
         </div>
 
         <div className="mt-4">
@@ -200,8 +304,10 @@ export const PowersView: React.FC<PowersViewProps> = ({
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {POWER_CATEGORIES.map((cat) => {
               const isSelected = selectedCategory === cat.id;
-              const selectedInCat = POWER_OPTIONS.filter(
+              const selectedInCat = effectivePowers.filter(
                 (p) => p.category === cat.id && state.selectedPowerIds.includes(p.id)
+              ).length + customPowerEntries.filter(
+                (e) => (e.category ?? '') === cat.id && state.selectedPowerIds.includes(e.id)
               ).length;
               return (
                 <button
@@ -258,6 +364,9 @@ export const PowersView: React.FC<PowersViewProps> = ({
 
               <ReorderableCardGrid
                 orderKey={`powers:${category.id}`}
+                dragScope="powers"
+                onCrossGridDrop={handleCrossGridDrop}
+                emptyDropLabel="Drop powers here to move them into this domain"
                 items={[
                   ...items.map((power) => {
                   const isSelected = state.selectedPowerIds.includes(power.id);

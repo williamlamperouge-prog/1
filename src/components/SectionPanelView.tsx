@@ -19,8 +19,8 @@ import {
   areRequirementsMet,
   buildOptionIndex,
   collectAllSelectedEntryIds,
-  findOriginById,
   formatCpDelta,
+  getActiveOrigins,
   parseCpInput,
   parsePrerequisitesInput,
   parseStartingCpInput,
@@ -89,12 +89,7 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
     [groups, state.customGroups],
   );
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
-  const originHit = findOriginById(
-    state.selectedOriginId,
-    franchises,
-    state.entryOverrides
-  );
-  const activeOrigin = originHit?.origin ?? null;
+  const activeOrigin = getActiveOrigins(state, franchises);
   const selectedAllEntries = collectAllSelectedEntryIds(state);
 
   const handleQuickAddCreate = (draft: QuickAddDraft) => {
@@ -443,12 +438,7 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
     [groups, state.customGroups],
   );
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
-  const originHit = findOriginById(
-    state.selectedOriginId,
-    franchises,
-    state.entryOverrides
-  );
-  const activeOrigin = originHit?.origin ?? null;
+  const activeOrigin = getActiveOrigins(state, franchises);
   const selectedAllEntries = collectAllSelectedEntryIds(state);
 
   const isEntrySelected = (id: string): boolean => {

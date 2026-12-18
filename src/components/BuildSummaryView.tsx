@@ -16,10 +16,11 @@ import {
   buildSectionEntryIndex,
   buildSettingIndex,
   findDifficultyById,
-  findOriginById,
   findScenarioById,
   findSectionEntryById,
   formatCpDelta,
+  getActiveOriginHits,
+  getMaxOriginSlots,
   combineGroups,
 } from '../utils/cyoaEngine';
 import { LoreText } from './LoreText';
@@ -34,7 +35,7 @@ interface BuildSummaryViewProps {
   onRemoveSettingModifier: (modifierId: string) => void;
   onRemoveSectionEntry: (entryId: string) => void;
   onClearPowersOrigin: () => void;
-  onClearOrigin: () => void;
+  onClearOrigin: (originId?: string) => void;
   onClearScenario: () => void;
   onOpenExport: () => void;
   onNavigateSection: (section: SectionId) => void;
@@ -65,11 +66,8 @@ export const BuildSummaryView: React.FC<BuildSummaryViewProps> = ({
   const entryIndex = buildSectionEntryIndex(SECTION_ENTRIES, state.entryOverrides);
 
   const difficulty = findDifficultyById(state.selectedDifficultyId, state.entryOverrides);
-  const originHit = findOriginById(
-    state.selectedOriginId,
-    franchises,
-    state.entryOverrides
-  );
+  const originHits = getActiveOriginHits(state, franchises);
+  const maxOriginSlots = getMaxOriginSlots(state);
   const scenario = findScenarioById(state.selectedScenarioId, state.entryOverrides);
   const powersOrigin = findSectionEntryById(
     state.selectedPowersOriginId,
@@ -212,7 +210,9 @@ export const BuildSummaryView: React.FC<BuildSummaryViewProps> = ({
         <section className="rounded-md border border-[#CA8A04] bg-[#060910] p-5">
           <div className="flex items-center justify-between border-b border-[#856414]/50 pb-3">
             <h3 className="font-display text-xl font-semibold text-[#FACC15]">
-              Character Origin
+              {originHits.length > 1 || maxOriginSlots > 1
+                ? `Character Origins (${originHits.length}/${maxOriginSlots})`
+                : 'Character Origin'}
             </h3>
             <button
               type="button"
@@ -222,30 +222,37 @@ export const BuildSummaryView: React.FC<BuildSummaryViewProps> = ({
               Browse 32 Franchises
             </button>
           </div>
-          {originHit ? (
-            <div className="mt-4 flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs text-[#CBD5E1]">
-                  {originHit.franchise.name} ·{' '}
-                  <span className="font-mono">
-                    {formatCpDelta(originHit.origin.cpDelta)}
-                  </span>
-                </p>
-                <h4 className="font-display mt-1 text-xl font-semibold text-[#F3F4F6]">
-                  {originHit.origin.title}
-                </h4>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#CBD5E1]">
-                  <LoreText text={originHit.origin.summary} />
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={onClearOrigin}
-                aria-label={`Remove origin ${originHit.origin.title}`}
-                className="rounded border border-[#856414] p-1.5 text-[#CBD5E1] hover:border-[#FB923C] hover:text-[#FB923C]"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
+          {originHits.length > 0 ? (
+            <div className="mt-4 space-y-4">
+              {originHits.map((hit) => (
+                <div
+                  key={hit.origin.id}
+                  className="flex items-start justify-between gap-3 border-b border-[#856414]/30 pb-3 last:border-b-0 last:pb-0"
+                >
+                  <div>
+                    <p className="text-xs text-[#CBD5E1]">
+                      {hit.franchise.name} ·{' '}
+                      <span className="font-mono">
+                        {formatCpDelta(hit.origin.cpDelta)}
+                      </span>
+                    </p>
+                    <h4 className="font-display mt-1 text-xl font-semibold text-[#F3F4F6]">
+                      {hit.origin.title}
+                    </h4>
+                    <p className="mt-1.5 text-xs leading-relaxed text-[#CBD5E1]">
+                      <LoreText text={hit.origin.summary} />
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onClearOrigin(hit.origin.id)}
+                    aria-label={`Remove origin ${hit.origin.title}`}
+                    className="rounded border border-[#856414] p-1.5 text-[#CBD5E1] hover:border-[#FB923C] hover:text-[#FB923C]"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              ))}
             </div>
           ) : (
             <p className="mt-4 text-xs text-[#94A3B8]">

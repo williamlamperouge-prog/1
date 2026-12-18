@@ -387,10 +387,82 @@ export function collectAllSelectedEntryIds(state: BuildState): string[] {
   ];
 }
 
+/** ID of the Meta Perk granting extra Franchise Origin slots (1 slot per rank). */
+export const MULTI_ORIGIN_PERK_ID = 'meta-multiversal-roots';
+
+export function getMaxOriginSlots(
+  state: Pick<BuildState, 'selectedOptionIds' | 'optionRanks'>
+): number {
+  if (!state.selectedOptionIds.includes(MULTI_ORIGIN_PERK_ID)) {
+    return 1;
+  }
+  const rank = state.optionRanks[MULTI_ORIGIN_PERK_ID] ?? 1;
+  return 1 + Math.max(1, Math.floor(rank));
+}
+
+export function getAllSelectedOriginIds(
+  state: Pick<BuildState, 'selectedOriginId' | 'selectedExtraOriginIds'>
+): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  if (state.selectedOriginId) {
+    seen.add(state.selectedOriginId);
+    out.push(state.selectedOriginId);
+  }
+  for (const id of state.selectedExtraOriginIds ?? []) {
+    if (typeof id === 'string' && id && !seen.has(id)) {
+      seen.add(id);
+      out.push(id);
+    }
+  }
+  return out;
+}
+
+export function getActiveOriginHits(
+  state: Pick<BuildState, 'selectedOriginId' | 'selectedExtraOriginIds' | 'entryOverrides'>,
+  franchises: FranchiseEntry[]
+): { franchise: FranchiseEntry; origin: FranchiseOrigin }[] {
+  const hits: { franchise: FranchiseEntry; origin: FranchiseOrigin }[] = [];
+  for (const id of getAllSelectedOriginIds(state)) {
+    const hit = findOriginById(id, franchises, state.entryOverrides);
+    if (hit) hits.push(hit);
+  }
+  return hits;
+}
+
+export function getActiveOrigins(
+  state: Pick<BuildState, 'selectedOriginId' | 'selectedExtraOriginIds' | 'entryOverrides'>,
+  franchises: FranchiseEntry[]
+): FranchiseOrigin[] {
+  return getActiveOriginHits(state, franchises).map((hit) => hit.origin);
+}
+
+function trimOriginsToSlots(
+  selectedOriginId: string | null,
+  selectedExtraOriginIds: string[] | undefined,
+  maxSlots: number
+): {
+  selectedOriginId: string | null;
+  selectedExtraOriginIds: string[];
+  removedOriginIds: string[];
+} {
+  const ordered = getAllSelectedOriginIds({
+    selectedOriginId,
+    selectedExtraOriginIds,
+  });
+  const kept = ordered.slice(0, Math.max(1, maxSlots));
+  const removedOriginIds = ordered.slice(kept.length);
+  return {
+    selectedOriginId: kept[0] ?? null,
+    selectedExtraOriginIds: kept.slice(1),
+    removedOriginIds,
+  };
+}
+
 export function collectGrantedTokens(
   selectedOptionIds: string[],
   optionIndex: Map<string, CyoaOption>,
-  activeOrigin: FranchiseOrigin | null,
+  activeOrigin: FranchiseOrigin | FranchiseOrigin[] | null,
   selectedPowerIds: string[] = [],
   selectedEntryIds: string[] = [],
   overrides?: Record<string, EntryOverride>,
@@ -400,8 +472,13 @@ export function collectGrantedTokens(
 ): Set<string> {
   const tokens = new Set<string>();
 
-  if (activeOrigin) {
-    const resolvedOrigin = applyOriginOverride(activeOrigin, overrides);
+  const origins = Array.isArray(activeOrigin)
+    ? activeOrigin
+    : activeOrigin
+    ? [activeOrigin]
+    : [];
+  for (const origin of origins) {
+    const resolvedOrigin = applyOriginOverride(origin, overrides);
     tokens.add(normalizeToken(resolvedOrigin.id));
     tokens.add(normalizeToken(resolvedOrigin.title));
     if (resolvedOrigin.originalTitle) {
@@ -516,7 +593,7 @@ export function areRequirementsMet(
   option: Pick<CyoaOption, 'requires'>,
   selectedOptionIds: string[],
   optionIndex: Map<string, CyoaOption>,
-  activeOrigin: FranchiseOrigin | null,
+  activeOrigin: FranchiseOrigin | FranchiseOrigin[] | null,
   selectedPowerIds: string[] = [],
   selectedEntryIds: string[] = [],
   overrides?: Record<string, EntryOverride>,
@@ -550,7 +627,7 @@ export function pruneInvalidSelections(
   selectedOptionIds: string[],
   optionRanks: Record<string, number>,
   optionIndex: Map<string, CyoaOption>,
-  activeOrigin: FranchiseOrigin | null,
+  activeOrigin: FranchiseOrigin | FranchiseOrigin[] | null,
   selectedPowerIds: string[] = [],
   selectedEntryIds: string[] = [],
   overrides?: Record<string, EntryOverride>,
@@ -697,8 +774,7 @@ export function toggleOptionSelection(
     return { nextState: state, cascadedIds: [] };
   }
 
-  const originHit = findOriginById(state.selectedOriginId, franchises, state.entryOverrides);
-  const activeOrigin = originHit?.origin ?? null;
+  const activeOrigin = getActiveOrigins(state, franchises);
   const entryIds = collectAllSelectedEntryIds(state);
   const isSelected = state.selectedOptionIds.includes(optionId);
 
@@ -737,11 +813,28 @@ export function toggleOptionSelection(
   }
 
   const withoutId = state.selectedOptionIds.filter((id) => id !== optionId);
+  const nextMaxOriginSlots = getMaxOriginSlots({
+    selectedOptionIds: withoutId,
+    optionRanks: state.optionRanks,
+  });
+  const trimmedOrigins = trimOriginsToSlots(
+    state.selectedOriginId,
+    state.selectedExtraOriginIds,
+    nextMaxOriginSlots
+  );
+  const nextActiveOrigins = getActiveOrigins(
+    {
+      selectedOriginId: trimmedOrigins.selectedOriginId,
+      selectedExtraOriginIds: trimmedOrigins.selectedExtraOriginIds,
+      entryOverrides: state.entryOverrides,
+    },
+    franchises
+  );
   const pruned = pruneInvalidSelections(
     withoutId,
     state.optionRanks,
     optionIndex,
-    activeOrigin,
+    nextActiveOrigins,
     state.selectedPowerIds,
     entryIds,
     state.entryOverrides,
@@ -751,13 +844,15 @@ export function toggleOptionSelection(
   return {
     nextState: {
       ...state,
+      selectedOriginId: trimmedOrigins.selectedOriginId,
+      selectedExtraOriginIds: trimmedOrigins.selectedExtraOriginIds,
       selectedOptionIds: pruned.selectedOptionIds,
       selectedPowerIds: pruned.selectedPowerIds,
       selectedSettingModifierIds: pruned.selectedSettingModifierIds,
       selectedScenarioId: pruned.selectedScenarioId,
       optionRanks: pruned.optionRanks,
     },
-    cascadedIds: pruned.removedIds,
+    cascadedIds: [...trimmedOrigins.removedOriginIds, ...pruned.removedIds],
   };
 }
 
@@ -775,8 +870,7 @@ export function togglePowerSelection(
     return { nextState: state, cascadedIds: [] };
   }
 
-  const originHit = findOriginById(state.selectedOriginId, franchises, state.entryOverrides);
-  const activeOrigin = originHit?.origin ?? null;
+  const activeOrigin = getActiveOrigins(state, franchises);
   const entryIds = collectAllSelectedEntryIds(state);
   const isSelected = state.selectedPowerIds.includes(powerId);
 
@@ -858,8 +952,7 @@ function toggleCustomSectionEntry(
 ): { nextState: BuildState; blockedReason?: string; cascadedIds: string[] } {
   const allGroups = [...groups, ...state.customGroups];
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
-  const originHit = findOriginById(state.selectedOriginId, franchises, state.entryOverrides);
-  const activeOrigin = originHit?.origin ?? null;
+  const activeOrigin = getActiveOrigins(state, franchises);
 
   const requirementCheck = () =>
     areRequirementsMet(
@@ -1173,8 +1266,7 @@ export function toggleSectionEntry(
 
   const allGroups = [...groups, ...state.customGroups];
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
-  const originHit = findOriginById(state.selectedOriginId, franchises, state.entryOverrides);
-  const activeOrigin = originHit?.origin ?? null;
+  const activeOrigin = getActiveOrigins(state, franchises);
 
   if (entry.section === 'powers-origin') {
     return selectPowersOrigin(state, entry.id, groups, franchises);
@@ -1263,8 +1355,7 @@ export function selectPowersOrigin(
   };
   const allGroups = [...groups, ...state.customGroups];
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
-  const originHit = findOriginById(state.selectedOriginId, franchises, state.entryOverrides);
-  const activeOrigin = originHit?.origin ?? null;
+  const activeOrigin = getActiveOrigins(state, franchises);
 
   const pruned = pruneInvalidSelections(
     nextStatePrePrune.selectedOptionIds,
@@ -1325,8 +1416,10 @@ export function updateEntryOverride(
   };
   const allGroups = [...groups, ...state.customGroups];
   const optionIndex = buildOptionIndex(allGroups, nextOverrides);
-  const originHit = findOriginById(state.selectedOriginId, franchises, nextOverrides);
-  const activeOrigin = originHit?.origin ?? null;
+  const activeOrigin = getActiveOrigins(
+    { ...state, entryOverrides: nextOverrides },
+    franchises
+  );
 
   const pruned = pruneInvalidSelections(
     nextStatePrePrune.selectedOptionIds,
@@ -1375,8 +1468,10 @@ export function clearEntryOverride(
   };
   const allGroups = [...groups, ...state.customGroups];
   const optionIndex = buildOptionIndex(allGroups, nextOverrides);
-  const originHit = findOriginById(state.selectedOriginId, franchises, nextOverrides);
-  const activeOrigin = originHit?.origin ?? null;
+  const activeOrigin = getActiveOrigins(
+    { ...state, entryOverrides: nextOverrides },
+    franchises
+  );
 
   const pruned = pruneInvalidSelections(
     nextStatePrePrune.selectedOptionIds,
@@ -1424,8 +1519,7 @@ export function toggleSettingModifierSelection(
   const exists = state.selectedSettingModifierIds.includes(modifierId);
   const allGroups = [...groups, ...state.customGroups];
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
-  const originHit = findOriginById(state.selectedOriginId, franchises, state.entryOverrides);
-  const activeOrigin = originHit?.origin ?? null;
+  const activeOrigin = getActiveOrigins(state, franchises);
   const entryIds = collectAllSelectedEntryIds(state);
 
   if (!exists) {
@@ -1483,12 +1577,12 @@ export function selectScenario(
     if (scen?.requires && scen.requires.length > 0) {
       const allGroups = [...groups, ...state.customGroups];
       const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
-      const originHit = findOriginById(state.selectedOriginId, franchises, state.entryOverrides);
+      const activeOrigin = getActiveOrigins(state, franchises);
       const check = areRequirementsMet(
         scen,
         state.selectedOptionIds,
         optionIndex,
-        originHit?.origin ?? null,
+        activeOrigin,
         state.selectedPowerIds,
         collectAllSelectedEntryIds(state),
         state.entryOverrides,
@@ -1517,17 +1611,33 @@ export function setOptionRank(
 
   const maxRank = option.maxRank ?? 1;
   const clamped = Math.max(0, Math.min(maxRank, Math.floor(rank)));
-  const originHit = findOriginById(state.selectedOriginId, franchises, state.entryOverrides);
-  const activeOrigin = originHit?.origin ?? null;
+  const activeOrigin = getActiveOrigins(state, franchises);
   const entryIds = collectAllSelectedEntryIds(state);
 
   if (clamped === 0) {
     const withoutId = state.selectedOptionIds.filter((id) => id !== optionId);
+    const nextMaxOriginSlots = getMaxOriginSlots({
+      selectedOptionIds: withoutId,
+      optionRanks: state.optionRanks,
+    });
+    const trimmedOrigins = trimOriginsToSlots(
+      state.selectedOriginId,
+      state.selectedExtraOriginIds,
+      nextMaxOriginSlots
+    );
+    const nextActiveOrigins = getActiveOrigins(
+      {
+        selectedOriginId: trimmedOrigins.selectedOriginId,
+        selectedExtraOriginIds: trimmedOrigins.selectedExtraOriginIds,
+        entryOverrides: state.entryOverrides,
+      },
+      franchises
+    );
     const pruned = pruneInvalidSelections(
       withoutId,
       state.optionRanks,
       optionIndex,
-      activeOrigin,
+      nextActiveOrigins,
       state.selectedPowerIds,
       entryIds,
       state.entryOverrides,
@@ -1535,6 +1645,8 @@ export function setOptionRank(
       state.selectedScenarioId, state.customSectionEntries);
     return {
       ...state,
+      selectedOriginId: trimmedOrigins.selectedOriginId,
+      selectedExtraOriginIds: trimmedOrigins.selectedExtraOriginIds,
       selectedOptionIds: pruned.selectedOptionIds,
       selectedPowerIds: pruned.selectedPowerIds,
       selectedSettingModifierIds: pruned.selectedSettingModifierIds,
@@ -1558,14 +1670,54 @@ export function setOptionRank(
   const nextSelected = state.selectedOptionIds.includes(optionId)
     ? state.selectedOptionIds
     : [...state.selectedOptionIds, optionId];
+  const nextRanks = {
+    ...state.optionRanks,
+    [optionId]: clamped,
+  };
+  const nextMaxOriginSlots = getMaxOriginSlots({
+    selectedOptionIds: nextSelected,
+    optionRanks: nextRanks,
+  });
+  const trimmedOrigins = trimOriginsToSlots(
+    state.selectedOriginId,
+    state.selectedExtraOriginIds,
+    nextMaxOriginSlots
+  );
+  const nextActiveOrigins = getActiveOrigins(
+    {
+      selectedOriginId: trimmedOrigins.selectedOriginId,
+      selectedExtraOriginIds: trimmedOrigins.selectedExtraOriginIds,
+      entryOverrides: state.entryOverrides,
+    },
+    franchises
+  );
+  const pruned =
+    trimmedOrigins.removedOriginIds.length > 0
+      ? pruneInvalidSelections(
+          nextSelected,
+          nextRanks,
+          optionIndex,
+          nextActiveOrigins,
+          state.selectedPowerIds,
+          entryIds,
+          state.entryOverrides,
+          state.selectedSettingModifierIds,
+          state.selectedScenarioId,
+          state.customSectionEntries
+        )
+      : null;
 
   return {
     ...state,
-    selectedOptionIds: nextSelected,
-    optionRanks: {
-      ...state.optionRanks,
-      [optionId]: clamped,
-    },
+    selectedOriginId: trimmedOrigins.selectedOriginId,
+    selectedExtraOriginIds: trimmedOrigins.selectedExtraOriginIds,
+    selectedOptionIds: pruned ? pruned.selectedOptionIds : nextSelected,
+    selectedPowerIds: pruned ? pruned.selectedPowerIds : state.selectedPowerIds,
+    selectedSettingModifierIds: pruned
+      ? pruned.selectedSettingModifierIds
+      : state.selectedSettingModifierIds,
+    selectedScenarioId: pruned ? pruned.selectedScenarioId : state.selectedScenarioId,
+    optionRanks: pruned ? pruned.optionRanks : nextRanks,
   };
 }
 
@@ -1575,49 +1727,99 @@ export function selectOrigin(
   groups: CyoaGroup[],
   franchises: FranchiseEntry[]
 ): { nextState: BuildState; blockedReason?: string; cascadedIds: string[] } {
-  const nextOriginId = state.selectedOriginId === originId ? null : originId;
-  const originHit = findOriginById(nextOriginId, franchises, state.entryOverrides);
-  const activeOrigin = originHit?.origin ?? null;
-
   const allGroups = [...groups, ...state.customGroups];
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
   const entryIds = collectAllSelectedEntryIds(state);
+  const currentIds = getAllSelectedOriginIds(state);
+  const maxSlots = getMaxOriginSlots(state);
 
-  if (activeOrigin?.requires && activeOrigin.requires.length > 0) {
-    const check = areRequirementsMet(
-      activeOrigin,
-      state.selectedOptionIds,
-      optionIndex,
-      null,
-      state.selectedPowerIds,
-      entryIds,
-      state.entryOverrides,
-      state.selectedSettingModifierIds,
-      state.selectedScenarioId, state.customSectionEntries);
-    if (!check.met) {
+  let nextPrimaryId: string | null = state.selectedOriginId;
+  let nextExtraIds: string[] = (state.selectedExtraOriginIds ?? []).filter(
+    (id) => id !== state.selectedOriginId
+  );
+
+  if (originId === null) {
+    // Clearing primary origin clears all origins when only one slot is used,
+    // or promotes the next extra origin when multi-origin is active.
+    const remaining = currentIds.slice(1);
+    nextPrimaryId = remaining[0] ?? null;
+    nextExtraIds = remaining.slice(1);
+  } else if (currentIds.includes(originId)) {
+    const remaining = currentIds.filter((id) => id !== originId);
+    nextPrimaryId = remaining[0] ?? null;
+    nextExtraIds = remaining.slice(1);
+  } else {
+    const originHit = findOriginById(originId, franchises, state.entryOverrides);
+    const candidateOrigin = originHit?.origin ?? null;
+    if (candidateOrigin?.requires && candidateOrigin.requires.length > 0) {
+      const otherOrigins = getActiveOrigins(state, franchises).filter(
+        (o) => o.id !== originId
+      );
+      const check = areRequirementsMet(
+        candidateOrigin,
+        state.selectedOptionIds,
+        optionIndex,
+        otherOrigins,
+        state.selectedPowerIds,
+        entryIds,
+        state.entryOverrides,
+        state.selectedSettingModifierIds,
+        state.selectedScenarioId,
+        state.customSectionEntries
+      );
+      if (!check.met) {
+        return {
+          nextState: state,
+          blockedReason: `Requires ${check.missing.join(', ')}`,
+          cascadedIds: [],
+        };
+      }
+    }
+
+    if (maxSlots === 1) {
+      nextPrimaryId = originId;
+      nextExtraIds = [];
+    } else if (!nextPrimaryId) {
+      nextPrimaryId = originId;
+      nextExtraIds = [];
+    } else if (currentIds.length < maxSlots) {
+      nextExtraIds = [...nextExtraIds, originId];
+    } else {
       return {
         nextState: state,
-        blockedReason: `Requires ${check.missing.join(', ')}`,
+        blockedReason: `All ${maxSlots} Origin slots are full. Deselect an origin or raise Multiple Origins rank.`,
         cascadedIds: [],
       };
     }
   }
 
+  const nextActiveOrigins = getActiveOrigins(
+    {
+      selectedOriginId: nextPrimaryId,
+      selectedExtraOriginIds: nextExtraIds,
+      entryOverrides: state.entryOverrides,
+    },
+    franchises
+  );
+
   const pruned = pruneInvalidSelections(
     state.selectedOptionIds,
     state.optionRanks,
     optionIndex,
-    activeOrigin,
+    nextActiveOrigins,
     state.selectedPowerIds,
     entryIds,
     state.entryOverrides,
     state.selectedSettingModifierIds,
-    state.selectedScenarioId, state.customSectionEntries);
+    state.selectedScenarioId,
+    state.customSectionEntries
+  );
 
   return {
     nextState: {
       ...state,
-      selectedOriginId: nextOriginId,
+      selectedOriginId: nextPrimaryId,
+      selectedExtraOriginIds: nextExtraIds,
       selectedOptionIds: pruned.selectedOptionIds,
       selectedPowerIds: pruned.selectedPowerIds,
       selectedSettingModifierIds: pruned.selectedSettingModifierIds,
@@ -1646,8 +1848,8 @@ export function calculateBuildMetrics(
   const drawbackMultiplier = difficulty?.drawbackMultiplier ?? 1.0;
   const scenarioMultiplier = difficulty?.scenarioMultiplier ?? 1.0;
 
-  const originHit = findOriginById(state.selectedOriginId, franchises, state.entryOverrides);
-  const originDelta = originHit?.origin.cpDelta ?? 0;
+  const activeOriginHits = getActiveOriginHits(state, franchises);
+  const originDelta = activeOriginHits.reduce((sum, hit) => sum + hit.origin.cpDelta, 0);
 
   const scenario = findScenarioById(state.selectedScenarioId, state.entryOverrides);
   let rawScenarioDelta = scenario?.cpDelta ?? 0;
@@ -1679,7 +1881,9 @@ export function calculateBuildMetrics(
     }
   };
 
-  tallyDelta(originDelta, false, 1.0);
+  for (const hit of activeOriginHits) {
+    tallyDelta(hit.origin.cpDelta, false, 1.0);
+  }
   tallyDelta(scenarioDelta, false, 1.0);
 
   for (const id of state.selectedOptionIds) {
@@ -1770,8 +1974,7 @@ export function filterGroups(
 ): CyoaGroup[] {
   const effectiveGroups = applyOverridesToGroups(groups, state.entryOverrides);
   const optionIndex = buildOptionIndex(effectiveGroups, state.entryOverrides);
-  const originHit = findOriginById(state.selectedOriginId, franchises, state.entryOverrides);
-  const activeOrigin = originHit?.origin ?? null;
+  const activeOrigin = getActiveOrigins(state, franchises);
   const entryIds = collectAllSelectedEntryIds(state);
   const query = filters.searchQuery;
 
@@ -1932,12 +2135,12 @@ function pruneAfterCustomChange(
 ): { nextState: BuildState; cascadedIds: string[] } {
   const allGroups = [...groups, ...state.customGroups];
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
-  const originHit = findOriginById(state.selectedOriginId, franchises, state.entryOverrides);
+  const activeOrigin = getActiveOrigins(state, franchises);
   const pruned = pruneInvalidSelections(
     state.selectedOptionIds,
     state.optionRanks,
     optionIndex,
-    originHit?.origin ?? null,
+    activeOrigin,
     state.selectedPowerIds,
     collectAllSelectedEntryIds(state),
     state.entryOverrides,
@@ -2076,6 +2279,91 @@ export function moveCustomSectionEntry(
   return { ...state, customSectionEntries: entries };
 }
 
+/**
+ * Moves one or more custom compendium options into `targetGroupId` (a standalone
+ * custom group or a base group via its `<baseGroupId>-custom` mirror).
+ */
+export function moveCustomGroupOptionsToGroup(
+  state: BuildState,
+  optionIds: string[],
+  targetGroupId: string,
+  baseGroups: CyoaGroup[]
+): BuildState {
+  if (optionIds.length === 0) return state;
+  const moveSet = new Set(optionIds);
+  const moved: CyoaOption[] = [];
+
+  const strippedGroups = state.customGroups.map((g) => {
+    const remaining: CyoaOption[] = [];
+    for (const opt of g.options) {
+      if (moveSet.has(opt.id)) {
+        moved.push(opt);
+      } else {
+        remaining.push(opt);
+      }
+    }
+    return remaining.length === g.options.length ? g : { ...g, options: remaining };
+  });
+
+  if (moved.length === 0) return state;
+
+  const isStandalone = strippedGroups.some((g) => g.id === targetGroupId);
+  if (isStandalone) {
+    return {
+      ...state,
+      customGroups: strippedGroups.map((g) =>
+        g.id === targetGroupId ? { ...g, options: [...g.options, ...moved] } : g
+      ),
+    };
+  }
+
+  const mirrorId = `${targetGroupId}-custom`;
+  const existingMirror = strippedGroups.find((g) => g.id === mirrorId);
+  if (existingMirror) {
+    return {
+      ...state,
+      customGroups: strippedGroups.map((g) =>
+        g.id === mirrorId ? { ...g, options: [...g.options, ...moved] } : g
+      ),
+    };
+  }
+
+  const baseGroup = baseGroups.find((g) => g.id === targetGroupId);
+  const newMirror: CyoaGroup = {
+    id: mirrorId,
+    number: baseGroup?.number ?? '32',
+    title: baseGroup?.title ?? 'Custom',
+    subtitle: 'User-authored additions to this chapter',
+    chapter: baseGroup?.chapter ?? 'Fate & Systems',
+    options: moved,
+    isCustom: true,
+  };
+  return {
+    ...state,
+    customGroups: [...strippedGroups, newMirror],
+  };
+}
+
+/**
+ * Moves one or more custom section entries (such as custom powers) into a new
+ * category/domain while keeping selections and metadata intact.
+ */
+export function moveCustomEntriesToCategory(
+  state: BuildState,
+  entryIds: string[],
+  targetCategory: string
+): BuildState {
+  if (entryIds.length === 0) return state;
+  const moveSet = new Set(entryIds);
+  let changed = false;
+  const nextEntries = state.customSectionEntries.map((entry) => {
+    if (!moveSet.has(entry.id) || entry.category === targetCategory) return entry;
+    changed = true;
+    return { ...entry, category: targetCategory };
+  });
+  return changed ? { ...state, customSectionEntries: nextEntries } : state;
+}
+
 export function deleteCustomGroupOption(
   state: BuildState,
   groupId: string,
@@ -2139,7 +2427,7 @@ export function exportBuildMarkdown(
     state.entryOverrides
   );
   const metrics = calculateBuildMetrics(state, groups, franchises);
-  const originHit = findOriginById(state.selectedOriginId, franchises, state.entryOverrides);
+  const activeOriginHits = getActiveOriginHits(state, franchises);
   const scenario = findScenarioById(state.selectedScenarioId, state.entryOverrides);
   const customScenario = scenario
     ? null
@@ -2185,12 +2473,24 @@ export function exportBuildMarkdown(
     lines.push('');
   }
 
-  if (originHit) {
-    lines.push(
-      `## Character Origin: ${originHit.origin.title} (${originHit.franchise.name})`
-    );
-    lines.push(`${originHit.origin.summary}`);
-    lines.push('');
+  if (activeOriginHits.length > 0) {
+    if (activeOriginHits.length === 1) {
+      const originHit = activeOriginHits[0];
+      lines.push(
+        `## Character Origin: ${originHit.origin.title} (${originHit.franchise.name})`
+      );
+      lines.push(`${originHit.origin.summary}`);
+      lines.push('');
+    } else {
+      lines.push(`## Character Origins (${activeOriginHits.length})`);
+      for (const hit of activeOriginHits) {
+        lines.push(
+          `- **${hit.origin.title}** (${hit.franchise.name}) · ${formatCpDelta(hit.origin.cpDelta)}`
+        );
+        lines.push(`  ${hit.origin.summary}`);
+      }
+      lines.push('');
+    }
   } else {
     lines.push('## Character Origin: Unassigned');
     lines.push('');

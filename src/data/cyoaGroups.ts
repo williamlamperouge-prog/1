@@ -1615,6 +1615,17 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         description:
           'Each time you take this, you can select one more Race.',
       },
+      {
+        id: 'meta-multiversal-roots',
+        title: 'Multiple Origins',
+        universe: 'Universal',
+        tags: ['Meta Perk'],
+        cpDelta: -8,
+        maxRank: 8,
+        grantsTags: ['Multiple Origins'],
+        description:
+          'Allows you to select additional Franchise Origins beyond your primary origin. Each rank grants +1 additional Origin slot, combining their world archetypes and prerequisite tags.',
+      },
     ],
   },
 ];

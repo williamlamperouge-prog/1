@@ -18,8 +18,8 @@ import {
   areRequirementsMet,
   buildOptionIndex,
   collectAllSelectedEntryIds,
-  findOriginById,
   formatCpDelta,
+  getActiveOrigins,
   parseCpInput,
   parsePrerequisitesInput,
   combineGroups,
@@ -102,12 +102,7 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
     [groups, state.customGroups],
   );
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
-  const originHit = findOriginById(
-    state.selectedOriginId,
-    franchises,
-    state.entryOverrides
-  );
-  const activeOrigin = originHit?.origin ?? null;
+  const activeOrigin = getActiveOrigins(state, franchises);
   const entryIds = collectAllSelectedEntryIds(state);
 
   const allOverriddenModifiers = useMemo(

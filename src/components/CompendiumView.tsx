@@ -12,15 +12,22 @@ import {
   areRequirementsMet,
   buildOptionIndex,
   collectAllSelectedEntryIds,
-  findOriginById,
+  getActiveOrigins,
   combineGroups,
   type CompendiumFilters,
 } from '../utils/cyoaEngine';
-import { insertCardIdAt } from '../utils/cardOrder';
+import {
+  clearCardContainers,
+  insertCardIdAt,
+  insertCardIdsAt,
+  loadCardContainers,
+  removeCardIdsFromOrder,
+  setCardContainers,
+} from '../utils/cardOrder';
 import { readRaw, readJson, StorageKeys, writeJson, writeRaw } from '../utils/storage';
 import { useWorkerFilterGroups } from '../utils/useWorkerFilterGroups';
 import { OptionCard } from './OptionCard';
-import { ReorderableCardGrid } from './ReorderableCardGrid';
+import { ReorderableCardGrid, type CrossGridDropPayload } from './ReorderableCardGrid';
 import { QuickAddChoiceModal, type QuickAddDraft } from './QuickAddChoiceModal';
 
 interface CompendiumViewProps {
@@ -40,6 +47,7 @@ interface CompendiumViewProps {
   onUpdateOverride: (entryId: string, patch: Partial<EntryOverride>) => void;
   onClearOverride: (entryId: string) => void;
   onAddCustomOption?: (groupId: string, option: CyoaOption) => void;
+  onMoveCustomOptionsToGroup?: (optionIds: string[], targetGroupId: string) => void;
 }
 
 const ALL_TAGS: (CyoaTag | 'All')[] = [
@@ -101,6 +109,7 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
   onUpdateOverride,
   onClearOverride,
   onAddCustomOption,
+  onMoveCustomOptionsToGroup,
 }) => {
   const [quickAdd, setQuickAdd] = useState<{
     groupId: string;
@@ -109,6 +118,9 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
   } | null>(null);
   const [layout, setLayout] = useState<CompendiumLayout>(loadLayout);
   const [folderState, setFolderState] = useState<Record<string, boolean>>(loadFolderState);
+  const [cardContainers, setCardContainersState] = useState<Record<string, string>>(() =>
+    loadCardContainers('compendium')
+  );
 
   useEffect(() => {
     writeRaw(StorageKeys.COMPENDIUM_LAYOUT, layout);
@@ -125,19 +137,122 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
   const isFolderOpen = (key: string, defaultOpen: boolean) =>
     folderState[key] ?? defaultOpen;
 
-  const allGroups = useMemo(() => combineGroups(groups, state.customGroups), [groups, state.customGroups]);
-  const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
-  const originHit = findOriginById(
-    state.selectedOriginId,
-    franchises,
-    state.entryOverrides
+  const combinedGroups = useMemo(() => combineGroups(groups, state.customGroups), [groups, state.customGroups]);
+
+  const homeGroupByOptionId = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const group of combinedGroups) {
+      for (const opt of group.options) {
+        map.set(opt.id, group.id);
+      }
+    }
+    return map;
+  }, [combinedGroups]);
+
+  const customOptionIdSet = useMemo(() => {
+    const set = new Set<string>();
+    for (const group of state.customGroups) {
+      for (const opt of group.options) {
+        set.add(opt.id);
+      }
+    }
+    return set;
+  }, [state.customGroups]);
+
+  const allGroups = useMemo(() => {
+    const entries = Object.entries(cardContainers);
+    if (entries.length === 0) return combinedGroups;
+    const validGroupIds = new Set(combinedGroups.map((g) => g.id));
+    const movedOptions = new Map<string, CyoaOption[]>();
+    const moveTarget = new Map<string, string>();
+    for (const [optId, targetGroupId] of entries) {
+      if (!customOptionIdSet.has(optId) && validGroupIds.has(targetGroupId)) {
+        const homeId = homeGroupByOptionId.get(optId);
+        if (homeId && homeId !== targetGroupId) {
+          moveTarget.set(optId, targetGroupId);
+        }
+      }
+    }
+    if (moveTarget.size === 0) return combinedGroups;
+    const stripped = combinedGroups.map((group) => {
+      const remaining: CyoaOption[] = [];
+      for (const opt of group.options) {
+        const target = moveTarget.get(opt.id);
+        if (target) {
+          const list = movedOptions.get(target) ?? [];
+          list.push(opt);
+          movedOptions.set(target, list);
+        } else {
+          remaining.push(opt);
+        }
+      }
+      return remaining.length === group.options.length ? group : { ...group, options: remaining };
+    });
+    return stripped.map((group) => {
+      const additions = movedOptions.get(group.id);
+      if (!additions || additions.length === 0) return group;
+      return { ...group, options: [...group.options, ...additions] };
+    });
+  }, [combinedGroups, cardContainers, customOptionIdSet, homeGroupByOptionId]);
+
+  const movedCount = useMemo(
+    () =>
+      Object.entries(cardContainers).filter(([optId, targetGroupId]) => {
+        const homeId = homeGroupByOptionId.get(optId);
+        return !customOptionIdSet.has(optId) && homeId && homeId !== targetGroupId;
+      }).length,
+    [cardContainers, homeGroupByOptionId, customOptionIdSet]
   );
-  const activeOrigin = originHit?.origin ?? null;
+
+  const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
+  const activeOrigin = getActiveOrigins(state, franchises);
   const entryIds = collectAllSelectedEntryIds(state);
 
   // Filtering (including search matching) runs off the main thread when a
   // worker is available, keeping typing smooth as the catalog grows.
   const visibleGroups = useWorkerFilterGroups(allGroups, state, franchises, filters);
+
+  const handleCrossGridDrop = ({
+    sourceOrderKey,
+    movingIds,
+    targetOrderKey,
+    insertAt,
+  }: CrossGridDropPayload) => {
+    const prefix = 'compendium:';
+    if (!targetOrderKey.startsWith(prefix)) return;
+    const targetGroupId = targetOrderKey.slice(prefix.length);
+    const targetGroup = allGroups.find((g) => g.id === targetGroupId);
+    if (!targetGroup) return;
+
+    removeCardIdsFromOrder(sourceOrderKey, movingIds);
+    insertCardIdsAt(
+      targetOrderKey,
+      targetGroup.options.map((o) => o.id),
+      movingIds,
+      insertAt
+    );
+
+    const customMovingIds = movingIds.filter((id) => customOptionIdSet.has(id));
+    const builtInMovingIds = movingIds.filter((id) => !customOptionIdSet.has(id));
+
+    if (builtInMovingIds.length > 0) {
+      const nextMap = setCardContainers(
+        'compendium',
+        builtInMovingIds,
+        targetGroupId,
+        homeGroupByOptionId
+      );
+      setCardContainersState(nextMap);
+    }
+    if (customMovingIds.length > 0 && onMoveCustomOptionsToGroup) {
+      onMoveCustomOptionsToGroup(customMovingIds, targetGroupId);
+    }
+  };
+
+  const handleResetMovedCards = () => {
+    clearCardContainers('compendium');
+    setCardContainersState({});
+  };
 
   const resetFilters = () => {
     onUpdateFilters({
@@ -198,6 +313,9 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
 
       <ReorderableCardGrid
         orderKey={`compendium:${group.id}`}
+        dragScope="compendium"
+        onCrossGridDrop={handleCrossGridDrop}
+        emptyDropLabel="Drop traits here to move them into this chapter"
         items={group.options.map((option) => {
           const isSelected = state.selectedOptionIds.includes(option.id);
           const reqCheck = areRequirementsMet(
@@ -475,6 +593,18 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Clear</span>
             </button>
+
+            {movedCount > 0 && (
+              <button
+                type="button"
+                onClick={handleResetMovedCards}
+                aria-label="Reset moved compendium cards"
+                className="inline-flex items-center gap-1 rounded border border-[#856414] px-2.5 py-1.5 text-xs font-medium text-[#FDE047] hover:border-[#FACC15] whitespace-nowrap"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Reset Moves ({movedCount})</span>
+              </button>
+            )}
           </div>
         </div>
       </section>

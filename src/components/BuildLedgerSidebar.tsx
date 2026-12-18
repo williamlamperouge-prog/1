@@ -10,10 +10,11 @@ import {
   buildSettingIndex,
   collectAllSelectedEntryIds,
   findDifficultyById,
-  findOriginById,
   findScenarioById,
   findSectionEntryById,
   formatCpDelta,
+  getActiveOriginHits,
+  getMaxOriginSlots,
   combineGroups,
 } from '../utils/cyoaEngine';
 
@@ -27,7 +28,7 @@ interface BuildLedgerSidebarProps {
   onRemoveSettingModifier: (modifierId: string) => void;
   onRemoveSectionEntry: (entryId: string) => void;
   onClearPowersOrigin: () => void;
-  onClearOrigin: () => void;
+  onClearOrigin: (originId?: string) => void;
   onClearScenario: () => void;
   onResetBuild: () => void;
   onOpenExport: () => void;
@@ -68,11 +69,8 @@ export const BuildLedgerSidebar: React.FC<BuildLedgerSidebarProps> = ({
   const entryIndex = buildSectionEntryIndex(SECTION_ENTRIES, state.entryOverrides);
 
   const difficulty = findDifficultyById(state.selectedDifficultyId, state.entryOverrides);
-  const originHit = findOriginById(
-    state.selectedOriginId,
-    franchises,
-    state.entryOverrides
-  );
+  const originHits = getActiveOriginHits(state, franchises);
+  const maxOriginSlots = getMaxOriginSlots(state);
   const scenario = findScenarioById(state.selectedScenarioId, state.entryOverrides);
   const powersOrigin = findSectionEntryById(
     state.selectedPowersOriginId,
@@ -191,41 +189,47 @@ export const BuildLedgerSidebar: React.FC<BuildLedgerSidebarProps> = ({
         )}
       </div>
 
-      {/* Active Character Origin */}
+      {/* Active Character Origin(s) */}
       <div className="mt-3 border-b border-[#856414]/40 pb-3">
         <div className="flex items-center justify-between">
           <span className="text-xs font-medium uppercase tracking-wider text-[#CA8A04]">
-            Character Origin
+            {originHits.length > 1 || maxOriginSlots > 1
+              ? `Character Origins (${originHits.length}/${maxOriginSlots})`
+              : 'Character Origin'}
           </span>
           <button
             type="button"
             onClick={onOpenCharacter}
             className="text-xs font-medium text-[#93C5FD] hover:text-[#FACC15] hover:underline"
           >
-            {originHit ? 'Change' : 'Select'}
+            {originHits.length > 0 ? 'Change' : 'Select'}
           </button>
         </div>
-        {originHit ? (
-          <div className="mt-1.5 flex items-start justify-between gap-2">
-            <div>
-              <p className="text-sm font-medium text-[#F3F4F6]">
-                {originHit.origin.title}
-              </p>
-              <p className="text-xs text-[#CBD5E1]">
-                {originHit.franchise.name} ·{' '}
-                <span className="font-mono">
-                  {formatCpDelta(originHit.origin.cpDelta)}
-                </span>
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onClearOrigin}
-              aria-label={`Clear origin ${originHit.origin.title}`}
-              className="rounded p-1 text-[#CBD5E1] hover:bg-[#1B2B5C] hover:text-[#FACC15]"
-            >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
+        {originHits.length > 0 ? (
+          <div className="mt-1.5 space-y-2">
+            {originHits.map((hit) => (
+              <div key={hit.origin.id} className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-sm font-medium text-[#F3F4F6]">
+                    {hit.origin.title}
+                  </p>
+                  <p className="text-xs text-[#CBD5E1]">
+                    {hit.franchise.name} ·{' '}
+                    <span className="font-mono">
+                      {formatCpDelta(hit.origin.cpDelta)}
+                    </span>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onClearOrigin(hit.origin.id)}
+                  aria-label={`Clear origin ${hit.origin.title}`}
+                  className="rounded p-1 text-[#CBD5E1] hover:bg-[#1B2B5C] hover:text-[#FACC15]"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            ))}
           </div>
         ) : (
           <p className="mt-1 text-xs text-[#94A3B8]">No origin selected yet.</p>

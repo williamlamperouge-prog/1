@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import type { BuildState, SectionId } from '../types/cyoa';
 import { CYOA_SECTIONS } from '../data/sectionsCatalog';
 import { CYOA_GROUPS } from '../data/cyoaGroups';
-import { buildOptionIndex, combineGroups } from '../utils/cyoaEngine';
+import { buildOptionIndex, combineGroups, getAllSelectedOriginIds } from '../utils/cyoaEngine';
 
 interface SectionsHubProps {
   activeSection: SectionId;
@@ -41,7 +41,7 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
       case 'scenario':
         return state.selectedScenarioId ? 1 : 0;
       case 'character':
-        return state.selectedCharacterIds.length + (state.selectedOriginId ? 1 : 0);
+        return state.selectedCharacterIds.length + getAllSelectedOriginIds(state).length;
       case 'perks':
         return perkCount;
       case 'drawbacks':

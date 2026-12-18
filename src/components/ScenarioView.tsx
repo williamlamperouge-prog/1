@@ -13,8 +13,8 @@ import {
   areRequirementsMet,
   buildOptionIndex,
   collectAllSelectedEntryIds,
-  findOriginById,
   formatCpDelta,
+  getActiveOrigins,
   parseCpInput,
   parsePrerequisitesInput,
   combineGroups,
@@ -68,12 +68,7 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
     [groups, state.customGroups],
   );
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
-  const originHit = findOriginById(
-    state.selectedOriginId,
-    franchises,
-    state.entryOverrides
-  );
-  const activeOrigin = originHit?.origin ?? null;
+  const activeOrigin = getActiveOrigins(state, franchises);
   const entryIds = collectAllSelectedEntryIds(state);
 
   const handleQuickAddCreate = (draft: QuickAddDraft) => {

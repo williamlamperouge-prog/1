@@ -1,0 +1,483 @@
+import { useMemo, type Dispatch, type SetStateAction } from 'react';
+import { CYOA_GROUPS } from '../data/cyoaGroups';
+import { FRANCHISE_ORIGINS } from '../data/franchiseOrigins';
+import {
+  POWER_OPTIONS,
+  SCENARIO_OPTIONS,
+  SETTING_MODIFIER_OPTIONS,
+} from '../data/powersAndSetting';
+import type {
+  BuildState,
+  CyoaGroup,
+  CyoaOption,
+  EditsSlice,
+  EntryOverride,
+  SectionEntryOption,
+} from '../types/cyoa';
+import {
+  addCustomSectionEntry,
+  applyPowerOverride,
+  applyScenarioOverride,
+  applySettingOverride,
+  buildOptionIndex,
+  calculateBuildMetrics,
+  clearEntryOverride,
+  combineGroups,
+  deleteCustomGroupOption,
+  deleteCustomSectionEntry,
+  findDifficultyById,
+  findOriginById,
+  findSectionEntryById,
+  getActiveOriginHits,
+  moveCustomEntriesToCategory,
+  moveCustomGroupOption,
+  moveCustomGroupOptionsToGroup,
+  moveCustomSectionEntry,
+  pruneOrphanedStateKeys,
+  removeCustomGroup,
+  renameCustomOption,
+  renameCustomSectionEntry,
+  selectDifficulty,
+  selectOrigin,
+  selectPowersOrigin,
+  selectScenario,
+  setOptionRank,
+  toggleOptionSelection,
+  togglePowerSelection,
+  toggleSectionEntry,
+  toggleSettingModifierSelection,
+  updateCustomGroupOption,
+  updateCustomSectionEntry,
+  updateEntryOverride,
+} from '../utils/cyoaEngine';
+import { applyEditsSlice } from '../utils/editsHistory';
+import { applyStateTombstones, applyTombstonesToGroups, withTombstones } from '../utils/tombstones';
+import { DEFAULT_BUILD_STATE } from './useBuildPersistence';
+
+interface UseBuildHandlersOptions {
+  buildState: BuildState;
+  setBuildState: Dispatch<SetStateAction<BuildState>>;
+  setTransientNotice: (message: string) => void;
+}
+
+/**
+ * Centralizes derived build data (liveGroups, mergedGroups, metrics, origin label)
+ * and all state mutation handlers for selections, overrides, custom forge items,
+ * imports, resets, and cross-grid card moves.
+ */
+export function useBuildHandlers({
+  buildState,
+  setBuildState,
+  setTransientNotice,
+}: UseBuildHandlersOptions) {
+  const liveGroups = useMemo(
+    () => applyTombstonesToGroups(CYOA_GROUPS, buildState.deletedIds),
+    [buildState.deletedIds]
+  );
+
+  const metrics = useMemo(
+    () => calculateBuildMetrics(buildState, liveGroups, FRANCHISE_ORIGINS),
+    [buildState, liveGroups]
+  );
+
+  const activeOriginHits = useMemo(
+    () => getActiveOriginHits(buildState, FRANCHISE_ORIGINS),
+    [buildState]
+  );
+
+  const activeOriginLabel = useMemo(() => {
+    if (activeOriginHits.length === 0) return null;
+    if (activeOriginHits.length === 1) {
+      const hit = activeOriginHits[0];
+      return `${hit.origin.title} (${hit.franchise.name})`;
+    }
+    return `${activeOriginHits[0].origin.title} (+${activeOriginHits.length - 1} more)`;
+  }, [activeOriginHits]);
+
+  const activeDifficulty = useMemo(
+    () => findDifficultyById(buildState.selectedDifficultyId, buildState.entryOverrides),
+    [buildState.selectedDifficultyId, buildState.entryOverrides]
+  );
+
+  const mergedGroups = useMemo(
+    () => combineGroups(liveGroups, buildState.customGroups),
+    [liveGroups, buildState.customGroups]
+  );
+
+  const standaloneCustomGroups = useMemo(
+    () =>
+      buildState.customGroups.filter((g) => {
+        if (!g.id.endsWith('-custom')) return true;
+        const baseId = g.id.slice(0, -'-custom'.length);
+        return !liveGroups.some((base) => base.id === baseId);
+      }),
+    [liveGroups, buildState.customGroups]
+  );
+
+  const optionIndex = useMemo(
+    () => buildOptionIndex(mergedGroups, buildState.entryOverrides),
+    [mergedGroups, buildState.entryOverrides]
+  );
+
+  const getTitleById = (id: string) => {
+    const optHit = optionIndex.get(id)?.title;
+    if (optHit) return optHit;
+    const rawPower = POWER_OPTIONS.find((p) => p.id === id);
+    if (rawPower) return applyPowerOverride(rawPower, buildState.entryOverrides).title;
+    const rawSetting = SETTING_MODIFIER_OPTIONS.find((m) => m.id === id);
+    if (rawSetting) {
+      return applySettingOverride(rawSetting, buildState.entryOverrides).title;
+    }
+    const rawScenario = SCENARIO_OPTIONS.find((s) => s.id === id);
+    if (rawScenario) {
+      return applyScenarioOverride(rawScenario, buildState.entryOverrides).title;
+    }
+    const originFound = findOriginById(id, FRANCHISE_ORIGINS, buildState.entryOverrides);
+    if (originFound) return originFound.origin.title;
+    return findSectionEntryById(id, buildState.entryOverrides)?.title ?? id;
+  };
+
+  const handleSelectDifficulty = (difficultyId: string) => {
+    setBuildState((prev) => selectDifficulty(prev, difficultyId));
+  };
+
+  const handleToggleSectionEntry = (entryId: string) => {
+    const result = toggleSectionEntry(buildState, entryId, liveGroups, FRANCHISE_ORIGINS);
+    if (result.blockedReason) {
+      setTransientNotice(result.blockedReason);
+      return;
+    }
+    if (result.cascadedIds.length > 0) {
+      setTransientNotice(`Dependent selection removed: ${result.cascadedIds.map(getTitleById).join(', ')}`);
+    }
+    setBuildState(result.nextState);
+  };
+
+  const handleClearPowersOrigin = () => {
+    const result = selectPowersOrigin(buildState, null, liveGroups, FRANCHISE_ORIGINS);
+    if (result.cascadedIds.length > 0) {
+      setTransientNotice(`Dependent selection removed: ${result.cascadedIds.map(getTitleById).join(', ')}`);
+    }
+    setBuildState(result.nextState);
+  };
+
+  const handleToggleOption = (optionId: string) => {
+    const result = toggleOptionSelection(buildState, optionId, liveGroups, FRANCHISE_ORIGINS);
+    if (result.blockedReason) {
+      setTransientNotice(result.blockedReason);
+      return;
+    }
+    if (result.cascadedIds.length > 0) {
+      setTransientNotice(`Dependent selection removed: ${result.cascadedIds.map(getTitleById).join(', ')}`);
+    }
+    setBuildState(result.nextState);
+  };
+
+  const handleTogglePower = (powerId: string) => {
+    const result = togglePowerSelection(buildState, powerId, liveGroups, FRANCHISE_ORIGINS);
+    if (result.blockedReason) {
+      setTransientNotice(result.blockedReason);
+      return;
+    }
+    if (result.cascadedIds.length > 0) {
+      setTransientNotice(`Dependent selection removed: ${result.cascadedIds.map(getTitleById).join(', ')}`);
+    }
+    setBuildState(result.nextState);
+  };
+
+  const handleToggleSettingModifier = (modifierId: string) => {
+    setBuildState((prev) =>
+      toggleSettingModifierSelection(prev, modifierId, liveGroups, FRANCHISE_ORIGINS)
+    );
+  };
+
+  const handleSelectScenario = (scenarioId: string | null) => {
+    setBuildState((prev) =>
+      selectScenario(prev, scenarioId, liveGroups, FRANCHISE_ORIGINS)
+    );
+  };
+
+  const handleChangeRank = (optionId: string, rank: number) => {
+    setBuildState((prev) =>
+      setOptionRank(prev, optionId, rank, liveGroups, FRANCHISE_ORIGINS)
+    );
+  };
+
+  const handleChangeCustomInput = (optionId: string, value: string) => {
+    setBuildState((prev) => ({
+      ...prev,
+      customInputs: {
+        ...prev.customInputs,
+        [optionId]: value,
+      },
+    }));
+  };
+
+  const handleChangeCharacterName = (characterName: string) => {
+    setBuildState((prev) => ({ ...prev, characterName }));
+  };
+
+  const handleChangeBudget = (startingBudget: number) => {
+    setBuildState((prev) => ({ ...prev, startingBudget }));
+  };
+
+  const handleSelectOrigin = (originId: string | null) => {
+    const result = selectOrigin(buildState, originId, liveGroups, FRANCHISE_ORIGINS);
+    if (result.blockedReason) {
+      setTransientNotice(result.blockedReason);
+      return;
+    }
+    if (result.cascadedIds.length > 0) {
+      setTransientNotice(
+        `Origin updated; cleared traits missing prerequisites: ${result.cascadedIds.map(getTitleById).join(', ')}`
+      );
+    }
+    setBuildState(result.nextState);
+  };
+
+  const handleUpdateEntryOverride = (
+    entryId: string,
+    patch: Partial<EntryOverride>
+  ) => {
+    const result = updateEntryOverride(
+      buildState,
+      entryId,
+      patch,
+      liveGroups,
+      FRANCHISE_ORIGINS
+    );
+    if (result.cascadedIds.length > 0) {
+      setTransientNotice(
+        `Prerequisite update cleared dependent selections: ${result.cascadedIds.map(getTitleById).join(', ')}`
+      );
+    }
+    setBuildState(result.nextState);
+  };
+
+  const handleClearEntryOverride = (entryId: string) => {
+    const result = clearEntryOverride(buildState, entryId, liveGroups, FRANCHISE_ORIGINS);
+    if (result.cascadedIds.length > 0) {
+      setTransientNotice(
+        `Card edits reset; cleared dependent selections: ${result.cascadedIds.map(getTitleById).join(', ')}`
+      );
+    } else {
+      setTransientNotice('Restored original card text and prerequisites.');
+    }
+    setBuildState(result.nextState);
+  };
+
+  const handleResetBuild = () => {
+    setBuildState((prev) => ({
+      ...DEFAULT_BUILD_STATE,
+      customGroups: prev.customGroups,
+    }));
+    setTransientNotice('Character build reset to Standard 50 CP baseline.');
+  };
+
+  const handleAddCustomOption = (targetGroupId: string, option: CyoaOption) => {
+    setBuildState((prev) => {
+      const inCustom = prev.customGroups.some((g) => g.id === targetGroupId);
+      if (inCustom) {
+        return {
+          ...prev,
+          customGroups: prev.customGroups.map((g) =>
+            g.id === targetGroupId ? { ...g, options: [...g.options, option] } : g
+          ),
+        };
+      }
+      const baseGroup = liveGroups.find((g) => g.id === targetGroupId);
+      const existingMirror = prev.customGroups.find(
+        (g) => g.id === `${targetGroupId}-custom`
+      );
+      if (existingMirror) {
+        return {
+          ...prev,
+          customGroups: prev.customGroups.map((g) =>
+            g.id === existingMirror.id
+              ? { ...g, options: [...g.options, option] }
+              : g
+          ),
+        };
+      }
+      const newSection: CyoaGroup = {
+        id: `${targetGroupId}-custom`,
+        number: baseGroup?.number ?? '32',
+        title: baseGroup?.title ?? 'Custom',
+        subtitle: 'User-authored additions to this chapter',
+        chapter: baseGroup?.chapter ?? 'Fate & Systems',
+        options: [option],
+        isCustom: true,
+      };
+      return {
+        ...prev,
+        customGroups: [...prev.customGroups, newSection],
+      };
+    });
+  };
+
+  const handleMoveCustomOptionsToGroup = (optionIds: string[], targetGroupId: string) => {
+    setBuildState((prev) =>
+      moveCustomGroupOptionsToGroup(prev, optionIds, targetGroupId, liveGroups)
+    );
+  };
+
+  const handleMoveCustomPowersToCategory = (entryIds: string[], targetCategory: string) => {
+    setBuildState((prev) => moveCustomEntriesToCategory(prev, entryIds, targetCategory));
+  };
+
+  const handleAddCustomGroup = (group: CyoaGroup) => {
+    setBuildState((prev) => ({
+      ...prev,
+      customGroups: [...prev.customGroups, group],
+    }));
+  };
+
+  const handleRemoveCustomGroup = (groupId: string) => {
+    const result = removeCustomGroup(buildState, groupId, liveGroups, FRANCHISE_ORIGINS);
+    if (result.cascadedIds.length > 0) {
+      setTransientNotice(`Dependent selection removed: ${result.cascadedIds.map(getTitleById).join(', ')}`);
+    }
+    setBuildState(withTombstones(result.nextState, [groupId]));
+  };
+
+  const handleUpdateCustomOption = (groupId: string, option: CyoaOption) => {
+    const result = updateCustomGroupOption(
+      buildState,
+      groupId,
+      option,
+      liveGroups,
+      FRANCHISE_ORIGINS
+    );
+    if (result.cascadedIds.length > 0) {
+      setTransientNotice(
+        `Prerequisite update cleared dependent selections: ${result.cascadedIds.map(getTitleById).join(', ')}`
+      );
+    }
+    setBuildState(result.nextState);
+  };
+
+  const handleCreateCustomSectionEntry = (entry: SectionEntryOption) => {
+    setBuildState((prev) => addCustomSectionEntry(prev, entry));
+  };
+
+  const handleUpdateCustomSectionEntry = (entry: SectionEntryOption) => {
+    const result = updateCustomSectionEntry(
+      buildState,
+      entry,
+      liveGroups,
+      FRANCHISE_ORIGINS
+    );
+    if (result.cascadedIds.length > 0) {
+      setTransientNotice(
+        `Entry update cleared dependent selections: ${result.cascadedIds.map(getTitleById).join(', ')}`
+      );
+    }
+    setBuildState(result.nextState);
+  };
+
+  const handleDeleteCustomSectionEntry = (entryId: string) => {
+    const result = deleteCustomSectionEntry(
+      buildState,
+      entryId,
+      liveGroups,
+      FRANCHISE_ORIGINS
+    );
+    if (result.cascadedIds.length > 0) {
+      setTransientNotice(`Dependent selection removed: ${result.cascadedIds.map(getTitleById).join(', ')}`);
+    }
+    setBuildState(withTombstones(result.nextState, [entryId]));
+  };
+
+  const handleMoveCustomOption = (groupId: string, optionId: string, offset: -1 | 1) => {
+    setBuildState((prev) => moveCustomGroupOption(prev, groupId, optionId, offset));
+  };
+
+  const handleMoveCustomSectionEntry = (entryId: string, offset: -1 | 1) => {
+    setBuildState((prev) => moveCustomSectionEntry(prev, entryId, offset));
+  };
+
+  const handleRenameCustomSectionEntry = (entryId: string, newId: string) => {
+    setBuildState((prev) => renameCustomSectionEntry(prev, entryId, newId));
+    setTransientNotice(`Renamed entry ID to "${newId.trim()}".`);
+  };
+
+  const handleRenameCustomOption = (optionId: string, newId: string) => {
+    setBuildState((prev) => renameCustomOption(prev, optionId, newId));
+    setTransientNotice(`Renamed entry ID to "${newId.trim()}".`);
+  };
+
+  const handleDeleteCustomOption = (groupId: string, optionId: string) => {
+    const result = deleteCustomGroupOption(
+      buildState,
+      groupId,
+      optionId,
+      liveGroups,
+      FRANCHISE_ORIGINS
+    );
+    if (result.cascadedIds.length > 0) {
+      setTransientNotice(`Dependent selection removed: ${result.cascadedIds.map(getTitleById).join(', ')}`);
+    }
+    setBuildState(withTombstones(result.nextState, [optionId]));
+  };
+
+  const handleImportBuildState = (imported: BuildState) => {
+    setBuildState(
+      pruneOrphanedStateKeys(
+        applyStateTombstones(imported),
+        applyTombstonesToGroups(liveGroups, imported.deletedIds)
+      )
+    );
+    setTransientNotice('Imported character build from JSON.');
+  };
+
+  const handleImportEditsSlice = (slice: EditsSlice) => {
+    setBuildState((prev) =>
+      pruneOrphanedStateKeys(
+        applyStateTombstones(applyEditsSlice(prev, slice)),
+        applyTombstonesToGroups(liveGroups, slice.deletedIds)
+      )
+    );
+    setTransientNotice('Imported persisted edits from backup file.');
+  };
+
+  return {
+    liveGroups,
+    mergedGroups,
+    standaloneCustomGroups,
+    metrics,
+    activeOriginHits,
+    activeOriginLabel,
+    activeDifficulty,
+    handleSelectDifficulty,
+    handleToggleSectionEntry,
+    handleClearPowersOrigin,
+    handleToggleOption,
+    handleTogglePower,
+    handleToggleSettingModifier,
+    handleSelectScenario,
+    handleChangeRank,
+    handleChangeCustomInput,
+    handleChangeCharacterName,
+    handleChangeBudget,
+    handleSelectOrigin,
+    handleUpdateEntryOverride,
+    handleClearEntryOverride,
+    handleResetBuild,
+    handleAddCustomOption,
+    handleMoveCustomOptionsToGroup,
+    handleMoveCustomPowersToCategory,
+    handleAddCustomGroup,
+    handleRemoveCustomGroup,
+    handleUpdateCustomOption,
+    handleCreateCustomSectionEntry,
+    handleUpdateCustomSectionEntry,
+    handleDeleteCustomSectionEntry,
+    handleMoveCustomOption,
+    handleMoveCustomSectionEntry,
+    handleRenameCustomSectionEntry,
+    handleRenameCustomOption,
+    handleDeleteCustomOption,
+    handleImportBuildState,
+    handleImportEditsSlice,
+  };
+}

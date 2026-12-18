@@ -70,6 +70,11 @@ export const ExportSheetModal: React.FC<ExportSheetModalProps> = ({
             ? parsed.selectedDifficultyId
             : 'diff-standard',
         selectedOriginId: parsed.selectedOriginId ?? null,
+        selectedExtraOriginIds: Array.isArray(parsed.selectedExtraOriginIds)
+          ? parsed.selectedExtraOriginIds.filter(
+              (id): id is string => typeof id === 'string' && id !== parsed.selectedOriginId
+            )
+          : [],
         selectedPowersOriginId:
           typeof parsed.selectedPowersOriginId === 'string'
             ? parsed.selectedPowersOriginId

@@ -13,6 +13,9 @@ import {
   buildOptionIndex,
   collectAllSelectedEntryIds,
   formatCpDelta,
+  getActiveOrigins,
+  getAllSelectedOriginIds,
+  getMaxOriginSlots,
   parseCpInput,
   parsePrerequisitesInput,
   combineGroups,
@@ -58,6 +61,9 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
   );
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
   const entryIds = collectAllSelectedEntryIds(state);
+  const activeOriginIds = getAllSelectedOriginIds(state);
+  const maxOriginSlots = getMaxOriginSlots(state);
+  const activeOrigins = getActiveOrigins(state, franchises);
 
   const filteredFranchises = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -88,7 +94,7 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
     franchiseName: string
   ) => {
     const origin = applyOriginOverride(rawOrigin, state.entryOverrides);
-    const isSelected = state.selectedOriginId === origin.id;
+    const isSelected = activeOriginIds.includes(origin.id);
     const hasOverride = Boolean(state.entryOverrides?.[origin.id]);
     const universeLabel = origin.universe ?? franchiseName;
     const primaryTag = origin.primaryTag ?? 'Origin';
@@ -97,7 +103,7 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
       origin,
       state.selectedOptionIds,
       optionIndex,
-      null,
+      activeOrigins.filter((o) => o.id !== origin.id),
       state.selectedPowerIds,
       entryIds,
       state.entryOverrides,
@@ -311,11 +317,27 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
               Each franchise provides six world origins.
               Selecting an origin grants its world archetype and automatically unlocks
               matching codex prerequisites such as Kajira or Demigod.
+              {maxOriginSlots === 1
+                ? ' Take the Multiple Origins Meta Perk in Drawbacks Meta to unlock extra slots.'
+                : ` You have ${maxOriginSlots} origin slots unlocked.`}
             </p>
           </div>
-          <span className="font-mono text-xs text-[#CA8A04]">
-            {filteredFranchises.length} of {franchises.length} franchise folios
-          </span>
+          <div className="flex flex-col items-end gap-1">
+            <span
+              data-testid="origin-slot-counter"
+              className={`font-mono text-xs font-semibold ${
+                activeOriginIds.length >= maxOriginSlots && maxOriginSlots > 1
+                  ? 'text-[#FACC15]'
+                  : 'text-[#93C5FD]'
+              }`}
+            >
+              {activeOriginIds.length} / {maxOriginSlots} origin{' '}
+              {maxOriginSlots === 1 ? 'slot' : 'slots'}
+            </span>
+            <span className="font-mono text-xs text-[#CA8A04]">
+              {filteredFranchises.length} of {franchises.length} franchise folios
+            </span>
+          </div>
         </div>
 
         <div className="mt-5 grid grid-cols-1 gap-4 border-t border-[#856414]/40 pt-5 md:grid-cols-12">
