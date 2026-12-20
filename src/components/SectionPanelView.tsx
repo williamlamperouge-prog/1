@@ -27,6 +27,7 @@ import {
   combineGroups,
 } from '../utils/cyoaEngine';
 import { insertCardIdAt } from '../utils/cardOrder';
+import { resolveSectionHeader, sectionOverrideKey } from '../utils/sectionLayout';
 import { CustomSectionEntryCard } from './CustomSectionEntryCard';
 import { InlineEditField } from './InlineEditField';
 import { LoreText } from './LoreText';
@@ -82,7 +83,8 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
   onAddCustomSectionEntry,
   onUpdateCustomSectionEntry,
 }) => {
-  const { showEditor } = useUiPreferences();
+  const { showEditor, lockCardEditing } = useUiPreferences();
+  const canEditCard = showEditor && !lockCardEditing;
   const [quickAddIndex, setQuickAddIndex] = useState<number | null>(null);
   const allGroups = useMemo(
     () => combineGroups(groups, state.customGroups),
@@ -121,6 +123,14 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
     setQuickAddIndex(null);
   };
 
+  const diffHeaderKey = sectionOverrideKey('difficulty');
+  const diffHeader = resolveSectionHeader(state.entryOverrides, diffHeaderKey, {
+    eyebrow: 'Difficulty · Budget & Point Multipliers',
+    title: 'Difficulty',
+    subtitle:
+      'How many points do you start with and are granted by Scenarios and Drawbacks? Has no impact otherwise.',
+  });
+
   return (
     <section
       aria-labelledby="difficulty-heading"
@@ -128,18 +138,42 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
     >
       <div className="border-b border-[#856414]/50 pb-4">
         <p className="text-xs font-medium uppercase tracking-widest text-[#CA8A04]">
-          Difficulty · Budget &amp; Point Multipliers
+          <InlineEditField
+            testId="edit-section-eyebrow-difficulty"
+            editScope="section"
+            value={diffHeader.eyebrow}
+            fieldLabel="Section Eyebrow"
+            mode="text"
+            allowEmpty
+            onCommit={(nextVal) => onUpdateOverride(diffHeaderKey, { universe: nextVal })}
+          />
         </p>
         <h2
           id="difficulty-heading"
           className="font-display mt-1 text-3xl font-semibold text-[#FACC15]"
         >
-          Difficulty
+          <InlineEditField
+            testId="edit-panel-title-difficulty"
+            editScope="section"
+            value={diffHeader.title}
+            fieldLabel="Section Title"
+            mode="text"
+            inputClassName="font-display text-xl font-semibold text-[#FACC15]"
+            onCommit={(nextVal) => onUpdateOverride(diffHeaderKey, { title: nextVal })}
+          />
         </h2>
-        <p className="mt-1 text-sm text-[#CBD5E1]">
-          How many points do you start with and are granted by Scenarios and Drawbacks?
-          Has no impact otherwise.
-        </p>
+        <div className="mt-1 text-sm text-[#CBD5E1]">
+          <InlineEditField
+            testId="edit-panel-subtitle-difficulty"
+            editScope="section"
+            value={diffHeader.subtitle}
+            fieldLabel="Section Subtitle"
+            mode="textarea"
+            allowEmpty
+            block
+            onCommit={(nextVal) => onUpdateOverride(diffHeaderKey, { description: nextVal })}
+          />
+        </div>
       </div>
 
       <div className="mt-5">
@@ -284,7 +318,7 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
                         <p>
                           <LoreText text={diff.summary} />
                         </p>
-                      ) : showEditor ? (
+                      ) : canEditCard ? (
                         <p className="italic text-[#64748B]">
                           Double-click to add a description
                         </p>
@@ -428,7 +462,8 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
   onAddCustomSectionEntry,
   onUpdateCustomSectionEntry,
 }) => {
-  const { showEditor } = useUiPreferences();
+  const { showEditor, lockCardEditing } = useUiPreferences();
+  const canEditCard = showEditor && !lockCardEditing;
   const [quickAddIndex, setQuickAddIndex] = useState<number | null>(null);
   const entries = SECTION_ENTRIES.filter((e) => e.section === section).map((e) =>
     applySectionEntryOverride(e, state.entryOverrides)
@@ -491,23 +526,57 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
     setQuickAddIndex(null);
   };
 
+  const panelHeaderKey = sectionOverrideKey(section);
+  const panelHeader = resolveSectionHeader(state.entryOverrides, panelHeaderKey, {
+    eyebrow,
+    title,
+    subtitle,
+  });
+
   return (
     <section
       aria-labelledby={`section-panel-${section}`}
       className="rounded-md border border-[#CA8A04] bg-[#060910] p-6"
     >
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#856414]/50 pb-4">
-        <div>
+        <div className="min-w-0 flex-1">
           <p className="text-xs font-medium uppercase tracking-widest text-[#CA8A04]">
-            {eyebrow}
+            <InlineEditField
+              testId={`edit-section-eyebrow-${section}`}
+              editScope="section"
+              value={panelHeader.eyebrow}
+              fieldLabel="Section Eyebrow"
+              mode="text"
+              allowEmpty
+              onCommit={(nextVal) => onUpdateOverride(panelHeaderKey, { universe: nextVal })}
+            />
           </p>
           <h2
             id={`section-panel-${section}`}
             className="font-display mt-1 text-3xl font-semibold text-[#FACC15]"
           >
-            {title}
+            <InlineEditField
+              testId={`edit-panel-title-${section}`}
+              editScope="section"
+              value={panelHeader.title}
+              fieldLabel="Section Title"
+              mode="text"
+              inputClassName="font-display text-xl font-semibold text-[#FACC15]"
+              onCommit={(nextVal) => onUpdateOverride(panelHeaderKey, { title: nextVal })}
+            />
           </h2>
-          <p className="mt-1 text-sm text-[#CBD5E1]">{subtitle}</p>
+          <div className="mt-1 text-sm text-[#CBD5E1]">
+            <InlineEditField
+              testId={`edit-panel-subtitle-${section}`}
+              editScope="section"
+              value={panelHeader.subtitle}
+              fieldLabel="Section Subtitle"
+              mode="textarea"
+              allowEmpty
+              block
+              onCommit={(nextVal) => onUpdateOverride(panelHeaderKey, { description: nextVal })}
+            />
+          </div>
         </div>
         <span className="font-mono text-xs text-[#CA8A04]">
           {entries.length} {entries.length === 1 ? 'option' : 'options'}
@@ -664,7 +733,7 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
                         <p>
                           <LoreText text={entry.description} />
                         </p>
-                      ) : showEditor ? (
+                      ) : canEditCard ? (
                         <p className="italic text-[#64748B]">
                           Double-click to add a description
                         </p>

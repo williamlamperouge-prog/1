@@ -34,7 +34,7 @@ export { mergeLegacySidecarEdits };
 export type { SidecarMergeReport };
 
 function AppShell() {
-  const { showLedger } = useUiPreferences();
+  const { showLedger, hideHeroBanner } = useUiPreferences();
   const { notice, setTransientNotice, setStickyNotice, dismissNotice } = useCodexNotices();
   const { buildState, setBuildState, buildStateRef } = useBuildPersistence({
     setTransientNotice,
@@ -54,6 +54,7 @@ function AppShell() {
 
   const [activeWorkspace, setActiveWorkspace] = useState<WorkspaceTab>('deck');
   const [activeSection, setActiveSection] = useState<SectionId>('drawbacks');
+  const [activeCustomSectionId, setActiveCustomSectionId] = useState<string | null>(null);
   const [expandOriginsInAll, setExpandOriginsInAll] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [backupOpen, setBackupOpen] = useState(false);
@@ -68,6 +69,7 @@ function AppShell() {
 
   const handleSelectSection = (section: SectionId) => {
     setActiveWorkspace('deck');
+    setActiveCustomSectionId(null);
     setActiveSection(section);
     if (section === 'perks') {
       setFilters((prev) => ({
@@ -99,7 +101,10 @@ function AppShell() {
     activeDifficulty,
   } = handlers;
 
-  const isAll = activeSection === 'all';
+  const isAll = activeSection === 'all' && !activeCustomSectionId;
+  const activeCustomHubGroup = activeCustomSectionId
+    ? buildState.customGroups.find((g) => g.id === activeCustomSectionId) ?? null
+    : null;
   const commonEntryProps = {
     state: buildState,
     groups: liveGroups,
@@ -129,7 +134,7 @@ function AppShell() {
         canRedo={canRedo}
       />
 
-      {activeWorkspace === 'deck' && (
+      {activeWorkspace === 'deck' && !hideHeroBanner && (
         <HeroSection
           characterName={buildState.characterName}
           startingBudget={buildState.startingBudget}
@@ -177,11 +182,42 @@ function AppShell() {
               <>
                 <SectionsHub
                   activeSection={activeSection}
+                  activeCustomSectionId={activeCustomSectionId}
                   state={buildState}
                   onSelectSection={handleSelectSection}
+                  onSelectCustomSection={(groupId) => {
+                    setActiveWorkspace('deck');
+                    setActiveCustomSectionId(groupId);
+                  }}
+                  onUpdateOverride={handlers.handleUpdateEntryOverride}
+                  onAddCustomGroup={handlers.handleAddCustomGroup}
                 />
 
-                {(isAll || activeSection === 'meta') && (
+                {activeCustomHubGroup && (
+                  <CompendiumView
+                    groups={[activeCustomHubGroup]}
+                    franchises={FRANCHISE_ORIGINS}
+                    state={buildState}
+                    filters={{
+                      searchQuery: '',
+                      selectedTag: 'All',
+                      selectionFilter: 'all',
+                      chapterFilter: 'All',
+                      polarityFilter: 'all',
+                    }}
+                    onUpdateFilters={() => {}}
+                    onToggleOption={handlers.handleToggleOption}
+                    onChangeRank={handlers.handleChangeRank}
+                    onChangeCustomInput={handlers.handleChangeCustomInput}
+                    onUpdateOverride={handlers.handleUpdateEntryOverride}
+                    onClearOverride={handlers.handleClearEntryOverride}
+                    onAddCustomOption={handlers.handleAddCustomOption}
+                    onAddCustomGroup={handlers.handleAddCustomGroup}
+                    onMoveCustomOptionsToGroup={handlers.handleMoveCustomOptionsToGroup}
+                  />
+                )}
+
+                {!activeCustomSectionId && (isAll || activeSection === 'meta') && (
                   <EntrySectionPanel
                     section="meta"
                     eyebrow="Meta · Continuity & Knowledge"
@@ -191,7 +227,7 @@ function AppShell() {
                   />
                 )}
 
-                {(isAll || activeSection === 'difficulty') && (
+                {!activeCustomSectionId && (isAll || activeSection === 'difficulty') && (
                   <DifficultySectionPanel
                     state={buildState}
                     groups={liveGroups}
@@ -206,7 +242,7 @@ function AppShell() {
                   />
                 )}
 
-                {(isAll || activeSection === 'scenario') && (
+                {!activeCustomSectionId && (isAll || activeSection === 'scenario') && (
                   <ScenarioPanel
                     state={buildState}
                     groups={liveGroups}
@@ -221,7 +257,7 @@ function AppShell() {
                   />
                 )}
 
-                {(isAll || activeSection === 'character') && (
+                {!activeCustomSectionId && (isAll || activeSection === 'character') && (
                   <div className="space-y-6">
                     <EntrySectionPanel
                       section="character"
@@ -274,7 +310,7 @@ function AppShell() {
                   </div>
                 )}
 
-                {(isAll || activeSection === 'perks' || activeSection === 'drawbacks') && (
+                {!activeCustomSectionId && (isAll || activeSection === 'perks' || activeSection === 'drawbacks') && (
                   <CompendiumView
                     groups={liveGroups}
                     franchises={FRANCHISE_ORIGINS}
@@ -283,12 +319,14 @@ function AppShell() {
                     headingOverride={
                       activeSection === 'perks'
                         ? {
+                            sectionId: 'perks',
                             eyebrow: 'Perks · Chapter Traits That Cost CP',
                             title: 'Perks',
                             subtitle: 'Things that help you and cost points.',
                           }
                         : activeSection === 'drawbacks'
                         ? {
+                            sectionId: 'drawbacks',
                             eyebrow: 'Drawbacks & Drawbacks Meta · Complications That Grant CP',
                             title: 'Drawbacks',
                             subtitle: 'Things that harm you but give you points.',
@@ -304,11 +342,12 @@ function AppShell() {
                     onUpdateOverride={handlers.handleUpdateEntryOverride}
                     onClearOverride={handlers.handleClearEntryOverride}
                     onAddCustomOption={handlers.handleAddCustomOption}
+                    onAddCustomGroup={handlers.handleAddCustomGroup}
                     onMoveCustomOptionsToGroup={handlers.handleMoveCustomOptionsToGroup}
                   />
                 )}
 
-                {(isAll || activeSection === 'powers-origin') && (
+                {!activeCustomSectionId && (isAll || activeSection === 'powers-origin') && (
                   <EntrySectionPanel
                     section="powers-origin"
                     eyebrow="Powers Origin · Source Conduit"
@@ -318,7 +357,7 @@ function AppShell() {
                   />
                 )}
 
-                {(isAll || activeSection === 'powers') && (
+                {!activeCustomSectionId && (isAll || activeSection === 'powers') && (
                   <PowersView
                     groups={liveGroups}
                     franchises={FRANCHISE_ORIGINS}
@@ -334,7 +373,7 @@ function AppShell() {
                   />
                 )}
 
-                {(isAll || activeSection === 'skills') && (
+                {!activeCustomSectionId && (isAll || activeSection === 'skills') && (
                   <EntrySectionPanel
                     section="skills"
                     eyebrow="Skills · Neural Matrix Imprints"
@@ -344,7 +383,7 @@ function AppShell() {
                   />
                 )}
 
-                {(isAll || activeSection === 'items') && (
+                {!activeCustomSectionId && (isAll || activeSection === 'items') && (
                   <EntrySectionPanel
                     section="items"
                     eyebrow="Items · Equipment & Regalia"
@@ -354,7 +393,7 @@ function AppShell() {
                   />
                 )}
 
-                {(isAll || activeSection === 'companions') && (
+                {!activeCustomSectionId && (isAll || activeSection === 'companions') && (
                   <EntrySectionPanel
                     section="companions"
                     eyebrow="Companions · Allies & Entourage"
@@ -364,7 +403,7 @@ function AppShell() {
                   />
                 )}
 
-                {(isAll || activeSection === 'missions') && (
+                {!activeCustomSectionId && (isAll || activeSection === 'missions') && (
                   <EntrySectionPanel
                     section="missions"
                     eyebrow="Missions · Optional Challenges"
@@ -374,7 +413,7 @@ function AppShell() {
                   />
                 )}
 
-                {(isAll || activeSection === 'setting') && (
+                {!activeCustomSectionId && (isAll || activeSection === 'setting') && (
                   <SettingPanel
                     state={buildState}
                     groups={liveGroups}

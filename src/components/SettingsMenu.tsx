@@ -1,6 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Settings, X } from 'lucide-react';
-import { useUiPreferences } from './UiPreferences';
+import { useUiPreferences, type GridColumnsPreference } from './UiPreferences';
+
+const GRID_COLUMN_OPTIONS: { value: GridColumnsPreference; label: string }[] = [
+  { value: 'auto', label: 'Auto' },
+  { value: 2, label: '2' },
+  { value: 3, label: '3' },
+  { value: 4, label: '4' },
+  { value: 5, label: '5' },
+];
 
 interface SettingsMenuProps {
   onOpenIdList: () => void;
@@ -20,12 +28,22 @@ export const SettingsMenu: React.FC<SettingsMenuProps> = ({
     showLedger,
     showQuickAdd,
     showCardReorder,
+    gridColumns,
+    hideHeroBanner,
+    lockCardEditing,
+    lockChapterEditing,
+    lockSectionEditing,
     setTextScale,
     setShowEditor,
     setShowPrerequisites,
     setShowLedger,
     setShowQuickAdd,
     setShowCardReorder,
+    setGridColumns,
+    setHideHeroBanner,
+    setLockCardEditing,
+    setLockChapterEditing,
+    setLockSectionEditing,
   } = useUiPreferences();
 
   useEffect(() => {
@@ -119,7 +137,45 @@ export const SettingsMenu: React.FC<SettingsMenuProps> = ({
             />
           </div>
 
-          <label className="mt-3 flex cursor-pointer items-center justify-between rounded px-3 py-2 text-sm text-[#F3F4F6] hover:bg-[#1B2B5C]">
+          <div className="mt-2 border-t border-[#856414]/40 px-3 pt-3">
+            <span className="block text-sm text-[#F3F4F6]">Grid Columns</span>
+            <div
+              role="group"
+              aria-label="Grid Columns"
+              className="mt-2 grid grid-cols-5 gap-1"
+            >
+              {GRID_COLUMN_OPTIONS.map((opt) => {
+                const active = gridColumns === opt.value;
+                return (
+                  <button
+                    key={String(opt.value)}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setGridColumns(opt.value)}
+                    className={`rounded border px-1.5 py-1 text-xs font-medium transition-colors ${
+                      active
+                        ? 'border-[#FACC15] bg-[#1B2B5C] text-[#FACC15]'
+                        : 'border-[#856414] bg-black text-[#CBD5E1] hover:border-[#FACC15] hover:text-[#FACC15]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <label className="mt-2 flex cursor-pointer items-center justify-between rounded px-3 py-2 text-sm text-[#F3F4F6] hover:bg-[#1B2B5C]">
+            <span>Hide Hero Banner</span>
+            <input
+              type="checkbox"
+              checked={hideHeroBanner}
+              onChange={(e) => setHideHeroBanner(e.target.checked)}
+              className="h-4 w-4 accent-[#FACC15]"
+            />
+          </label>
+
+          <label className="mt-1 flex cursor-pointer items-center justify-between rounded px-3 py-2 text-sm text-[#F3F4F6] hover:bg-[#1B2B5C]">
             <span>Show Editor</span>
             <input
               type="checkbox"
@@ -168,6 +224,39 @@ export const SettingsMenu: React.FC<SettingsMenuProps> = ({
               className="h-4 w-4 accent-[#FACC15]"
             />
           </label>
+
+          <div className="mt-2 border-t border-[#856414]/40 pt-2">
+            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#CA8A04]">
+              Inline Editing Locks
+            </p>
+            <label className="flex cursor-pointer items-center justify-between rounded px-3 py-2 text-sm text-[#F3F4F6] hover:bg-[#1B2B5C]">
+              <span>Lock Card Editing</span>
+              <input
+                type="checkbox"
+                checked={lockCardEditing}
+                onChange={(e) => setLockCardEditing(e.target.checked)}
+                className="h-4 w-4 accent-[#FACC15]"
+              />
+            </label>
+            <label className="mt-1 flex cursor-pointer items-center justify-between rounded px-3 py-2 text-sm text-[#F3F4F6] hover:bg-[#1B2B5C]">
+              <span>Lock Chapter Editing</span>
+              <input
+                type="checkbox"
+                checked={lockChapterEditing}
+                onChange={(e) => setLockChapterEditing(e.target.checked)}
+                className="h-4 w-4 accent-[#FACC15]"
+              />
+            </label>
+            <label className="mt-1 flex cursor-pointer items-center justify-between rounded px-3 py-2 text-sm text-[#F3F4F6] hover:bg-[#1B2B5C]">
+              <span>Lock Section Editing</span>
+              <input
+                type="checkbox"
+                checked={lockSectionEditing}
+                onChange={(e) => setLockSectionEditing(e.target.checked)}
+                className="h-4 w-4 accent-[#FACC15]"
+              />
+            </label>
+          </div>
         </div>
       )}
     </div>

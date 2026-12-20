@@ -42,6 +42,25 @@ export type PowerCategory =
   | 'Objects of Power'
   | 'Fusions & Upgrades';
 
+export type ObjectsOfPowerSectionId =
+  | 'Weapon Objects of Power'
+  | 'Wearable Objects of Power'
+  | 'Vehicle Objects of Power'
+  | 'Property Objects of Power'
+  | 'Book Objects of Power'
+  | 'Magical Objects of Power'
+  | 'Technological Objects of Power'
+  | 'Consumable Objects of Power'
+  | 'Crystal Objects of Power'
+  | 'Ally Objects of Power'
+  | 'Miscellaneous Objects of Power'
+  | 'Objects of Power Upgrades';
+
+export interface ObjectsOfPowerSectionMeta {
+  id: ObjectsOfPowerSectionId;
+  description: string;
+}
+
 export type SettingCategory =
   | 'Franchise Universe'
   | 'Location'

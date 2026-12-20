@@ -21,14 +21,29 @@ import {
   insertCardIdAt,
   insertCardIdsAt,
   loadCardContainers,
+  loadCardOrder,
+  mergeCardOrder,
   removeCardIdsFromOrder,
   setCardContainers,
+  subscribeCardOrder,
 } from '../utils/cardOrder';
+import {
+  chapterOverrideKey,
+  compendiumModuleOverrideKey,
+  groupOverrideKey,
+  makeCustomSectionId,
+  resolveSectionHeader,
+  SECTION_ORDER_KEYS,
+  sectionOverrideKey,
+} from '../utils/sectionLayout';
 import { readRaw, readJson, StorageKeys, writeJson, writeRaw } from '../utils/storage';
 import { useWorkerFilterGroups } from '../utils/useWorkerFilterGroups';
+import { InlineEditField } from './InlineEditField';
+import { InsertSectionStrip } from './InsertSectionStrip';
 import { OptionCard } from './OptionCard';
 import { ReorderableCardGrid, type CrossGridDropPayload } from './ReorderableCardGrid';
 import { QuickAddChoiceModal, type QuickAddDraft } from './QuickAddChoiceModal';
+import { QuickAddSectionModal, type QuickAddSectionDraft } from './QuickAddSectionModal';
 
 interface CompendiumViewProps {
   groups: CyoaGroup[];
@@ -36,6 +51,7 @@ interface CompendiumViewProps {
   state: BuildState;
   filters: CompendiumFilters;
   headingOverride?: {
+    sectionId?: string;
     eyebrow: string;
     title: string;
     subtitle: string;
@@ -47,6 +63,7 @@ interface CompendiumViewProps {
   onUpdateOverride: (entryId: string, patch: Partial<EntryOverride>) => void;
   onClearOverride: (entryId: string) => void;
   onAddCustomOption?: (groupId: string, option: CyoaOption) => void;
+  onAddCustomGroup?: (group: CyoaGroup) => void;
   onMoveCustomOptionsToGroup?: (optionIds: string[], targetGroupId: string) => void;
 }
 
@@ -96,6 +113,11 @@ function saveFolderState(state: Record<string, boolean>): void {
   writeJson(StorageKeys.FOLDER_STATE, state);
 }
 
+function isInteractiveChild(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return Boolean(target.closest('input, textarea, select, button'));
+}
+
 export const CompendiumView: React.FC<CompendiumViewProps> = ({
   groups,
   franchises,
@@ -109,6 +131,7 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
   onUpdateOverride,
   onClearOverride,
   onAddCustomOption,
+  onAddCustomGroup,
   onMoveCustomOptionsToGroup,
 }) => {
   const [quickAdd, setQuickAdd] = useState<{
@@ -116,6 +139,13 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
     groupTitle: string;
     index: number;
   } | null>(null);
+  const [quickAddSection, setQuickAddSection] = useState<{
+    index: number;
+    defaultChapter: CyoaGroup['chapter'];
+  } | null>(null);
+  const [groupOrder, setGroupOrder] = useState<string[]>(() =>
+    loadCardOrder(SECTION_ORDER_KEYS.compendium)
+  );
   const [layout, setLayout] = useState<CompendiumLayout>(loadLayout);
   const [folderState, setFolderState] = useState<Record<string, boolean>>(loadFolderState);
   const [cardContainers, setCardContainersState] = useState<Record<string, string>>(() =>
@@ -125,6 +155,15 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
   useEffect(() => {
     writeRaw(StorageKeys.COMPENDIUM_LAYOUT, layout);
   }, [layout]);
+
+  useEffect(() => {
+    setGroupOrder(loadCardOrder(SECTION_ORDER_KEYS.compendium));
+    return subscribeCardOrder((key) => {
+      if (key === SECTION_ORDER_KEYS.compendium) {
+        setGroupOrder(loadCardOrder(SECTION_ORDER_KEYS.compendium));
+      }
+    });
+  }, []);
 
   const toggleFolder = (key: string) => {
     setFolderState((prev) => {
@@ -137,7 +176,10 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
   const isFolderOpen = (key: string, defaultOpen: boolean) =>
     folderState[key] ?? defaultOpen;
 
-  const combinedGroups = useMemo(() => combineGroups(groups, state.customGroups), [groups, state.customGroups]);
+  const combinedGroups = useMemo(
+    () => combineGroups(groups, state.customGroups),
+    [groups, state.customGroups]
+  );
 
   const homeGroupByOptionId = useMemo(() => {
     const map = new Map<string, string>();
@@ -210,7 +252,36 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
 
   // Filtering (including search matching) runs off the main thread when a
   // worker is available, keeping typing smooth as the catalog grows.
-  const visibleGroups = useWorkerFilterGroups(allGroups, state, franchises, filters);
+  const rawVisibleGroups = useWorkerFilterGroups(allGroups, state, franchises, filters);
+  const visibleGroups = useMemo(
+    () => mergeCardOrder(rawVisibleGroups, groupOrder),
+    [rawVisibleGroups, groupOrder]
+  );
+
+  const getGroupDisplay = (group: CyoaGroup) => {
+    const chKey = chapterOverrideKey(group.chapter);
+    const chResolved = resolveSectionHeader(state.entryOverrides, chKey, {
+      eyebrow: '',
+      title: group.chapter,
+      subtitle: '',
+    });
+    const grpKey = groupOverrideKey(group.id);
+    const grpResolved = resolveSectionHeader(state.entryOverrides, grpKey, {
+      eyebrow: `Chapter ${group.number} · ${chResolved.title}`,
+      title: group.title,
+      subtitle: group.subtitle,
+    });
+    return { grpKey, grpResolved, chResolved };
+  };
+
+  const getChapterDisplay = (chapter: CyoaGroup['chapter'] | 'All') => {
+    if (chapter === 'All') return 'All';
+    return resolveSectionHeader(state.entryOverrides, chapterOverrideKey(chapter), {
+      eyebrow: '',
+      title: chapter,
+      subtitle: '',
+    }).title;
+  };
 
   const handleCrossGridDrop = ({
     sourceOrderKey,
@@ -290,86 +361,211 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
     setQuickAdd(null);
   };
 
-  const renderGroupBody = (group: CyoaGroup) => (
-    <>
-      <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-[#856414]/60 pb-3">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-widest text-[#CA8A04]">
-            Chapter {group.number} · {group.chapter}
-          </p>
-          <h2
-            id={`heading-${group.id}`}
-            className="font-display mt-1 text-3xl font-semibold text-[#FACC15]"
-          >
-            {group.number}. {group.title}
-          </h2>
-          <p className="mt-1 text-sm text-[#CBD5E1]">{group.subtitle}</p>
-        </div>
-        <span className="font-mono text-xs text-[#CA8A04]">
-          {group.options.length}{' '}
-          {group.options.length === 1 ? 'entry' : 'entries'}
-        </span>
-      </div>
+  const handleQuickAddSectionCreate = (draft: QuickAddSectionDraft) => {
+    if (!quickAddSection || !onAddCustomGroup) return;
+    const id = makeCustomSectionId('custom-group');
+    const nextNumber = String(allGroups.length + 1).padStart(2, '0');
+    const newGroup: CyoaGroup = {
+      id,
+      number: nextNumber,
+      title: draft.title,
+      subtitle: draft.subtitle || 'Custom chapter section.',
+      chapter: draft.chapter ?? quickAddSection.defaultChapter,
+      options: [],
+      isCustom: true,
+    };
+    onAddCustomGroup(newGroup);
+    insertCardIdAt(
+      SECTION_ORDER_KEYS.compendium,
+      allGroups.map((g) => g.id),
+      id,
+      quickAddSection.index
+    );
+    setQuickAddSection(null);
+  };
 
-      <ReorderableCardGrid
-        orderKey={`compendium:${group.id}`}
-        dragScope="compendium"
-        onCrossGridDrop={handleCrossGridDrop}
-        emptyDropLabel="Drop traits here to move them into this chapter"
-        items={group.options.map((option) => {
-          const isSelected = state.selectedOptionIds.includes(option.id);
-          const reqCheck = areRequirementsMet(
-            option,
-            state.selectedOptionIds,
-            optionIndex,
-            activeOrigin,
-            state.selectedPowerIds,
-            entryIds,
-            state.entryOverrides,
-            state.selectedSettingModifierIds,
-            state.selectedScenarioId,
-            state.customSectionEntries
-          );
-          return {
-            id: option.id,
-            node: (
-              <OptionCard
-                option={option}
-                isSelected={isSelected}
-                rank={state.optionRanks[option.id] ?? 1}
-                customValue={state.customInputs[option.id] ?? ''}
-                requirementsMet={reqCheck.met}
-                missingRequirements={reqCheck.missing}
-                hasOverride={Boolean(state.entryOverrides?.[option.id])}
-                onToggle={onToggleOption}
-                onChangeRank={onChangeRank}
-                onChangeCustomInput={onChangeCustomInput}
-                onUpdateOverride={onUpdateOverride}
-                onClearOverride={onClearOverride}
-              />
-            ),
-          };
-        })}
-        onQuickAdd={
-          onAddCustomOption
-            ? (index) => setQuickAdd({ groupId: group.id, groupTitle: group.title, index })
-            : undefined
+  const openInsertSectionBefore = (groupId: string, fallbackChapter: CyoaGroup['chapter']) => {
+    const orderedAll = mergeCardOrder(allGroups, groupOrder);
+    const idx = orderedAll.findIndex((g) => g.id === groupId);
+    setQuickAddSection({
+      index: idx === -1 ? orderedAll.length : idx,
+      defaultChapter: fallbackChapter,
+    });
+  };
+
+  const openInsertSectionAfter = (groupId: string, fallbackChapter: CyoaGroup['chapter']) => {
+    const orderedAll = mergeCardOrder(allGroups, groupOrder);
+    const idx = orderedAll.findIndex((g) => g.id === groupId);
+    setQuickAddSection({
+      index: idx === -1 ? orderedAll.length : idx + 1,
+      defaultChapter: fallbackChapter,
+    });
+  };
+
+  const renderGroupBody = (group: CyoaGroup, hideHeader = false) => {
+    const { grpKey, grpResolved } = getGroupDisplay(group);
+    return (
+      <>
+        {!hideHeader && (
+          <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-[#856414]/60 pb-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium uppercase tracking-widest text-[#CA8A04]">
+                <InlineEditField
+                  testId={`edit-group-eyebrow-${group.id}`}
+                  editScope="chapter"
+                  value={grpResolved.eyebrow}
+                  fieldLabel="Chapter Label"
+                  mode="text"
+                  allowEmpty
+                  onCommit={(nextVal) => onUpdateOverride(grpKey, { universe: nextVal })}
+                />
+              </p>
+              <h2
+                id={`heading-${group.id}`}
+                className="font-display mt-1 text-3xl font-semibold text-[#FACC15]"
+              >
+                <span className="mr-1.5">{group.number}.</span>
+                <InlineEditField
+                  testId={`edit-group-title-${group.id}`}
+                  editScope="chapter"
+                  value={grpResolved.title}
+                  fieldLabel="Chapter Title"
+                  mode="text"
+                  inputClassName="font-display text-xl font-semibold text-[#FACC15]"
+                  onCommit={(nextVal) => onUpdateOverride(grpKey, { title: nextVal })}
+                />
+              </h2>
+              <div className="mt-1 text-sm text-[#CBD5E1]">
+                <InlineEditField
+                  testId={`edit-group-subtitle-${group.id}`}
+                  editScope="chapter"
+                  value={grpResolved.subtitle}
+                  fieldLabel="Chapter Subtitle"
+                  mode="textarea"
+                  allowEmpty
+                  block
+                  onCommit={(nextVal) => onUpdateOverride(grpKey, { description: nextVal })}
+                />
+              </div>
+            </div>
+            <span className="font-mono text-xs text-[#CA8A04]">
+              {group.options.length}{' '}
+              {group.options.length === 1 ? 'entry' : 'entries'}
+            </span>
+          </div>
+        )}
+
+        <ReorderableCardGrid
+          orderKey={`compendium:${group.id}`}
+          dragScope="compendium"
+          onCrossGridDrop={handleCrossGridDrop}
+          emptyDropLabel="Drop traits here to move them into this chapter"
+          items={group.options.map((option) => {
+            const isSelected = state.selectedOptionIds.includes(option.id);
+            const reqCheck = areRequirementsMet(
+              option,
+              state.selectedOptionIds,
+              optionIndex,
+              activeOrigin,
+              state.selectedPowerIds,
+              entryIds,
+              state.entryOverrides,
+              state.selectedSettingModifierIds,
+              state.selectedScenarioId,
+              state.customSectionEntries
+            );
+            return {
+              id: option.id,
+              node: (
+                <OptionCard
+                  option={option}
+                  isSelected={isSelected}
+                  rank={state.optionRanks[option.id] ?? 1}
+                  customValue={state.customInputs[option.id] ?? ''}
+                  requirementsMet={reqCheck.met}
+                  missingRequirements={reqCheck.missing}
+                  hasOverride={Boolean(state.entryOverrides?.[option.id])}
+                  onToggle={onToggleOption}
+                  onChangeRank={onChangeRank}
+                  onChangeCustomInput={onChangeCustomInput}
+                  onUpdateOverride={onUpdateOverride}
+                  onClearOverride={onClearOverride}
+                />
+              ),
+            };
+          })}
+          onQuickAdd={
+            onAddCustomOption
+              ? (index) => setQuickAdd({ groupId: group.id, groupTitle: grpResolved.title, index })
+              : undefined
+          }
+        />
+      </>
+    );
+  };
+
+  const resolvedHeading = headingOverride
+    ? resolveSectionHeader(
+        state.entryOverrides,
+        sectionOverrideKey(headingOverride.sectionId ?? filters.polarityFilter),
+        {
+          eyebrow: headingOverride.eyebrow,
+          title: headingOverride.title,
+          subtitle: headingOverride.subtitle,
         }
-      />
-    </>
-  );
+      )
+    : null;
 
   return (
     <div className="space-y-6">
-      {headingOverride && (
+      {headingOverride && resolvedHeading && (
         <div className="rounded-md border border-[#CA8A04] bg-[#060910] p-5">
           <p className="text-xs font-medium uppercase tracking-widest text-[#CA8A04]">
-            {headingOverride.eyebrow}
+            <InlineEditField
+              testId={`edit-section-eyebrow-${headingOverride.sectionId ?? filters.polarityFilter}`}
+              editScope="section"
+              value={resolvedHeading.eyebrow}
+              fieldLabel="Section Eyebrow"
+              mode="text"
+              allowEmpty
+              onCommit={(nextVal) =>
+                onUpdateOverride(sectionOverrideKey(headingOverride.sectionId ?? filters.polarityFilter), {
+                  universe: nextVal,
+                })
+              }
+            />
           </p>
           <h2 className="font-display mt-1 text-3xl font-semibold text-[#FACC15]">
-            {headingOverride.title}
+            <InlineEditField
+              testId={`edit-panel-title-${headingOverride.sectionId ?? filters.polarityFilter}`}
+              editScope="section"
+              value={resolvedHeading.title}
+              fieldLabel="Section Title"
+              mode="text"
+              inputClassName="font-display text-xl font-semibold text-[#FACC15]"
+              onCommit={(nextVal) =>
+                onUpdateOverride(sectionOverrideKey(headingOverride.sectionId ?? filters.polarityFilter), {
+                  title: nextVal,
+                })
+              }
+            />
           </h2>
-          <p className="mt-1 text-sm text-[#CBD5E1]">{headingOverride.subtitle}</p>
+          <div className="mt-1 text-sm text-[#CBD5E1]">
+            <InlineEditField
+              testId={`edit-panel-subtitle-${headingOverride.sectionId ?? filters.polarityFilter}`}
+              editScope="section"
+              value={resolvedHeading.subtitle}
+              fieldLabel="Section Subtitle"
+              mode="textarea"
+              allowEmpty
+              block
+              onCommit={(nextVal) =>
+                onUpdateOverride(sectionOverrideKey(headingOverride.sectionId ?? filters.polarityFilter), {
+                  description: nextVal,
+                })
+              }
+            />
+          </div>
         </div>
       )}
 
@@ -403,28 +599,65 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
           ] as const
         ).map((mod) => {
           const isActive = filters.polarityFilter === mod.id;
+          const modKey = compendiumModuleOverrideKey(mod.id);
+          const resolvedMod = resolveSectionHeader(state.entryOverrides, modKey, {
+            eyebrow: '',
+            title: mod.title,
+            subtitle: mod.subtitle,
+          });
           return (
-            <button
+            <div
               key={mod.id}
-              type="button"
-              onClick={() =>
+              role="button"
+              tabIndex={0}
+              onClick={(e) => {
+                if (isInteractiveChild(e.target)) return;
                 onUpdateFilters({
                   polarityFilter: mod.id,
                   chapterFilter: mod.id === 'drawbacks-meta' ? 'Drawbacks Meta' : 'All',
-                })
-              }
+                });
+              }}
+              onKeyDown={(e) => {
+                if (isInteractiveChild(e.target)) return;
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onUpdateFilters({
+                    polarityFilter: mod.id,
+                    chapterFilter: mod.id === 'drawbacks-meta' ? 'Drawbacks Meta' : 'All',
+                  });
+                }
+              }}
               aria-pressed={isActive}
-              className={`flex flex-col justify-between rounded-md border p-4 text-left transition-colors ${
+              className={`flex cursor-pointer flex-col justify-between rounded-md border p-4 text-left transition-colors ${
                 isActive
                   ? 'border-[#FACC15] bg-[#1B2B5C] text-[#FACC15]'
                   : 'border-[#856414] bg-black text-[#EAB308] hover:border-[#FACC15]'
               }`}
             >
-              <span className="font-display text-xl font-semibold">{mod.title}</span>
-              <span className="mt-1 text-xs leading-snug text-[#E5E7EB]">
-                {mod.subtitle}
+              <span className="font-display text-xl font-semibold">
+                <InlineEditField
+                  testId={`edit-comp-mod-title-${mod.id}`}
+                  editScope="section"
+                  value={resolvedMod.title}
+                  fieldLabel="Module Title"
+                  mode="text"
+                  inputClassName="font-display text-base font-semibold text-[#FACC15]"
+                  onCommit={(nextVal) => onUpdateOverride(modKey, { title: nextVal })}
+                />
               </span>
-            </button>
+              <span className="mt-1 text-xs leading-snug text-[#E5E7EB]">
+                <InlineEditField
+                  testId={`edit-comp-mod-subtitle-${mod.id}`}
+                  editScope="section"
+                  value={resolvedMod.subtitle}
+                  fieldLabel="Module Subtitle"
+                  mode="textarea"
+                  allowEmpty
+                  inputClassName="text-xs"
+                  onCommit={(nextVal) => onUpdateOverride(modKey, { description: nextVal })}
+                />
+              </span>
+            </div>
           );
         })}
       </section>
@@ -505,7 +738,7 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
                     : 'border-transparent bg-transparent text-[#CBD5E1] hover:border-[#856414] hover:text-[#FACC15]'
                 }`}
               >
-                {chapter}
+                {getChapterDisplay(chapter)}
               </button>
             ))}
           </div>
@@ -525,11 +758,14 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
               <option value="" disabled>
                 Jump to Group...
               </option>
-              {visibleGroups.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.number}. {g.title}
-                </option>
-              ))}
+              {visibleGroups.map((g) => {
+                const { grpResolved } = getGroupDisplay(g);
+                return (
+                  <option key={g.id} value={g.id}>
+                    {g.number}. {grpResolved.title}
+                  </option>
+                );
+              })}
             </select>
 
             <div className="flex items-center gap-1 rounded border border-[#856414] bg-[#0B0F19] p-1">
@@ -629,22 +865,55 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
       ) : layout === 'folders' ? (
         <FolderLayout
           groups={visibleGroups}
+          entryOverrides={state.entryOverrides}
           isFolderOpen={isFolderOpen}
           onToggleFolder={toggleFolder}
-          renderGroupBody={renderGroupBody}
+          onUpdateOverride={onUpdateOverride}
+          onInsertSection={
+            onAddCustomGroup
+              ? (chapter, afterGroupId) => {
+                  if (afterGroupId) {
+                    openInsertSectionAfter(afterGroupId, chapter);
+                  } else {
+                    setQuickAddSection({ index: allGroups.length, defaultChapter: chapter });
+                  }
+                }
+              : undefined
+          }
+          renderGroupBody={(group) => renderGroupBody(group, true)}
         />
       ) : (
-        <div className="space-y-10">
-          {visibleGroups.map((group) => (
-            <section
-              key={group.id}
-              id={group.id}
-              aria-labelledby={`heading-${group.id}`}
-              className="space-y-5"
-            >
-              <LazyMount>{renderGroupBody(group)}</LazyMount>
-            </section>
-          ))}
+        <div className="space-y-4">
+          {onAddCustomGroup && (
+            <InsertSectionStrip
+              ariaLabel="Insert a section before the first chapter"
+              label="Insert section here"
+              onInsert={() =>
+                openInsertSectionBefore(visibleGroups[0].id, visibleGroups[0].chapter)
+              }
+            />
+          )}
+          {visibleGroups.map((group) => {
+            const { grpResolved } = getGroupDisplay(group);
+            return (
+              <React.Fragment key={group.id}>
+                <section
+                  id={group.id}
+                  aria-labelledby={`heading-${group.id}`}
+                  className="space-y-5"
+                >
+                  <LazyMount>{renderGroupBody(group)}</LazyMount>
+                </section>
+                {onAddCustomGroup && (
+                  <InsertSectionStrip
+                    ariaLabel={`Insert a section after ${grpResolved.title}`}
+                    label="Insert section here"
+                    onInsert={() => openInsertSectionAfter(group.id, group.chapter)}
+                  />
+                )}
+              </React.Fragment>
+            );
+          })}
         </div>
       )}
 
@@ -657,6 +926,22 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
         }
         onClose={() => setQuickAdd(null)}
         onCreate={handleQuickAddCreate}
+      />
+
+      <QuickAddSectionModal
+        isOpen={quickAddSection !== null}
+        modalTitle="Insert Chapter Section"
+        heading={
+          quickAddSection
+            ? `Insert a custom chapter section at position ${quickAddSection.index + 1}.`
+            : ''
+        }
+        showChapterSelect
+        defaultChapter={quickAddSection?.defaultChapter ?? 'Fate & Systems'}
+        titlePlaceholder="e.g., Elemental Gifts"
+        subtitlePlaceholder="What kind of perks or drawbacks belong in this chapter?"
+        onClose={() => setQuickAddSection(null)}
+        onCreate={handleQuickAddSectionCreate}
       />
     </div>
   );
@@ -708,8 +993,11 @@ function LazyMount({
 
 interface FolderLayoutProps {
   groups: CyoaGroup[];
+  entryOverrides?: Record<string, EntryOverride>;
   isFolderOpen: (key: string, defaultOpen: boolean) => boolean;
   onToggleFolder: (key: string) => void;
+  onUpdateOverride: (entryId: string, patch: Partial<EntryOverride>) => void;
+  onInsertSection?: (chapter: CyoaGroup['chapter'], afterGroupId?: string) => void;
   renderGroupBody: (group: CyoaGroup) => React.ReactNode;
 }
 
@@ -720,12 +1008,15 @@ interface FolderLayoutProps {
  */
 function FolderLayout({
   groups,
+  entryOverrides,
   isFolderOpen,
   onToggleFolder,
+  onUpdateOverride,
+  onInsertSection,
   renderGroupBody,
 }: FolderLayoutProps) {
   const chapters = useMemo(() => {
-    const byChapter = new Map<string, CyoaGroup[]>();
+    const byChapter = new Map<CyoaGroup['chapter'], CyoaGroup[]>();
     for (const group of groups) {
       const list = byChapter.get(group.chapter) ?? [];
       list.push(group);
@@ -739,21 +1030,38 @@ function FolderLayout({
       {chapters.map(([chapter, chapterGroups]) => {
         const chapterKey = `chapter:${chapter}`;
         const chapterOpen = isFolderOpen(chapterKey, true);
+        const chapterOvKey = chapterOverrideKey(chapter);
+        const chapterResolved = resolveSectionHeader(entryOverrides, chapterOvKey, {
+          eyebrow: '',
+          title: chapter,
+          subtitle: '',
+        });
         const entryCount = chapterGroups.reduce(
           (sum, g) => sum + g.options.length,
-          0,
+          0
         );
         return (
           <section
             key={chapter}
-            aria-label={`${chapter} folder`}
+            aria-label={`${chapterResolved.title} folder`}
             className="rounded-md border border-[#856414] bg-[#060910]"
           >
-            <button
-              type="button"
-              onClick={() => onToggleFolder(chapterKey)}
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={(e) => {
+                if (isInteractiveChild(e.target)) return;
+                onToggleFolder(chapterKey);
+              }}
+              onKeyDown={(e) => {
+                if (isInteractiveChild(e.target)) return;
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onToggleFolder(chapterKey);
+                }
+              }}
               aria-expanded={chapterOpen}
-              className="flex w-full items-center justify-between gap-2 rounded-md px-4 py-3 text-left hover:bg-[#0B1226]"
+              className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-4 py-3 text-left hover:bg-[#0B1226]"
             >
               <span className="flex min-w-0 items-center gap-2">
                 {chapterOpen ? (
@@ -762,7 +1070,15 @@ function FolderLayout({
                   <Folder className="h-4 w-4 shrink-0 text-[#CA8A04]" aria-hidden="true" />
                 )}
                 <span className="font-display truncate text-lg font-semibold text-[#FACC15]">
-                  {chapter}
+                  <InlineEditField
+                    testId={`edit-chapter-title-${chapter}`}
+                    editScope="chapter"
+                    value={chapterResolved.title}
+                    fieldLabel="Chapter Name"
+                    mode="text"
+                    inputClassName="font-display text-base font-semibold text-[#FACC15]"
+                    onCommit={(nextVal) => onUpdateOverride(chapterOvKey, { title: nextVal })}
+                  />
                 </span>
               </span>
               <span className="flex shrink-0 items-center gap-2">
@@ -775,50 +1091,107 @@ function FolderLayout({
                   <ChevronRight className="h-4 w-4 text-[#CA8A04]" aria-hidden="true" />
                 )}
               </span>
-            </button>
+            </div>
 
             {chapterOpen && (
-              <div className="space-y-2 border-t border-[#856414]/40 p-3">
+              <div className="space-y-1.5 border-t border-[#856414]/40 p-3">
                 {chapterGroups.map((group) => {
                   const groupKey = `group:${group.id}`;
                   const groupOpen = isFolderOpen(groupKey, false);
+                  const grpOvKey = groupOverrideKey(group.id);
+                  const grpResolved = resolveSectionHeader(entryOverrides, grpOvKey, {
+                    eyebrow: chapterResolved.title,
+                    title: group.title,
+                    subtitle: group.subtitle,
+                  });
                   return (
-                    <div
-                      key={group.id}
-                      id={group.id}
-                      className="rounded border border-[#856414]/60 bg-black"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => onToggleFolder(groupKey)}
-                        aria-expanded={groupOpen}
-                        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-[#0B1226]"
+                    <React.Fragment key={group.id}>
+                      <div
+                        id={group.id}
+                        className="rounded border border-[#856414]/60 bg-black"
                       >
-                        <span className="flex min-w-0 items-center gap-2">
-                          {groupOpen ? (
-                            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#CA8A04]" aria-hidden="true" />
-                          ) : (
-                            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#CA8A04]" aria-hidden="true" />
-                          )}
-                          <span className="truncate text-sm font-medium text-[#FACC15]">
-                            {group.number}. {group.title}
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          onClick={(e) => {
+                            if (isInteractiveChild(e.target)) return;
+                            onToggleFolder(groupKey);
+                          }}
+                          onKeyDown={(e) => {
+                            if (isInteractiveChild(e.target)) return;
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              onToggleFolder(groupKey);
+                            }
+                          }}
+                          aria-expanded={groupOpen}
+                          className="flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left hover:bg-[#0B1226]"
+                        >
+                          <span className="flex min-w-0 items-center gap-2">
+                            {groupOpen ? (
+                              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#CA8A04]" aria-hidden="true" />
+                            ) : (
+                              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#CA8A04]" aria-hidden="true" />
+                            )}
+                            <span className="truncate text-sm font-medium text-[#FACC15]">
+                              <span className="mr-1">{group.number}.</span>
+                              <InlineEditField
+                                testId={`edit-folder-group-title-${group.id}`}
+                                editScope="chapter"
+                                value={grpResolved.title}
+                                fieldLabel="Group Title"
+                                mode="text"
+                                inputClassName="text-sm font-medium text-[#FACC15]"
+                                onCommit={(nextVal) =>
+                                  onUpdateOverride(grpOvKey, { title: nextVal })
+                                }
+                              />
+                            </span>
                           </span>
-                        </span>
-                        <span className="shrink-0 font-mono text-[11px] text-[#CA8A04]">
-                          {group.options.length}
-                        </span>
-                      </button>
-                      {groupOpen && (
-                        <div className="space-y-4 border-t border-[#856414]/30 p-3">
-                          <p className="text-xs text-[#CBD5E1]">{group.subtitle}</p>
-                          <LazyMount minHeight={240}>
-                            {renderGroupBody(group)}
-                          </LazyMount>
+                          <span className="shrink-0 font-mono text-[11px] text-[#CA8A04]">
+                            {group.options.length}
+                          </span>
                         </div>
+                        {groupOpen && (
+                          <div className="space-y-4 border-t border-[#856414]/30 p-3">
+                            <div className="text-xs text-[#CBD5E1]">
+                              <InlineEditField
+                                testId={`edit-folder-group-subtitle-${group.id}`}
+                                editScope="chapter"
+                                value={grpResolved.subtitle}
+                                fieldLabel="Group Subtitle"
+                                mode="textarea"
+                                allowEmpty
+                                block
+                                onCommit={(nextVal) =>
+                                  onUpdateOverride(grpOvKey, { description: nextVal })
+                                }
+                              />
+                            </div>
+                            <LazyMount minHeight={240}>
+                              {renderGroupBody(group)}
+                            </LazyMount>
+                          </div>
+                        )}
+                      </div>
+                      {onInsertSection && (
+                        <InsertSectionStrip
+                          ariaLabel={`Insert a section after ${grpResolved.title} in ${chapterResolved.title}`}
+                          label="Insert section here"
+                          onInsert={() => onInsertSection(chapter, group.id)}
+                        />
                       )}
-                    </div>
+                    </React.Fragment>
                   );
                 })}
+                {onInsertSection && chapterGroups.length === 0 && (
+                  <InsertSectionStrip
+                    ariaLabel={`Insert a section in ${chapterResolved.title}`}
+                    label="Insert section here"
+                    alwaysVisible
+                    onInsert={() => onInsertSection(chapter)}
+                  />
+                )}
               </div>
             )}
           </section>

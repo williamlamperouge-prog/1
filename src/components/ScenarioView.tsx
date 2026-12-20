@@ -20,6 +20,7 @@ import {
   combineGroups,
 } from '../utils/cyoaEngine';
 import { insertCardIdAt } from '../utils/cardOrder';
+import { resolveSectionHeader, sectionOverrideKey } from '../utils/sectionLayout';
 import { CustomSectionEntryCard } from './CustomSectionEntryCard';
 import { InlineEditField } from './InlineEditField';
 import { LoreText } from './LoreText';
@@ -100,6 +101,14 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
     setQuickAddIndex(null);
   };
 
+  const scenarioHeaderKey = sectionOverrideKey('scenario');
+  const scenarioHeader = resolveSectionHeader(state.entryOverrides, scenarioHeaderKey, {
+    eyebrow: 'Scenario · Insertion Timing',
+    title: 'At what point will you arrive?',
+    subtitle:
+      'Choose your temporal insertion point relative to canon events. Early arrival provides preparation time; crisis insertion awards extra Choice Points.',
+  });
+
   return (
     <section
       aria-labelledby="scenario-module-heading"
@@ -107,18 +116,42 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
     >
       <div className="border-b border-[#856414]/50 pb-4">
         <p className="text-xs font-medium uppercase tracking-widest text-[#CA8A04]">
-          Scenario · Insertion Timing
+          <InlineEditField
+            testId="edit-section-eyebrow-scenario"
+            editScope="section"
+            value={scenarioHeader.eyebrow}
+            fieldLabel="Section Eyebrow"
+            mode="text"
+            allowEmpty
+            onCommit={(nextVal) => onUpdateOverride(scenarioHeaderKey, { universe: nextVal })}
+          />
         </p>
         <h2
           id="scenario-module-heading"
           className="font-display mt-1 text-3xl font-semibold text-[#FACC15]"
         >
-          At what point will you arrive?
+          <InlineEditField
+            testId="edit-panel-title-scenario"
+            editScope="section"
+            value={scenarioHeader.title}
+            fieldLabel="Section Title"
+            mode="text"
+            inputClassName="font-display text-xl font-semibold text-[#FACC15]"
+            onCommit={(nextVal) => onUpdateOverride(scenarioHeaderKey, { title: nextVal })}
+          />
         </h2>
-        <p className="mt-1 text-sm text-[#CBD5E1]">
-          Choose your temporal insertion point relative to canon events. Early arrival
-          provides preparation time; crisis insertion awards extra Choice Points.
-        </p>
+        <div className="mt-1 text-sm text-[#CBD5E1]">
+          <InlineEditField
+            testId="edit-panel-subtitle-scenario"
+            editScope="section"
+            value={scenarioHeader.subtitle}
+            fieldLabel="Section Subtitle"
+            mode="textarea"
+            allowEmpty
+            block
+            onCommit={(nextVal) => onUpdateOverride(scenarioHeaderKey, { description: nextVal })}
+          />
+        </div>
       </div>
 
       <div className="mt-5">

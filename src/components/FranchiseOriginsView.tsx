@@ -20,6 +20,7 @@ import {
   parsePrerequisitesInput,
   combineGroups,
 } from '../utils/cyoaEngine';
+import { franchiseOverrideKey, resolveSectionHeader, sectionOverrideKey } from '../utils/sectionLayout';
 import { InlineEditField } from './InlineEditField';
 import { LoreText } from './LoreText';
 import { ReorderableCardGrid } from './ReorderableCardGrid';
@@ -302,25 +303,64 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
     );
   };
 
+  const atlasHeaderKey = sectionOverrideKey('franchise-atlas');
+  const atlasHeader = resolveSectionHeader(state.entryOverrides, atlasHeaderKey, {
+    eyebrow: 'Franchise Directory · World Origins',
+    title: 'Franchise Origins Atlas',
+    subtitle:
+      'Each franchise provides six world origins. Selecting an origin grants its world archetype and automatically unlocks matching codex prerequisites such as Kajira or Demigod.',
+  });
+
   return (
     <div className="space-y-8">
       <section className="rounded-md border border-[#CA8A04] bg-[#060910] p-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
+          <div className="min-w-0 flex-1">
             <p className="text-xs font-medium uppercase tracking-widest text-[#CA8A04]">
-              Franchise Directory · World Origins
+              <InlineEditField
+                testId="edit-section-eyebrow-franchise-atlas"
+                editScope="section"
+                value={atlasHeader.eyebrow}
+                fieldLabel="Section Eyebrow"
+                mode="text"
+                allowEmpty
+                onCommit={(nextVal) =>
+                  onUpdateOverride(atlasHeaderKey, { universe: nextVal })
+                }
+              />
             </p>
             <h2 className="font-display mt-1 text-3xl font-semibold text-[#FACC15]">
-              Franchise Origins Atlas
+              <InlineEditField
+                testId="edit-panel-title-franchise-atlas"
+                editScope="section"
+                value={atlasHeader.title}
+                fieldLabel="Section Title"
+                mode="text"
+                inputClassName="font-display text-xl font-semibold text-[#FACC15]"
+                onCommit={(nextVal) =>
+                  onUpdateOverride(atlasHeaderKey, { title: nextVal })
+                }
+              />
             </h2>
-            <p className="mt-1 max-w-2xl text-sm text-[#CBD5E1]">
-              Each franchise provides six world origins.
-              Selecting an origin grants its world archetype and automatically unlocks
-              matching codex prerequisites such as Kajira or Demigod.
-              {maxOriginSlots === 1
-                ? ' Take the Multiple Origins Meta Perk in Drawbacks Meta to unlock extra slots.'
-                : ` You have ${maxOriginSlots} origin slots unlocked.`}
-            </p>
+            <div className="mt-1 max-w-2xl text-sm text-[#CBD5E1]">
+              <InlineEditField
+                testId="edit-panel-subtitle-franchise-atlas"
+                editScope="section"
+                value={atlasHeader.subtitle}
+                fieldLabel="Section Subtitle"
+                mode="textarea"
+                allowEmpty
+                block
+                onCommit={(nextVal) =>
+                  onUpdateOverride(atlasHeaderKey, { description: nextVal })
+                }
+              />
+              <span className="mt-1 block text-xs text-[#94A3B8]">
+                {maxOriginSlots === 1
+                  ? 'Take the Multiple Origins Meta Perk in Drawbacks Meta to unlock extra slots.'
+                  : `You have ${maxOriginSlots} origin slots unlocked.`}
+              </span>
+            </div>
           </div>
           <div className="flex flex-col items-end gap-1">
             <span
@@ -397,6 +437,13 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
               (o) => !listedOnly || o.isListedArchetype
             );
 
+            const franchiseOvKey = franchiseOverrideKey(franchise.id);
+            const franchiseResolved = resolveSectionHeader(state.entryOverrides, franchiseOvKey, {
+              eyebrow: franchise.genre,
+              title: franchise.name,
+              subtitle: '',
+            });
+
             return (
               <section
                 key={franchise.id}
@@ -406,13 +453,33 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <div>
                     <p className="text-xs font-medium uppercase tracking-widest text-[#CA8A04]">
-                      {franchise.genre}
+                      <InlineEditField
+                        testId={`edit-franchise-genre-${franchise.id}`}
+                        editScope="chapter"
+                        value={franchiseResolved.eyebrow}
+                        fieldLabel="Franchise Genre"
+                        mode="text"
+                        allowEmpty
+                        onCommit={(nextVal) =>
+                          onUpdateOverride(franchiseOvKey, { universe: nextVal })
+                        }
+                      />
                     </p>
                     <h3
                       id={`franchise-${franchise.id}`}
                       className="font-display mt-0.5 text-2xl font-semibold text-[#FACC15]"
                     >
-                      {franchise.name}
+                      <InlineEditField
+                        testId={`edit-franchise-name-${franchise.id}`}
+                        editScope="chapter"
+                        value={franchiseResolved.title}
+                        fieldLabel="Franchise Name"
+                        mode="text"
+                        inputClassName="font-display text-lg font-semibold text-[#FACC15]"
+                        onCommit={(nextVal) =>
+                          onUpdateOverride(franchiseOvKey, { title: nextVal })
+                        }
+                      />
                     </h3>
                   </div>
                   <span className="text-xs text-[#CA8A04]">

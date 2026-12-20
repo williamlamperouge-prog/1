@@ -1,4 +1,6 @@
 import type {
+  ObjectsOfPowerSectionId,
+  ObjectsOfPowerSectionMeta,
   PersistedEdits,
   PowerCategory,
   PowerOption,
@@ -117,6 +119,108 @@ export const POWER_CATEGORIES: PowerCategoryMeta[] = [
     description: 'Synergistic evolutions that fuse two abilities or elevate existing powers.',
   },
 ];
+
+export const OBJECTS_OF_POWER_SECTIONS: ObjectsOfPowerSectionMeta[] = [
+  {
+    id: 'Weapon Objects of Power',
+    description: 'Bound blades, firearms, conduits, and offensive armaments carried across worlds.',
+  },
+  {
+    id: 'Wearable Objects of Power',
+    description: 'Rings, armor, suits, gauntlets, jewelry, and enchanted attire.',
+  },
+  {
+    id: 'Vehicle Objects of Power',
+    description: 'Starships, bioships, time-travel craft, and supernatural mounts or transports.',
+  },
+  {
+    id: 'Property Objects of Power',
+    description: 'Stations, portals, vaults, strongholds, and claimed spatial domains.',
+  },
+  {
+    id: 'Book Objects of Power',
+    description: 'Grimoires, codices, encyclopedias, spellbooks, and living archives.',
+  },
+  {
+    id: 'Magical Objects of Power',
+    description: 'Arcane relics, talismans, cursed boxes, and supernatural artifacts.',
+  },
+  {
+    id: 'Technological Objects of Power',
+    description: 'Sci-fi gadgets, scanners, neuralyzers, portal devices, and hyper-tech tools.',
+  },
+  {
+    id: 'Consumable Objects of Power',
+    description: 'Elixirs, ambrosia, serums, charges, and single-use or replenishing provisions.',
+  },
+  {
+    id: 'Crystal Objects of Power',
+    description: 'Gems, reality shards, energy cores, thrones, and crystallized power sources.',
+  },
+  {
+    id: 'Ally Objects of Power',
+    description: 'Eggs, summon boxes, sentient constructs, and bound companion artifacts.',
+  },
+  {
+    id: 'Miscellaneous Objects of Power',
+    description: 'Unique curiosities and multi-purpose relics that defy standard classification.',
+  },
+  {
+    id: 'Objects of Power Upgrades',
+    description: 'Enhancements, bindings, fusion catalysts, and evolutions for existing Objects of Power.',
+  },
+];
+
+/**
+ * Classifies an Object of Power into one of the 12 Objects of Power Sections
+ * based on its title and description. Users can still drag items across
+ * sections to reclassify them persistently.
+ */
+export function classifyObjectOfPowerSection(
+  title: string,
+  description = ''
+): ObjectsOfPowerSectionId {
+  const t = title.toLowerCase();
+  const d = description.toLowerCase();
+
+  if (/\b(upgrade|fusion|catalyst|overclock|enhancement|reforge)\b/.test(t)) {
+    return 'Objects of Power Upgrades';
+  }
+  if (/\b(book|grimoire|codex|encyclopedia|thaumonomicon|darkhold|tome|scroll|ledger)\b/.test(t)) {
+    return 'Book Objects of Power';
+  }
+  if (/\b(ambrosia|potion|elixir|serum|pill|nectar|consumable)\b/.test(t)) {
+    return 'Consumable Objects of Power';
+  }
+  if (/\b(crystal|gem|shard|hōgyoku|hogyoku|stone|jewel)\b/.test(t)) {
+    return 'Crystal Objects of Power';
+  }
+  if (/\b(ship|tardis|vehicle|capital ship|titan|lexx|vessel|bioship|craft|car|bike|mech)\b/.test(t)) {
+    return 'Vehicle Objects of Power';
+  }
+  if (/\b(station|portal|pandorica|fortress|castle|throne|vault|warehouse|island|mansion|chair of remorse|tri arches|property)\b/.test(t) && !t.includes('portal gun')) {
+    return 'Property Objects of Power';
+  }
+  if (/\b(egg|meeseeks|familiar|pet|ally|companion|summon)\b/.test(t)) {
+    return 'Ally Objects of Power';
+  }
+  if (/\b(suit|ring|rings|gauntlet|bands|armor|armour|cloak|mask|crown|amulet|collar|signet|wearable|helmet|belt|boots|glove|a'dam|domination band|witchblade)\b/.test(t)) {
+    return 'Wearable Objects of Power';
+  }
+  if (/\b(weapon|chakram|callandor|agiel|sword|blade|spear|bow|axe|gun|cannon|hammer|dagger|whip|staff|intelligent device)\b/.test(t) && !t.includes('portal gun')) {
+    return 'Weapon Objects of Power';
+  }
+  if (/\b(scanner|prime radiant|neuralyzer|portal gun|sonic screwdriver|psychic paper|identity disc|computer|gadget|tech|drone|laser|device)\b/.test(t)) {
+    return 'Technological Objects of Power';
+  }
+  if (/\b(horn|box|tablet|eye of agamotto|casket|cosmic cube|oath rod|wand|mirror|chalice|orb|magic|arcane|spell|rune|cursed)\b/.test(t)) {
+    return 'Magical Objects of Power';
+  }
+  if (/\b(book|grimoire|codex)\b/.test(d)) return 'Book Objects of Power';
+  if (/\b(armor|suit|ring|wear)\b/.test(d)) return 'Wearable Objects of Power';
+  if (/\b(weapon|blade|sword)\b/.test(d)) return 'Weapon Objects of Power';
+  return 'Miscellaneous Objects of Power';
+}
 
 export const POWER_OPTIONS: PowerOption[] = [
   // Lesser Powers

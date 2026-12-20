@@ -50,7 +50,8 @@ export const OptionCard: React.FC<OptionCardProps> = ({
   onUpdateOverride,
   onClearOverride,
 }) => {
-  const { showEditor, showPrerequisites } = useUiPreferences();
+  const { showEditor, showPrerequisites, lockCardEditing } = useUiPreferences();
+  const canEditCard = showEditor && !lockCardEditing;
   const isMultiRank = Boolean(option.maxRank && option.maxRank > 1);
   const effectiveDelta = option.cpDelta * (isSelected && isMultiRank ? rank : 1);
   const primaryTag = option.tags[0] ?? 'System';
@@ -204,7 +205,7 @@ export const OptionCard: React.FC<OptionCardProps> = ({
           )}
         </div>
 
-        {onUpdateOverride && (showEditor || isMultiRank) && (
+        {onUpdateOverride && (canEditCard || isMultiRank) && (
           <div className="mt-1 text-xs">
             <InlineEditField
               testId={`edit-ranks-${option.id}`}
@@ -225,7 +226,7 @@ export const OptionCard: React.FC<OptionCardProps> = ({
                     </span>
                   );
                 }
-                return showEditor ? (
+                return canEditCard ? (
                   <span className="italic">Ranks: 1 — double-click to add ranks</span>
                 ) : null;
               }}
@@ -252,7 +253,7 @@ export const OptionCard: React.FC<OptionCardProps> = ({
                   <p>
                     <LoreText text={option.description} />
                   </p>
-                ) : showEditor ? (
+                ) : canEditCard ? (
                   <p className="italic text-[#64748B]">
                     Double-click to add a description
                   </p>

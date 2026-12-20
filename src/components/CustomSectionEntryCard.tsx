@@ -28,7 +28,8 @@ export const CustomSectionEntryCard: React.FC<CustomSectionEntryCardProps> = ({
   onDelete,
   onUpdate,
 }) => {
-  const { showEditor, showPrerequisites } = useUiPreferences();
+  const { showEditor, showPrerequisites, lockCardEditing } = useUiPreferences();
+  const canEditCard = showEditor && !lockCardEditing;
   const locked = missingRequirements !== null && missingRequirements.length > 0;
   const isDifficulty = entry.section === 'difficulty';
   const cpLabel = isDifficulty
@@ -181,7 +182,7 @@ export const CustomSectionEntryCard: React.FC<CustomSectionEntryCardProps> = ({
                   <p>
                     <LoreText text={entry.description} />
                   </p>
-                ) : showEditor ? (
+                ) : canEditCard ? (
                   <p className="italic text-[#64748B]">
                     Double-click to add a description
                   </p>

@@ -2032,7 +2032,14 @@ export function filterGroups(
       });
       return { ...group, options: filteredOptions };
     })
-    .filter((group) => group.options.length > 0);
+    .filter(
+      (group) =>
+        group.options.length > 0 ||
+        (group.isCustom === true &&
+          !query.trim() &&
+          filters.selectedTag === 'All' &&
+          filters.selectionFilter === 'all')
+    );
 }
 
 
@@ -2112,7 +2119,7 @@ export function pruneOrphanedStateKeys(
   const nextOverrides: Record<string, EntryOverride> = {};
   let overridesChanged = false;
   for (const [id, override] of Object.entries(state.entryOverrides ?? {})) {
-    if (knownIds.has(id)) {
+    if (knownIds.has(id) || id.startsWith('meta-')) {
       nextOverrides[id] = override;
     } else {
       overridesChanged = true;

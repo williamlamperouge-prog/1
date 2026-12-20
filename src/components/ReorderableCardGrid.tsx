@@ -8,7 +8,7 @@ import {
   shiftIdBlock,
   subscribeCardOrder,
 } from "../utils/cardOrder";
-import { useUiPreferences } from "./UiPreferences";
+import { resolveGridClassName, useUiPreferences } from "./UiPreferences";
 
 export interface ReorderableGridItem {
   id: string;
@@ -64,7 +64,8 @@ export const ReorderableCardGrid: React.FC<ReorderableCardGridProps> = ({
   onCrossGridDrop,
   emptyDropLabel = "Drop cards here to move them into this section",
 }) => {
-  const { showQuickAdd, showCardReorder } = useUiPreferences();
+  const { showQuickAdd, showCardReorder, gridColumns } = useUiPreferences();
+  const effectiveGridClassName = resolveGridClassName(gridColumns, gridClassName);
   const quickAddEnabled = Boolean(onQuickAdd) && showQuickAdd;
   const [storedOrder, setStoredOrder] = useState<string[]>(() =>
     loadCardOrder(orderKey),
@@ -326,7 +327,7 @@ export const ReorderableCardGrid: React.FC<ReorderableCardGridProps> = ({
               }
             : undefined
         }
-        className={`${gridClassName} rounded-md transition-colors ${
+        className={`${effectiveGridClassName} rounded-md transition-colors ${
           crossGridHover
             ? "ring-2 ring-dashed ring-[#FACC15] bg-[#1B2B5C]/20 p-1 -m-1"
             : ""

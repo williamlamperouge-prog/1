@@ -8,6 +8,7 @@ import { ReorderableCardGrid } from './ReorderableCardGrid';
 import { OptionCard } from './OptionCard';
 import { SettingPanel } from './SettingView';
 import { ScenarioPanel } from './ScenarioView';
+import { InlineEditField } from './InlineEditField';
 import type { BuildState } from '../types/cyoa';
 
 const BASE_STATE: BuildState = {
@@ -231,5 +232,89 @@ describe('SettingsMenu UI preference toggles', () => {
     expect(onUpdateCustom).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'custom-scenario-1', title: 'Updated Arrival' })
     );
+  });
+
+  it('applies Grid Columns, persists Hide Hero Banner, and enforces independent inline editing locks', () => {
+    render(
+      <UiPreferencesProvider>
+        <SettingsMenu onOpenIdList={() => undefined} onOpenIdEditor={() => undefined} />
+        <ReorderableCardGrid
+          orderKey="cols-test"
+          items={[
+            { id: 'a', node: <div>Card A</div> },
+            { id: 'b', node: <div>Card B</div> },
+          ]}
+        />
+        <InlineEditField
+          testId="scope-card"
+          editScope="card"
+          value="Card Title"
+          fieldLabel="Card Title"
+          mode="text"
+          onCommit={() => undefined}
+        />
+        <InlineEditField
+          testId="scope-chapter"
+          editScope="chapter"
+          value="Chapter Title"
+          fieldLabel="Chapter Title"
+          mode="text"
+          onCommit={() => undefined}
+        />
+        <InlineEditField
+          testId="scope-section"
+          editScope="section"
+          value="Section Title"
+          fieldLabel="Section Title"
+          mode="text"
+          onCommit={() => undefined}
+        />
+      </UiPreferencesProvider>
+    );
+
+    const grid = screen.getByTestId('reorder-grid-cols-test');
+    expect(grid.className).toContain('md:grid-cols-2');
+
+    fireEvent.click(screen.getByLabelText('Open settings menu'));
+    fireEvent.click(screen.getByRole('button', { name: '4' }));
+    expect(grid.className).toContain('lg:grid-cols-4');
+
+    const hideHeroToggle = screen.getByLabelText('Hide Hero Banner') as HTMLInputElement;
+    expect(hideHeroToggle.checked).toBe(false);
+    fireEvent.click(hideHeroToggle);
+    expect(hideHeroToggle.checked).toBe(true);
+
+    // Lock only card editing
+    fireEvent.click(screen.getByLabelText('Lock Card Editing'));
+    fireEvent.doubleClick(screen.getByTestId('scope-card'));
+    expect(screen.queryByTestId('scope-card-input')).toBeNull();
+    fireEvent.doubleClick(screen.getByTestId('scope-chapter'));
+    expect(screen.getByTestId('scope-chapter-input')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Cancel editing Chapter Title'));
+
+    // Lock only chapter editing (also unlock card editing)
+    fireEvent.click(screen.getByLabelText('Lock Card Editing'));
+    fireEvent.click(screen.getByLabelText('Lock Chapter Editing'));
+    fireEvent.doubleClick(screen.getByTestId('scope-chapter'));
+    expect(screen.queryByTestId('scope-chapter-input')).toBeNull();
+    fireEvent.doubleClick(screen.getByTestId('scope-section'));
+    expect(screen.getByTestId('scope-section-input')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Cancel editing Section Title'));
+
+    // Lock section editing
+    fireEvent.click(screen.getByLabelText('Lock Section Editing'));
+    fireEvent.doubleClick(screen.getByTestId('scope-section'));
+    expect(screen.queryByTestId('scope-section-input')).toBeNull();
+
+    // Card editing remains unlocked
+    fireEvent.doubleClick(screen.getByTestId('scope-card'));
+    expect(screen.getByTestId('scope-card-input')).toBeTruthy();
+
+    const stored = JSON.parse(localStorage.getItem('multiverse_codex_ui_prefs_v1') ?? '{}');
+    expect(stored.gridColumns).toBe(4);
+    expect(stored.hideHeroBanner).toBe(true);
+    expect(stored.lockCardEditing).toBe(false);
+    expect(stored.lockChapterEditing).toBe(true);
+    expect(stored.lockSectionEditing).toBe(true);
   });
 });

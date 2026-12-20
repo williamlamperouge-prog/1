@@ -25,6 +25,8 @@ interface InlineEditFieldProps {
   testId?: string;
   /** Optional custom display renderer; defaults to the plain value text. */
   renderDisplay?: () => React.ReactNode;
+  /** Category used to enforce per-scope inline editing locks (defaults to 'card'). */
+  editScope?: 'card' | 'chapter' | 'section';
   /** Called with the next value when the user commits an edit (Enter, blur, or select change). */
   onCommit: (nextValue: string) => void;
 }
@@ -41,14 +43,33 @@ export const InlineEditField: React.FC<InlineEditFieldProps> = ({
   inputClassName = '',
   testId,
   renderDisplay,
+  editScope = 'card',
   onCommit,
 }) => {
-  const { showEditor, showPrerequisites } = useUiPreferences();
+  const {
+    showEditor,
+    showPrerequisites,
+    lockCardEditing,
+    lockChapterEditing,
+    lockSectionEditing,
+  } = useUiPreferences();
+  const isLocked =
+    (editScope === 'card' && lockCardEditing) ||
+    (editScope === 'chapter' && lockChapterEditing) ||
+    (editScope === 'section' && lockSectionEditing);
+  const canEdit = showEditor && !isLocked;
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(value);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(null);
   const cancelledRef = useRef(false);
+
+  useEffect(() => {
+    if (!canEdit && isEditing) {
+      setIsEditing(false);
+      setDraft(value);
+    }
+  }, [canEdit, isEditing, value]);
 
   useEffect(() => {
     if (!isEditing) {
@@ -225,7 +246,7 @@ export const InlineEditField: React.FC<InlineEditFieldProps> = ({
 
   const DisplayTag = block ? 'div' : 'span';
 
-  if (!showEditor) {
+  if (!canEdit) {
     return (
       <DisplayTag data-testid={testId} className={displayClassName}>
         {renderDisplay ? renderDisplay() : value}
