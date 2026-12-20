@@ -1674,6 +1674,52 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "title": "Host (Westworld)",
       "createdAt": "2026-12-17T23:32:29.444Z",
       "updatedAt": "2026-12-17T23:32:29.444Z"
+    },
+    "custom-opt-mxu35jlf-d7b4z": {
+      "description": "d",
+      "createdAt": "2026-12-19T07:24:37.116Z",
+      "updatedAt": "2026-12-19T07:28:34.694Z"
+    },
+    "custom-opt-mxu34lbh-hdg8o": {
+      "description": "You are a positronic robot! To be perfectly precise, an humaniform robot.\nLike a Terminator, your mechanical internals are hidden by layers of biological material that give you the appearance of a human being, a disguise that has served other humaniforms well in their twenty thousand year campaign to guide the development of humanity. Of course, you are supposed to uphold the masquerade, but this shouldn't be difficulttoo hard with centuries worth of memories to guide you.",
+      "createdAt": "2026-12-19T07:24:45.202Z",
+      "updatedAt": "2026-12-19T07:24:45.202Z"
+    },
+    "Humiliation-16": {
+      "title": "Unorthodox Orgasms",
+      "requires": [],
+      "description": "It is now possible for you to orgasm through unorthodox means, which in this case, manifests as the ability to instantly achieve orgasm by having your hair pulled or ass spanked (you choose which). You may take this twice to apply both.",
+      "cpDelta": 3,
+      "maxRank": 2,
+      "rankLabels": [],
+      "createdAt": "2026-12-19T13:46:09.681Z",
+      "updatedAt": "2026-12-19T13:46:39.182Z"
+    },
+    "Humiliation-17": {
+      "title": "Hidden Cameras",
+      "requires": [],
+      "description": "Whenever you have a lewd encounter, in many cases it will be photographed or recorded and leaked onto the internet. This won't happen all the time, but it will occur with disturbing frequency and often where it wouldn't make sense for a camera to have been present.\nThese recordings will often make their way into the hands of people who would use it against you, whether as blackmail, bad publicity, or simply posting it to the net for all to enjoy.",
+      "cpDelta": 8,
+      "createdAt": "2026-12-19T13:53:46.053Z",
+      "updatedAt": "2026-12-19T13:54:24.545Z"
+    },
+    "Humiliation-18": {
+      "title": "Hentai Physics",
+      "requires": [],
+      "description": "Your breasts wiggle, jiggle, and defy gravity. Have fun with it!~",
+      "createdAt": "2026-12-20T02:08:19.493Z",
+      "updatedAt": "2026-12-20T02:08:32.769Z"
+    },
+    "Humiliation-19": {
+      "title": "Claimed",
+      "description": "Sealed by your own lust, your eternal shame is marked on your breedable womb, displaying your allegiance to any who fuck you.",
+      "createdAt": "2026-12-20T03:13:12.975Z",
+      "updatedAt": "2026-12-20T03:13:20.654Z"
+    },
+    "Species-Quirks-1": {
+      "description": "Your immune system is severely compromised by generations spent in sterile environments aboard the Migrant Fleet. Exposure to unfamiliar pathogens becomes extremely dangerous. Your environmental suit must remain properly maintained and sealed.",
+      "createdAt": "2026-12-20T03:47:20.611Z",
+      "updatedAt": "2026-12-20T03:47:20.611Z"
     }
   },
   "customGroups": [
@@ -1770,6 +1816,51 @@ export const PERSISTED_EDITS: PersistedEdits = {
           "cpDelta": 0,
           "description": "You slowly repair minor damage while resting.",
           "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxu34lbh-hdg8o",
+          "title": "Humaniform Robot",
+          "universe": "Foundation",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxu35jlf-d7b4z",
+          "title": "Spacer (Foundation)",
+          "universe": "Foundation",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxu3j5ne-74dsh",
+          "title": "Protomolecule Hybrid (The Expanse)",
+          "universe": "The Expanse",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxuh5zjm-2wa9b",
+          "title": "Quick Hacked: Orgasm Lock",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 8,
+          "description": "You start out hacked! Until you hunt down and kill the hacker responsible, you will not be able to orgasm, ejaculate, cream, and so on. You can still get aroused and feel sexual pleasure, but you'll always end up frustrated.",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxv0ok20-zu2ti",
+          "title": "Built-In Vibrators",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 5,
+          "description": "No, the buzzing isn't my phone...",
+          "isCustom": true
         }
       ],
       "isCustom": true
@@ -1837,6 +1928,158 @@ export const PERSISTED_EDITS: PersistedEdits = {
         }
       ],
       "isCustom": true
+    },
+    {
+      "id": "group-15-custom",
+      "number": "15",
+      "title": "Light Bondage",
+      "subtitle": "User-authored additions to this chapter",
+      "chapter": "Wardrobe & Restraint",
+      "options": [
+        {
+          "id": "custom-opt-mxugv9e5-plgtw",
+          "title": "Rope Bunny",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 15,
+          "description": "Ropes. Wires. Strings. Cables. It doesn't matter what it is, if it's vaguely rope like, you are a magnet for it. You'll find yourself tied or tangled up much more often, often at the mercy of nearby people. If someone brings out a rope, you are pretty much guaranteed to find yourself bound within minutes.",
+          "isCustom": true
+        }
+      ],
+      "isCustom": true
+    },
+    {
+      "id": "custom-group-mxuiki3t-c7gfu",
+      "number": "32",
+      "title": "Starting Condition",
+      "subtitle": "User-authored compendium chapter",
+      "chapter": "Fate & Systems",
+      "options": [
+        {
+          "id": "custom-opt-mxuirgjx-v4zqv",
+          "title": "Basement",
+          "universe": "Universal",
+          "tags": [
+            "Enemy"
+          ],
+          "cpDelta": 7,
+          "description": "You awoke absolutely naked and covered in some kind of goop in a basement of unknown building, there is up to 5 people with you in the same condition.",
+          "isCustom": true
+        }
+      ],
+      "isCustom": true
+    },
+    {
+      "id": "group-11-custom",
+      "number": "11",
+      "title": "Mind Control",
+      "subtitle": "User-authored additions to this chapter",
+      "chapter": "Mind & Psyche",
+      "options": [
+        {
+          "id": "custom-opt-mxv0cfm2-20a1l",
+          "title": "Deviant Dreams",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 6,
+          "description": "Your dreams provide no shelter from corruption, and are filled with hyper-realistic sexual fantasies.",
+          "isCustom": true
+        }
+      ],
+      "isCustom": true
+    },
+    {
+      "id": "group-16-custom",
+      "number": "16",
+      "title": "Body Horror & Quirks",
+      "subtitle": "User-authored additions to this chapter",
+      "chapter": "Form & Species",
+      "options": [
+        {
+          "id": "custom-opt-mxv0fo13-ncqrf",
+          "title": "Suck Slut",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 4,
+          "description": "Your mouth becomes an erogenous zone, allowing you to cum from sucking cocks.",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxv0nx27-49lzr",
+          "title": "Liquid Lust",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "Your saliva and sexual fluids carry a powerful aphrodisiac. You are not immune to its effects.",
+          "isCustom": true
+        }
+      ],
+      "isCustom": true
+    },
+    {
+      "id": "group-7-custom",
+      "number": "07",
+      "title": "Feminisation",
+      "subtitle": "User-authored additions to this chapter",
+      "chapter": "Mind & Psyche",
+      "options": [
+        {
+          "id": "custom-opt-mxv14ywk-smilf",
+          "title": "Hourglass",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "Your breasts, butt, and hips enlarge in proportion to one another, dramatically sexualizing your body. This can result in unrealistically large breasts.",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxv162gy-w3aht",
+          "title": "Beauty",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "Your lips become plumper and softer, and subtle changes to your eyes and nose give you a more outwardly feminine appearance.",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxv16bg9-ofiae",
+          "title": "Hair",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "Your hair grows longer, taking on a lustrous sheen and a soft, silky texture.",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxv17eod-aapwt",
+          "title": "Hair",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "Each day At whim, the color and style of your hair may also change, becoming curly, straight, wavy, or fringed.",
+          "isCustom": true
+        }
+      ],
+      "isCustom": true
+    },
+    {
+      "id": "group-5-custom",
+      "number": "05",
+      "title": "Teleportation & Portal Mishaps",
+      "subtitle": "User-authored additions to this chapter",
+      "chapter": "Fate & Systems",
+      "options": [
+        {
+          "id": "custom-opt-mxv7rqgu-56n9l",
+          "title": "Tentacle Lure",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 8,
+          "description": "Wherever you go they will find you. Are you in the forest, watch out for vines. Are you in the ocean? It'll come from the water. Are you in the sky with nothing around you? A wormhole will open up and it will come out of there. You're not safe no matter where you go.",
+          "isCustom": true
+        }
+      ],
+      "isCustom": true
     }
   ],
   "customSectionEntries": [
@@ -1872,6 +2115,1320 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "cpDelta": -15,
       "description": "The scanner allows you to create an accurate model of any object, down to the last atom, enabling you to study any discovered technology or artifacts.",
       "universe": "Universal",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu36tbl-us5ii",
+      "section": "powers",
+      "title": "The Prime Radiant (Foundation)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "originalTitle": "The Prime Radiant",
+      "universe": "Foundation",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu38d0n-i8m04",
+      "section": "powers",
+      "title": "Encyclopedia Galactica (Complete) (Foundation)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Foundation",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu4mt1r-fenon",
+      "section": "powers",
+      "title": "Dragon Egg (A Song of Ice and Fire)",
+      "categoryLabel": "Custom",
+      "cpDelta": 7,
+      "description": "",
+      "universe": "A Song of Ice and Fire",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu4t39j-m70vt",
+      "section": "powers",
+      "title": "Jump Ship (Foundation)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Foundation",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu53nj8-p1vr8",
+      "section": "powers",
+      "title": "Dungeon Core Entity",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Species and Genetics Powers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu55fx7-rubpl",
+      "section": "powers",
+      "title": "Dungeon Core (Blue Core: by InadvisablyCompelled)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Species and Genetics Powers",
+      "requires": [
+        "Dungeon Core Entity"
+      ],
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu5e35i-0c2ws",
+      "section": "powers",
+      "title": "Chakram of Light (Xena: Warrior Princess)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Xena: Warrior Princess",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu5eu9t-tyy6t",
+      "section": "powers",
+      "title": "Chakram of Light (Xena: Warrior Princess)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu5p5xx-mp8dg",
+      "section": "powers",
+      "title": "Horn of Valere (The Wheel of Time)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "The Wheel of Time",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu5rch4-b5tr9",
+      "section": "powers",
+      "title": "Daylight Ring (The Vampire Diaries)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "The Vampire Diaries",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu5swg1-9gbt1",
+      "section": "powers",
+      "title": "Book of the Beast (Chilling Adventures of Sabrina)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Chilling Adventures of Sabrina",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu5uugh-iancv",
+      "section": "powers",
+      "title": "The Book of Fae (Lost Girl)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Lost Girl",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu5vn7n-ce0rl",
+      "section": "powers",
+      "title": "Pandora's Box (Chilling Adventures of Sabrina)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Chilling Adventures of Sabrina",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu670w7-gv41e",
+      "section": "powers",
+      "title": "Book of Shadows (Charmed)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Charmed",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu67ob3-zit9w",
+      "section": "powers",
+      "title": "Book of the Dead (The Mummy)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "The Mummy",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu684if-oi5a8",
+      "section": "powers",
+      "title": "Neuralyzer (Men in Black)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Men in Black",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu6ad10-qsyrr",
+      "section": "powers",
+      "title": "Witchblade Gauntlet (Witchblade)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Witchblade",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu6fatl-qd6jx",
+      "section": "powers",
+      "title": "Ring Station (The Expanse)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "The Expanse",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu6fsrl-9rkck",
+      "section": "powers",
+      "title": "Ambrosia (Xena: Warrior Princess)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Xena: Warrior Princess",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu6lf7q-peuua",
+      "section": "powers",
+      "title": "Hōgyoku (Bleach)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Bleach",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu6war5-nt6gq",
+      "section": "powers",
+      "title": "Identity Disc (Tron)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Tron",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu6z7sj-3ko77",
+      "section": "powers",
+      "title": "Portal Gun (Rick and Morty)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Rick and Morty",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu6zkir-krfap",
+      "section": "powers",
+      "title": "Meeseeks Box (Rick and Morty)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Rick and Morty",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu81sbv-1pd5g",
+      "section": "powers",
+      "title": "Book of the Vishanti (Marvel Comics)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Marvel Comics",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu82a23-nylkj",
+      "section": "powers",
+      "title": "Casket of Ancient Winters (Marvel Comics)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "originalTitle": "(Marvel Comics)",
+      "universe": "Marvel Comics",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu82jb5-wqnq3",
+      "section": "powers",
+      "title": "Cosmic Cube (Marvel Comics)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "originalTitle": "(Marvel Comics)",
+      "universe": "Marvel Comics",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu82nz3-jehpc",
+      "section": "powers",
+      "title": "Crimson Gem of Cyttorak (Marvel Comics)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "originalTitle": "(Marvel Comics)",
+      "universe": "Marvel Comics",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu82t1r-gg5mc",
+      "section": "powers",
+      "title": "Darkhold (Marvel Comics)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "originalTitle": "(Marvel Comics)",
+      "universe": "Marvel Comics",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu82xcg-2yl8y",
+      "section": "powers",
+      "title": "Eye of Agamotto (Marvel Comics)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "originalTitle": "(Marvel Comics)",
+      "universe": "Marvel Comics",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu831tj-hzoij",
+      "section": "powers",
+      "title": "M'Kraan Crystal (Marvel Comics)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "originalTitle": "(Marvel Comics)",
+      "universe": "Marvel Comics",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu857l1-o4jx6",
+      "section": "powers",
+      "title": "Mandarin's Rings (Marvel Comics)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "originalTitle": "(Marvel Comics)",
+      "universe": "Marvel Comics",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu859jl-5wjwj",
+      "section": "powers",
+      "title": "Nega-Bands (Marvel Comics)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "originalTitle": "(Marvel Comics)",
+      "universe": "Marvel Comics",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu85b89-giwu6",
+      "section": "powers",
+      "title": "(Marvel Comics)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Marvel Comics",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu85d3m-syrhm",
+      "section": "powers",
+      "title": "(Marvel Comics)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Marvel Comics",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu8aqvs-9uwb6",
+      "section": "powers",
+      "title": "A'dam (The Wheel of Time)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "The Wheel of Time",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu8at2d-gpv9m",
+      "section": "powers",
+      "title": "Domination Band (The Wheel of Time)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "originalTitle": "(The Wheel of Time)",
+      "universe": "The Wheel of Time",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu8auvx-0zjf0",
+      "section": "powers",
+      "title": "Crystal Throne (The Wheel of Time)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "originalTitle": "(The Wheel of Time)",
+      "universe": "The Wheel of Time",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu8awsn-b4rpe",
+      "section": "powers",
+      "title": "The Oath Rod (The Wheel of Time)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "originalTitle": "(The Wheel of Time)",
+      "universe": "Universal",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu8ayoh-hn9h3",
+      "section": "powers",
+      "title": "Chair of Remorse (The Wheel of Time)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "originalTitle": "(The Wheel of Time)",
+      "universe": "Universal",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu8dih1-a381s",
+      "section": "powers",
+      "title": "Tri Arches (The Wheel of Time)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "originalTitle": "(The Wheel of Time)",
+      "universe": "Universal",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu8dki6-dwxr5",
+      "section": "powers",
+      "title": "Callandor (The Wheel of Time)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "originalTitle": "(The Wheel of Time)",
+      "universe": "Universal",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxu8dmc4-ce2hh",
+      "section": "powers",
+      "title": "(The Wheel of Time)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxuco6zx-svplw",
+      "section": "setting",
+      "title": "Stellaris",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Sci-Fi",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxuconw0-pjto0",
+      "section": "setting",
+      "title": "Renegade Immortal",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucosyx-q9ych",
+      "section": "setting",
+      "title": "Blue Core",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucoy6y-kiken",
+      "section": "setting",
+      "title": "Tree of Aeons",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucp2x2-1r2pg",
+      "section": "setting",
+      "title": "Reverend Insanity",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucp7o6-asny5",
+      "section": "setting",
+      "title": "Gate: Thus the JSDF Fought There!",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucqgyo-hbf74",
+      "section": "setting",
+      "title": "Dark Matter (2015 TV series)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucqn9g-0a8iw",
+      "section": "setting",
+      "title": "Andromeda",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucqs04-9s91a",
+      "section": "setting",
+      "title": "Babylon 5",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucqyag-w6crf",
+      "section": "setting",
+      "title": "Xeelee Sequence",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucrq1n-j7jif",
+      "section": "setting",
+      "title": "The Testament of Sister New Devil / Shinmai Maou no Testament",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucs36z-tu3kf",
+      "section": "setting",
+      "title": "High School DxD",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucs7qd-8n3n8",
+      "section": "setting",
+      "title": "Dyson Sphere Program",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucsbwp-fw0us",
+      "section": "setting",
+      "title": "Factorio",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucsh21-sy9q2",
+      "section": "setting",
+      "title": "Subnautica",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucslwc-1yd2e",
+      "section": "setting",
+      "title": "EVE Online",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucsqlu-mb0oq",
+      "section": "setting",
+      "title": "Homeworld",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucswvt-ugr2y",
+      "section": "setting",
+      "title": "Supreme Commander",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxuct26l-752qh",
+      "section": "setting",
+      "title": "Command & Conquer",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxuct7b5-c0i8s",
+      "section": "setting",
+      "title": "How to Train Your Dragon",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxuctc94-mtoaf",
+      "section": "setting",
+      "title": "Trollhunters / Tales of Arcadia",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucth5p-b184n",
+      "section": "setting",
+      "title": "Sailor Moon",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxuctlwy-j7tjk",
+      "section": "setting",
+      "title": "Magical Girl Lyrical Nanoha",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxuctqyn-9vlmr",
+      "section": "setting",
+      "title": "Symphogear",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxuctvet-tq81i",
+      "section": "setting",
+      "title": "Lord of the Mysteries",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucu0ga-r9q0e",
+      "section": "setting",
+      "title": "Azarinth Healer",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucu53i-7zj1j",
+      "section": "setting",
+      "title": "Defiance of the Fall",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucujhi-4sus5",
+      "section": "setting",
+      "title": "Death March to the Parallel World Rhapsody",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucuqb2-7hco9",
+      "section": "setting",
+      "title": "In Another World with My Smartphone",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucuv4e-iuxf4",
+      "section": "setting",
+      "title": "Log Horizon",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucuzzd-n0iri",
+      "section": "setting",
+      "title": "No Game No Life",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucv4qc-bfd2u",
+      "section": "setting",
+      "title": "Saga of Tanya the Evil",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucv987-2ceb1",
+      "section": "setting",
+      "title": "That Time I Got Reincarnated as a Slime",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucve5c-09hw8",
+      "section": "setting",
+      "title": "Overlord",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucvjmk-ix68d",
+      "section": "setting",
+      "title": "American Horror Stories",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucvonh-loqup",
+      "section": "setting",
+      "title": "Xena: Warrior Princess",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucvvgd-fyk0l",
+      "section": "setting",
+      "title": "Terminator",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucw02e-jx2to",
+      "section": "setting",
+      "title": "The Walking Dead",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucw5wx-5y74b",
+      "section": "setting",
+      "title": "For All Mankind",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucwabp-p8rch",
+      "section": "setting",
+      "title": "Killjoys",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucwfbn-xupfx",
+      "section": "setting",
+      "title": "Wool / Silo",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucwjwf-fq7v3",
+      "section": "setting",
+      "title": "The War of the Worlds",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucwvta-zbqpw",
+      "section": "setting",
+      "title": "Discovery of Witches",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucx2o3-fc9tr",
+      "section": "setting",
+      "title": "Starship Troopers",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucx7jy-9wtkb",
+      "section": "setting",
+      "title": "The Expanse",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucxccj-dufxo",
+      "section": "setting",
+      "title": "Project Hail Mary",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucxj5x-po1ey",
+      "section": "setting",
+      "title": "Independence Day",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucxp6s-gsp3s",
+      "section": "setting",
+      "title": "Planet of the Apes",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxucxvjq-c32kb",
+      "section": "setting",
+      "title": "The Dresden Files",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxuettch-u2rqe",
+      "section": "setting",
+      "title": "Futanaries",
+      "categoryLabel": "Custom",
+      "cpDelta": -1,
+      "description": "Introduces natural futanaries and their sub-variants as a third gender. They make up about 10% of the world population, with the split being 10/50/40 for futanaries/females/males.",
+      "universe": "Universal",
+      "category": "Biology & Species Modifiers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxuew45e-9znm8",
+      "section": "setting",
+      "title": "Kaiju Attacks",
+      "categoryLabel": "Custom",
+      "cpDelta": 8,
+      "description": "Across the globe, giant monsters will attack people and cities. These monsters can range in size from as large as a bus, to as large as a 40 story building (though the larger they are, the less often they appear. A godzilla level kaiju only happens once every 3 years while the smallest kaijus will appear at least once a week).",
+      "universe": "Universal",
+      "category": "Event & History Modifiers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxug29oe-j3je0",
+      "section": "setting",
+      "title": "Monsters Unleashed",
+      "categoryLabel": "Custom",
+      "cpDelta": 20,
+      "description": "",
+      "universe": "Universal",
+      "category": "Event & History Modifiers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxug2ezj-mu7ip",
+      "section": "setting",
+      "title": "Monstergirls Unleashed",
+      "categoryLabel": "Custom",
+      "cpDelta": 15,
+      "description": "",
+      "universe": "Universal",
+      "category": "Event & History Modifiers",
+      "requires": [
+        "Monsters Unleashed"
+      ],
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxugac2v-ahex8",
+      "section": "setting",
+      "title": "Dungeons",
+      "categoryLabel": "Custom",
+      "cpDelta": 5,
+      "description": "A hundred dungeon cores have manifested in the world, each seeking their master. Once a master is found, the core merges with them and burrows deep underground, beginning the construction of a dungeon. The power of these cores varies, influenced by the master's talents and vision. Once the dungeon is complete, its doors open to the denizens of the world. Each filled with monsters, puzzles, and loot.",
+      "universe": "Universal",
+      "category": "Event & History Modifiers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxuhysuo-ax2c6",
+      "section": "powers",
+      "title": "Taimanin Suit (Taimanin)",
+      "categoryLabel": "Custom",
+      "cpDelta": -5,
+      "description": "An advanced high-tech suit utilized by Taimanin fueled by technology and ancient Taimanin arts. They are deceptively resilient to damage from ballistic and energy weapons, and are ideal for remaining silent during a mission. However they become quite fragile while the users are out of Taima Particles. Be warry of counterfit models that have... side effects...",
+      "universe": "Taimanin",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxuq4yxu-3wxe1",
+      "section": "setting",
+      "title": "Lewd Dungeons",
+      "categoryLabel": "Custom",
+      "cpDelta": 6,
+      "description": "Exploring dungeons can be dangerous in new ways thanks to this, instead of being impaled on a spike trap now a dildo might rise from the floor and impale your ass, poison gas might be replaced with aphrodisiac and acid traps will just dissolve clothes.",
+      "universe": "Universal",
+      "category": "Event & History Modifiers",
+      "requires": [
+        "Dungeons"
+      ],
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxuq5wcz-sqw42",
+      "section": "setting",
+      "title": "Lewd Animals",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Biology & Species Modifiers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxuq5z65-w3jb3",
+      "section": "setting",
+      "title": "Lewd Plants",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Biology & Species Modifiers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxuq67hw-ubu1y",
+      "section": "setting",
+      "title": "Lewd Monsters",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Biology & Species Modifiers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxv4z637-ky83v",
+      "section": "setting",
+      "title": "Continuum (TV series)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxv50giv-x3vld",
+      "section": "powers",
+      "title": "CPS Suit (Continuum)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "CPS Suithave multiple advanced technological features including:\nAdvanced computer processing capabilities with built-in viewscreens\nBulletproof armor\nColor changing camouflage\nDisplays of images, letters, numbers, and numerals\nDossiers of personnel information on targets\nElectric charge generator that functions as a taser system\nElectric shock generator\nElectromagnetic generator\nElectromagnetic offensive and defensive systems\nElectromagnetic pulse that interferes with electrical devices\nEnergy shield\nEnhanced speed\nEnhanced strength\nFingerprint sensor\nFireproof armor\nForce field generator\nForensic data processing and computing\nHighly repulsive gauss field that can deflect bullets\nInvisibility\nLinked to the Cellular Memory Review\nMagnetic field generator\nSadTech mark 4 polymeric nano-composite body armor\nSelf-repair mechanism\nTouchscreen smart phone\nVideo display for screen displays, typing, and wireless transmissions\nWireless frequency generator that manipulates electronic devices such as ATMs, automobiles, and security cameras",
+      "universe": "Continuum",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxv55198-duxnp",
+      "section": "powers",
+      "title": "Thaumonomicon (Minecraft: Thaumcraft)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Minecraft",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxv55w0m-cckcq",
+      "section": "powers",
+      "title": "Transmutation Tablet (Minecraft: ProjectE)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "ProjectE",
+      "originalTitle": "Transmutation Tablet",
+      "universe": "Minecraft",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxv58oyp-9eyci",
+      "section": "powers",
+      "title": "Angel Ring (Minecraft: Extra Utilities 2)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "originalTitle": "Angel Ring (Extra Utilities 2)",
+      "universe": "Minecraft",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxv58ux6-uocqo",
+      "section": "powers",
+      "title": "Deep Dark Portal (Minecraft: Extra Utilities 2)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "originalTitle": "Deep Dark Portal (Extra Utilities 2)",
+      "universe": "Minecraft",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxv5b09r-xhfdv",
+      "section": "powers",
+      "title": "Agiel (The Sword of Truth)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "The Sword of Truth",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxv5c7ig-1yt1s",
+      "section": "powers",
+      "title": "Intelligent Device (Magical Girl Lyrical Nanoha)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Magical Girl Lyrical Nanoha",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxv5e9ei-r5fw6",
+      "section": "powers",
+      "title": "TARDIS (Doctor Who)",
+      "categoryLabel": "Custom",
+      "cpDelta": -40,
+      "description": "",
+      "universe": "Doctor Who",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxv5ejyv-7o2ze",
+      "section": "powers",
+      "title": "Sonic Screwdriver (Doctor Who)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Doctor Who",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxv5eqjx-er0uy",
+      "section": "powers",
+      "title": "Psychic Paper (Doctor Who)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Doctor Who",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxv5esbt-xrgvv",
+      "section": "powers",
+      "title": "Pandorica (Doctor Who)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Doctor Who",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxv5f6is-qr3ss",
+      "section": "powers",
+      "title": "Leviathan Bioship (Farscape)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Farscape",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxv5fegb-wcz59",
+      "section": "powers",
+      "title": "Capital Ship (EVE Online)",
+      "categoryLabel": "Custom",
+      "cpDelta": -18,
+      "description": "",
+      "universe": "EVE Online",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxv5g3vp-5hsmz",
+      "section": "powers",
+      "title": "Apocalypse-Class Titan (EVE Online)",
+      "categoryLabel": "Custom",
+      "cpDelta": -25,
+      "description": "",
+      "universe": "EVE Online",
+      "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxv5hfzq-k1udc",
+      "section": "powers",
+      "title": "The Lexx (Lexx)",
+      "categoryLabel": "Custom",
+      "cpDelta": 3,
+      "description": "",
+      "universe": "Lexx",
       "category": "Objects of Power",
       "isCustom": true
     }

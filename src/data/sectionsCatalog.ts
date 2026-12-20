@@ -461,6 +461,7 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
 export const PERSISTED_EDITS: PersistedEdits = {
   "entryOverrides": {},
   "customGroups": [],
-  "customSectionEntries": []
+  "customSectionEntries": [],
+  "deletedIds": []
 };
 /* PERSISTED_EDITS_END */

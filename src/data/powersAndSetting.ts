@@ -1477,6 +1477,25 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "cpDelta": -18,
       "createdAt": "2026-12-18T21:03:34.531Z",
       "updatedAt": "2026-12-18T21:05:10.891Z"
+    },
+    "Set-SCP-1": {
+      "title": "Sexual History Trackers",
+      "description": "There are now a number of websites dedicated to tracking the sexual information of anyone even remotely famous. This includes such things as number of blowjobs given/received, largest cock taken, known kinks/fetishes, virginity status, and more. This information is surprisingly accurate and can never be truly scrubbed from the web.",
+      "cpDelta": 2,
+      "createdAt": "2026-12-19T13:22:49.332Z",
+      "updatedAt": "2026-12-19T13:23:02.426Z"
+    },
+    "Set-SCP-2": {
+      "title": "Slavery Again!",
+      "description": "Slavery has been overtly legalized in limited contexts. This is usually only valid for criminals and people deep in debt, but as in many things, those with power and influence are sometimes able to bend the rules.",
+      "createdAt": "2026-12-19T13:23:18.957Z",
+      "updatedAt": "2026-12-19T13:23:26.157Z"
+    },
+    "set-Powers-Modifiers-1": {
+      "title": "Cursed equipment",
+      "description": "Magical items you find have a chance of being cursed.\nSo your sword might only deal erotic damage, your armour might turn pain into pleasure, or your clothes might be lined with tentacles.",
+      "createdAt": "2026-12-19T18:03:41.685Z",
+      "updatedAt": "2026-12-19T18:03:50.632Z"
     }
   },
   "customGroups": [],
