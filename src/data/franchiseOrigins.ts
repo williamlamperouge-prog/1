@@ -39,10 +39,10 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       },
       {
         id: 'wot-5',
-        title: "Ogier of the Stedding",
+        title: 'Ogier of the Stedding',
         cpDelta: 9,
         summary:
-          'TBD',
+          'Long-lived builder and scholar raised in a secluded stedding, possessing patient wisdom, encyclopedic lore of the Ages, and deep sensitivity to stonework and living Treesinging.',
       },
       {
         id: 'wot-6',
@@ -82,24 +82,24 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       },
       {
         id: 'culture-4',
-        title: 'TBD',
+        title: 'Orbital Outsider',
         cpDelta: 4,
         summary:
-          'TBD',
+          'A newly contacted civilian adjusting to post-scarcity life aboard a vast ring-world, navigating mind-boggling tech and playful drone etiquette without Special Circumstances clearance.',
       },
       {
         id: 'culture-5',
-        title: 'TBD',
+        title: 'Ex-GFCF Defector',
         cpDelta: 8,
         summary:
-          'TBD',
+          'A former low-tech imperial operative seeking asylum inside Culture space while still dodging old rivals and stubbornly distrusting benevolent AI Minds.',
       },
       {
         id: 'culture-6',
-        title: 'TBD',
+        title: 'Sublimed Remnant',
         cpDelta: 9,
         summary:
-          'TBD',
+          'An eccentric traveler lingering just shy of the Sublime, carrying fragmented memories of higher dimensions and limited practical patience for ordinary material politics.',
       },
     ],
   },
@@ -136,21 +136,21 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         title: 'Indentured Sleeve Fork',
         cpDelta: 10,
         summary:
-          'TBD',
+          'A resleeved worker bound by an orbital labor contract after the Fall, paying off steep cortical-stack debt while maneuvering between predatory hypercorps and Firewall recruiters.',
       },
       {
         id: 'ep-5',
-        title: 'TBD',
+        title: 'Titan Quarantine Survivor',
         cpDelta: 9,
         summary:
-          'TBD',
+          'A traumatized evacuee from a ruined habitat who escaped the TITAN purge with fractured backups, persistent scrutiny from planetary security, and raw survival instincts.',
       },
       {
         id: 'ep-6',
-        title: 'TBD',
+        title: 'Uplift Dockhand',
         cpDelta: 11,
         summary:
-          'TBD',
+          'A genetically uplifted laborer working pressurized cargo bays in the outer belt, facing casual bio-prejudice alongside unmatched microgravity agility and grit.',
       },
     ],
   },
@@ -169,38 +169,38 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       },
       {
         id: 'hh-2',
-        title: 'TBD',
+        title: 'Overlord Protege',
         cpDelta: -6,
         summary:
-          'TBD',
+          'An ambitious Sinner backed by an established Pentagram City Overlord, wielding sharp soul-contract leverage, turf influence, and rising demonic authority.',
       },
       {
         id: 'hh-3',
         title: 'Hellborn Theater Artisan',
         cpDelta: -3,
         summary:
-          'TBD',
+          'A charismatic performer crafting sets, illusions, and stagecraft across Hell’s Pride Ring, thriving on reputation, gossip networks, and theatrical flair.',
       },
       {
         id: 'hh-4',
-        title: 'TBD',
+        title: 'Imp City Drifter',
         cpDelta: 12,
         summary:
-          'TBD',
+          'A low-ranking Hellborn scraping by on odd jobs across chaotic alleyways, relying on quick wit and fireproof stubbornness to stay clear of Overlord crossfire.',
       },
       {
         id: 'hh-5',
-        title: 'TBD',
+        title: 'Extermination Evacuee',
         cpDelta: 10,
         summary:
-          'TBD',
+          'A scrappy Sinner caught scrambling for shelter each annual purge, lacking turf or patrons but hardened by relentless urban improvisation.',
       },
       {
         id: 'hh-6',
-        title: 'TBD',
+        title: 'Redemption Intern',
         cpDelta: 7,
         summary:
-          'TBD',
+          'An earnest volunteer helping manage the eccentric guests of the Hazbin Hotel, juggling trust exercises, awkward turf disputes, and skeptical demons.',
       },
     ],
   },
@@ -215,7 +215,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         cpDelta: -10,
         isListedArchetype: true,
         summary:
-          'TBD',
+          'A living human computer trained to replace forbidden thinking machines, capable of staggering probabilistic analysis, flawless recall, and disciplined strategic forecasting.',
       },
       {
         id: 'dune-2',
@@ -228,31 +228,31 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       },
       {
         id: 'dune-3',
-        title: 'TBD',
+        title: 'Sardaukar Veteran',
         cpDelta: -7,
         summary:
-          'TBD',
+          'A ruthless warrior tempered on the prison world Salusa Secundus, combining fanatical battle discipline, blade mastery, and unshakable composure under fire.',
       },
       {
         id: 'dune-4',
-        title: 'TBD',
+        title: 'Fremen Water-Carrier',
         cpDelta: 11,
         summary:
-          'TBD',
+          'A desert-born survivor raised in deep sietches beneath Arrakis’s scorching dunes, skilled in stillsuit upkeep and wormsign evasion while guarding scarce tribal water.',
       },
       {
         id: 'dune-5',
-        title: 'TBD',
+        title: 'Spacing Guild Clerk',
         cpDelta: 10,
         summary:
-          'TBD',
+          'A low-tier bureaucratic courier buried in interstellar manifest logs, surrounded by opaque spice politics and massive House conspiracies far above your pay grade.',
       },
       {
         id: 'dune-6',
-        title: 'TBD',
+        title: 'Arrakeen Spice Miner',
         cpDelta: 9,
         summary:
-          'TBD',
+          'A tough harvester crew hand working the open deep-desert sands, dodging sandworms and sudden Coriolis storms for thin wages and high danger.',
       },
     ],
   },
@@ -272,17 +272,17 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       },
       {
         id: 'riordan-2',
-        title: 'TBD',
+        title: 'Camp Jupiter Centurion',
         cpDelta: -8,
         summary:
-          'TBD',
+          'A disciplined Roman demigod forged in New Rome’s legion drills, bringing tactical formation combat, civic loyalty, and formidable imperial-gold weaponry.',
       },
       {
         id: 'riordan-3',
-        title: 'TBD',
+        title: 'Magician of the House',
         cpDelta: -7,
         summary:
-          'TBD',
+          'An initiate of Brooklyn House trained in Egyptian hieroglyphic magic, shabti summoning, and combat paths tied to the ancient gods of the Duat.',
       },
       {
         id: 'riordan-4',
@@ -290,21 +290,21 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         cpDelta: 7,
         grantsTags: ['Demigod'],
         summary:
-          'TBD',
+          'A mortal or minor demigod entangled in dramatic romantic misunderstandings and divine meddling, blessed with uncanny charm yet constantly chased by jealous rivals.',
       },
       {
         id: 'riordan-5',
-        title: "TBD",
+        title: 'Satyr Seeker',
         cpDelta: 9,
         summary:
-          'TBD',
+          'A woodland protector tasked with sniffing out unclaimed half-bloods in busy mortal cities, trading heavy firepower for nature senses, tracking, and fast hooves.',
       },
       {
         id: 'riordan-6',
-        title: 'TBD',
+        title: 'Clear-Sighted Mortal',
         cpDelta: 6,
         summary:
-          'TBD',
+          'An ordinary human able to peer straight through the Mist, witnessing hidden monsters and divine skirmishes without demigod durability to shrug them off.',
       },
     ],
   },
@@ -319,46 +319,46 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         cpDelta: -8,
         isListedArchetype: true,
         summary:
-          'TBD',
+          'A certified trainer authorized to register, care for, and coordinate elemental companions, backed by league stipends, tactical gear, and sturdy field ethics.',
       },
       {
         id: 'pwp-2',
         title: 'Newly Thresholded',
         cpDelta: -5,
         summary:
-          'TBD',
+          'A newcomer freshly reshaped by the Threshold, adapting to newly awakened elemental instincts and finding your footing in an evolving human-monster society.',
       },
       {
         id: 'pwp-3',
-        title: 'TBD',
+        title: 'League Breeder & Medic',
         cpDelta: -6,
         summary:
-          'TBD',
+          'A skilled caretaker specializing in recovery tonics, habitat balance, and calming stressed elemental partners during fierce regional circuits.',
       },
       {
         id: 'pwp-4',
-        title: 'TBD',
+        title: 'Outskirt Sanctuary Stray',
         cpDelta: 12,
         isListedArchetype: true,
         grantsTags: ['Pokegirl', 'Demi-Human'],
         summary:
-          'TBD',
+          'An unregistered thresholded newcomer living near the city edge, relying on street smarts and loyal packmates while dodging bureaucratic checkpoints.',
       },
       {
         id: 'pwp-5',
-        title: 'TBD',
+        title: 'Amateur Circuit Challenger',
         cpDelta: 10,
         grantsTags: ['Pokegirl', 'Demi-Human'],
         summary:
-          'TBD',
+          'A determined rookie entering local arena bouts on a shoestring budget, gaining hard-won resilience from constant upsets and rough travel.',
       },
       {
         id: 'pwp-6',
-        title: 'TBD',
+        title: 'Threshold Cartographer',
         cpDelta: 11,
         grantsTags: ['Pokegirl', 'Demi-Human'],
         summary:
-          'TBD',
+          'A field surveyor mapping unstable anomaly zones where unexpected shifts rewrite local wildlife and test every piece of rented gear.',
       },
     ],
   },
@@ -373,7 +373,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         cpDelta: -6,
         isListedArchetype: true,
         summary:
-          'TBD',
+          'A sworn adherent of the Order’s fortified cities, trained in protective wards, civic discipline, and holding back creeping mana distortions.',
       },
       {
         id: 'mge-2',
@@ -381,14 +381,14 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         cpDelta: -4,
         isListedArchetype: true,
         summary:
-          'TBD',
+          'A seasoned frontier wanderer who travels independently between human towns and wild territories, trading rumors, herbs, and pragmatic survival skills.',
       },
       {
         id: 'mge-3',
         title: 'Fallen Knight',
         cpDelta: -5,
         summary:
-          'TBD',
+          'A disgraced champion who stepped away from rigid dogma, combining veteran swordsmanship with hard-earned skepticism toward both crowns and monsters.',
       },
       {
         id: 'mge-4',
@@ -397,21 +397,21 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         isListedArchetype: true,
         grantsTags: ['Mamono'],
         summary:
-          'TBD',
+          'A mana-adapted inhabitant of the Demon Realm’s frontiers, navigating unusual biological instincts, magical terrain, and tense borderland diplomacy.',
       },
       {
         id: 'mge-5',
         title: 'Lorekeeper',
         cpDelta: 9,
         summary:
-          'TBD',
+          'An itinerant chronicler cataloguing shifting species, forgotten shrines, and arcane ecology across contested realms with inkpot and nerve.',
       },
       {
         id: 'mge-6',
-        title: 'TBD',
+        title: 'Borderland Apothecary',
         cpDelta: 10,
         summary:
-          'TBD',
+          'A village herbalist brewing calming tonics and protective charms on a slim budget, caught squarely between worried townsfolk and curious woodland visitors.',
       },
     ],
   },
@@ -426,7 +426,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         cpDelta: -10,
         isListedArchetype: true,
         summary:
-          'TBD',
+          'A formally trained graduate of Brakebills University skilled in intricate finger-tutting, Battle Magic, disciplined wardcraft, and theoretical spellcasting.',
       },
       {
         id: 'mag-2',
@@ -434,35 +434,35 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         cpDelta: -6,
         isListedArchetype: true,
         summary:
-          'TBD',
+          'A resourceful self-taught caster from the underground safe-house circuit, scraping together potent forbidden tricks without institutional safety nets.',
       },
       {
         id: 'mag-3',
-        title: 'TBD',
+        title: 'Fillory Quest Knight',
         cpDelta: -5,
         summary:
-          'TBD',
+          'A veteran of talking-beast kingdoms and enchanted clockwork barrens, balancing heroic blade work with harsh lessons in fairy-tale irony.',
       },
       {
         id: 'mag-4',
-        title: 'TBD',
+        title: 'Library Debt Archivist',
         cpDelta: 9,
         summary:
-          'TBD',
+          'A weary scribe indebted to the Neitherlands Library, navigating endless stacks and strict magical fines with nothing but sharp research instincts.',
       },
       {
         id: 'mag-5',
-        title: 'TBD',
+        title: 'Broken-Spell Apprentice',
         cpDelta: 8,
         summary:
-          'TBD',
+          'A struggling caster whose unstable fundamentals trigger unpredictable backfires, forcing creative workarounds whenever simple spells go sideways.',
       },
       {
         id: 'mag-6',
-        title: 'TBD',
+        title: 'Mundane Witness',
         cpDelta: 10,
         summary:
-          'TBD',
+          'An uninitiated observer who stumbled past a glamorous veil and now drags frantic survival instinct into wars between cynical magicians.',
       },
     ],
   },
@@ -476,21 +476,21 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         title: 'Free Companion',
         cpDelta: -5,
         summary:
-          'TBD',
+          'A poised civic resident protected by city law and caste customs, skilled in household diplomacy, shrewd negotiation, and cultural etiquette.',
       },
       {
         id: 'gor-2',
         title: 'Tarnsman',
         cpDelta: -7,
         summary:
-          'TBD',
+          'A proud airborne warrior trained to ride giant predator birds above fortified cylinders, mastering spearwork, wind reading, and ruthless honor codes.',
       },
       {
         id: 'gor-3',
         title: 'Merchant Prince',
         cpDelta: -4,
         summary:
-          'TBD',
+          'A shrewd caravan strategist thriving on rare metals, textiles, and silent treaties across rival walled cities and desert trade routes.',
       },
       {
         id: 'gor-kajira',
@@ -499,7 +499,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         isListedArchetype: true,
         grantsTags: ['Kajira'],
         summary:
-          'TBD',
+          'A resilient captive navigating strict Counter-Earth hierarchy through sharp observation, poise, household craft, and patient pursuit of opportunity.',
       },
       {
         id: 'gor-5',
@@ -507,7 +507,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         cpDelta: 10,
         grantsTags: ['Kajira'],
         summary:
-          'TBD',
+          'A fierce forest hunter surviving beyond walled cities in close-knit woodland bands, relying on bowcraft, camouflage, and untamed pride.',
       },
       {
         id: 'gor-6',
@@ -515,7 +515,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         cpDelta: 11,
         grantsTags: ['Kajira'],
         summary:
-          'TBD',
+          'A bewildered newcomer pulled from modern Earth into a harsh caste-driven world, forced to learn unfamiliar customs and survival basics overnight.',
       },
     ],
   },
@@ -529,21 +529,21 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         title: 'Mayday Underground Courier',
         cpDelta: -5,
         summary:
-          'TBD',
+          'A quiet operative passing forged papers, coded messages, and safe-house directions through watchful checkpoints under constant fear of discovery.',
       },
       {
         id: 'tht-2',
         title: 'Handmaid',
         cpDelta: 17,
         summary:
-          'TBD',
+          'A fiercely enduring survivor trapped beneath brutal state control, preserving inner resolve, silent alliances, and relentless hope for escape.',
       },
       {
         id: 'tht-3',
         title: 'Wife of a Commander',
         cpDelta: 3,
         summary:
-          'TBD',
+          'A high-status resident living behind gilded parlor curtains, juggling razor-sharp domestic politics and constant surveillance beneath formal piety.',
       },
       {
         id: 'tht-4',
@@ -551,21 +551,21 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         cpDelta: -12,
         isListedArchetype: true,
         summary:
-          'TBD',
+          'An influential architect holding sweeping state authority and armored privilege, constantly managing rivalries, treason rumors, and guarded secrets.',
       },
       {
         id: 'tht-5',
-        title: "TBD",
+        title: 'Colonies Survivor',
         cpDelta: 11,
         summary:
-          'TBD',
+          'A hardened laborer enduring barren wasteland outposts, relying on quiet solidarity and stubborn grit to outlast impossible conditions.',
       },
       {
         id: 'tht-6',
-        title: 'TBD',
+        title: 'Martha Network Cook',
         cpDelta: 9,
         summary:
-          'TBD',
+          'A resourceful domestic steward using invisible access to kitchens, corridors, and gossip streams to quietly move supplies and protect allies.',
       },
     ],
   },
@@ -580,7 +580,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         cpDelta: -10,
         isListedArchetype: true,
         summary:
-          'TBD',
+          'An inheritor of the storied Bennett bloodline with deep ancestral grimoires, potent spirit-channeling talent, and centuries of Mystic Falls obligations.',
       },
       {
         id: 'tvd-2',
@@ -588,7 +588,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         cpDelta: -8,
         isListedArchetype: true,
         summary:
-          'TBD',
+          'A rare witch born without native magic who absorbs power straight from enchanted objects and rival spells, balancing immense potential against covens’ distrust.',
       },
       {
         id: 'tvd-3',
@@ -596,28 +596,28 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         cpDelta: -11,
         isListedArchetype: true,
         summary:
-          'TBD',
+          'An immortal predator endowed with supernatural speed, strength, healing, and mental compulsion, forever managing daylight rings, vervain, and bloodlust.',
       },
       {
         id: 'tvd-4',
-        title: 'TBD',
+        title: 'Untriggered Werewolf',
         cpDelta: 9,
         summary:
-          'TBD',
+          'A hot-tempered youth carrying dormant pack heritage, bracing against mounting dread over a curse waiting for a single fatal mistake.',
       },
       {
         id: 'tvd-5',
-        title: 'TBD',
+        title: 'Town Council Intern',
         cpDelta: 10,
         summary:
-          'TBD',
+          'A sharp-eyed civic rookie sorting historic founder ledgers, noticing strange hospital cover-ups while armed only with vervain trinkets and courage.',
       },
       {
         id: 'tvd-6',
-        title: 'TBD',
+        title: 'Curse-Bound Tourist',
         cpDelta: 8,
         summary:
-          'TBD',
+          'An ordinary traveler passing through Mystic Falls at the worst possible equinox, tangled in ancient blood oaths you barely understand.',
       },
     ],
   },
@@ -632,42 +632,42 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         cpDelta: -8,
         isListedArchetype: true,
         summary:
-          'TBD',
+          'An ambitious scholar walking the gothic halls of the Academy of Unseen Arts, studying summoning circles, alchemy, and cutthroat coven politics.',
       },
       {
         id: 'caos-2',
-        title: 'TBD',
+        title: 'Baxter High Occultist',
         cpDelta: -4,
         summary:
-          'TBD',
+          'A clever mortal sleuth investigating Greendale’s strange disappearances alongside friends, relying on grit, banned books, and stubborn curiosity.',
       },
       {
         id: 'caos-3',
-        title: 'TBD',
+        title: 'Hedge Coven Herbalist',
         cpDelta: -5,
         summary:
-          'TBD',
+          'An independent rustic practitioner weaving protective charms and healing poultices far outside the Church of Night’s rigid hierarchy.',
       },
       {
         id: 'caos-4',
-        title: 'TBD',
+        title: 'Cursed Familiar',
         cpDelta: 8,
         summary:
-          'TBD',
+          'A sharp-witted guardian spirit bound to watch over reckless young witches, trading heavy firepower for keen senses and eerie instincts.',
       },
       {
         id: 'caos-5',
-        title: 'TBD',
+        title: 'Cerberus Books Clerk',
         cpDelta: 9,
         summary:
-          'TBD',
+          'A nervous night-shift clerk shelving unsettling occult paperbacks while eccentric witches and haunted townsfolk wander past the register.',
       },
       {
         id: 'caos-6',
-        title: 'TBD',
+        title: 'Eldritch Tunnels Drifter',
         cpDelta: 10,
         summary:
-          'TBD',
+          'A lost wanderer escaping the whispering mines below Greendale, carrying fragmented nightmares and stubborn survival instincts.',
       },
     ],
   },
@@ -682,42 +682,42 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         cpDelta: -8,
         isListedArchetype: true,
         summary:
-          'TBD',
+          'A transplanted Earth student reborn into the System’s world with a head start in knowledge, hidden unique skills, and looming political entanglements.',
       },
       {
         id: 'kumo-2',
-        title: 'TBD',
+        title: 'Human Mage Knight',
         cpDelta: -6,
         summary:
-          'TBD',
+          'A disciplined frontier warrior blending sword forms with structured System magic while guarding trade roads against dungeon outbreaks.',
       },
       {
         id: 'kumo-3',
-        title: 'TBD',
+        title: 'Demon Realm Scout',
         cpDelta: -7,
         summary:
-          'TBD',
+          'An agile infiltrator adapted to harsh volcanic territories, combining stealth skills and monster-tracking wits amidst escalating war.',
       },
       {
         id: 'kumo-4',
-        title: 'TBD',
+        title: 'Upper Stratum Hatchling',
         cpDelta: 10,
         summary:
-          'TBD',
+          'A fragile newborn monster scrambling across the Great Elroe Labyrinth, relying on webcraft, scavenging, and sheer panic to earn every single level.',
       },
       {
         id: 'kumo-5',
-        title: 'TBD',
+        title: 'Church Tithe Villager',
         cpDelta: 9,
         summary:
-          'TBD',
+          'A humble rural laborer scraping by under strict divine-religion taxes and distant rumors of colossal beasts stirring underground.',
       },
       {
         id: 'kumo-6',
-        title: 'TBD',
+        title: 'Caravan Guard Recruit',
         cpDelta: 8,
         summary:
-          'TBD',
+          'An underpaid escort waving a dull iron spear along monster-infested passes, hoping experience points arrive faster than trouble.',
       },
     ],
   },
@@ -905,24 +905,24 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       },
       {
         id: '12m-4',
-        title: 'TBD',
+        title: 'Splinter Lab Test Subject',
         cpDelta: 8,
         summary:
-          'TBD',
+          'An unstable volunteer surviving experimental temporal jumps with aching static memory, hazy timeline bleed, and minimal protective gear.',
       },
       {
         id: '12m-5',
         title: 'Timeline-Locked Trophy',
         cpDelta: 9,
         summary:
-          'TBD',
+          'A displaced bystander tethered to an unyielding paradox point, pursued by enigmatic Watchers while carrying fragmented echoes of erased decades.',
       },
       {
         id: '12m-6',
         title: 'Titan Citadel Attendant',
         cpDelta: 7,
         summary:
-          'TBD',
+          'A weary courier serving deep inside the fortress of Titan, quietly memorizing corridors and prophecies while dreaming of slipping out.',
       },
     ],
   },
@@ -956,24 +956,24 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       },
       {
         id: 'LostGirl-4',
-        title: 'TBD',
+        title: 'Unaligned Street Fae',
         cpDelta: 10,
         summary:
-          'TBD',
+          'A stubborn independent caught between Light and Dark clan recruiters, juggling unpaid favors and perilous turf rules just to stay free.',
       },
       {
         id: 'LostGirl-5',
-        title: 'TBD',
+        title: 'Dal Riata Regular',
         cpDelta: 9,
         summary:
-          'TBD',
+          'An observant bartender or local gossip witnessing supernatural brawls every weekend while trying to keep ordinary tabs paid and glass intact.',
       },
       {
         id: 'LostGirl-6',
         title: 'Norn-Marked Thrall',
         cpDelta: 8,
         summary:
-          'TBD',
+          'A reluctant pawn bearing a faint mystic mark, drawn into tangled prophecies and tense bargains that demand sharp wit to unwind.',
       },
     ],
   },
@@ -992,17 +992,17 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       },
       {
         id: 'shield-hero-2',
-        title: 'TBD',
+        title: 'Melromarc Guild Adventurer',
         cpDelta: -5,
         summary:
-          'TBD',
+          'A reliable frontier specialist earning steady coin hunting wave beasts, repairing party gear, and trading hard-won regional maps.',
       },
       {
         id: 'shield-hero-3',
-        title: 'TBD',
+        title: 'Siltvelt Envoy',
         cpDelta: -6,
         summary:
-          'TBD',
+          'A shrewd diplomatic representative skilled in court etiquette, demi-human alliances, and maneuvering around hostile religious factions.',
       },
       {
         id: 'shield-hero-4',
@@ -1010,21 +1010,21 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         cpDelta: 12,
         isListedArchetype: true,
         summary:
-          'TBD',
+          'A fiercely resilient demi-human survivor fighting to reclaim freedom and dignity amidst Wave disasters and prejudiced noble courts.',
       },
       {
         id: 'shield-hero-5',
-        title: 'TBD',
+        title: 'Wave Refugee',
         cpDelta: 10,
         summary:
-          'TBD',
+          'A displaced townsfolk fleeing shattered border villages, relying on resourcefulness, communal solidarity, and stubborn hope.',
       },
       {
         id: 'shield-hero-6',
-        title: 'TBD',
+        title: 'Royal Court Scapegoat',
         cpDelta: 11,
         summary:
-          'TBD',
+          'A freshly summoned outsider saddled with hostile rumors and skimpy starting gear, forced to earn every scrap of trust the hard way.',
       },
     ],
   },
@@ -1051,31 +1051,31 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       },
       {
         id: 'witcher-3',
-        title: 'TBD',
+        title: 'Oxenfurt Scholar',
         cpDelta: -5,
         summary:
-          'TBD',
+          'An educated researcher versed in monster bestiaries, alchemy formulas, and continental history, handy with contracts and stubborn skepticism.',
       },
       {
         id: 'witcher-4',
-        title: 'TBD',
+        title: 'Velen Peasant',
         cpDelta: 11,
         summary:
-          'TBD',
+          'A tough boglands survivor enduring war-torn mud villages, hungry drowners, and ruthless tax collectors with nothing but grit.',
       },
       {
         id: 'witcher-5',
-        title: 'TBD',
+        title: 'Scoia’tael Fugitive',
         cpDelta: 8,
         summary:
-          'TBD',
+          'A wary forest guerrilla hiding among wary elder-folk camps, trading open safety for sharp archery and survival paranoia.',
       },
       {
         id: 'witcher-6',
-        title: 'TBD',
+        title: 'Cursed Noble Heir',
         cpDelta: 7,
         summary:
-          'TBD',
+          'A fallen aristocrat burdened by a lingering family hex, stripped of estates and forced to barter secrets for witcher aid.',
       },
     ],
   },
@@ -1098,35 +1098,35 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         cpDelta: -4,
         isListedArchetype: true,
         summary:
-          'TBD',
+          'A jaded attendant walking echoing asylum corridors, keeping steady nerves through erratic staff politics, flickering bulbs, and whispered hauntings.',
       },
       {
         id: 'ahs-3',
         title: 'Occult Detective',
         cpDelta: -6,
         summary:
-          'TBD',
+          'A sharp-eyed investigator tracking cursed artifacts, unsolved disappearances, and sinister local legends across uncanny American towns.',
       },
       {
         id: 'ahs-4',
-        title: 'TBD',
+        title: 'Haunted House Buyer',
         cpDelta: 9,
         summary:
-          'TBD',
+          'An unsuspecting newcomer who signed the deed for a gorgeous bargain manor before learning the ghosts refuse to let tenants leave.',
       },
       {
         id: 'ahs-5',
-        title: 'TBD',
+        title: 'Freakshow Stagehand',
         cpDelta: 10,
         summary:
-          'TBD',
+          'A loyal backstage worker rigging canvas tents and guarding eccentric performers from nosy townsfolk and escalating tragedies.',
       },
       {
         id: 'ahs-6',
-        title: 'TBD',
+        title: 'Coven Probationer',
         cpDelta: 8,
         summary:
-          'TBD',
+          'A nervous rookie witch barely controlling one unpredictable talent while older sisters test your loyalty every single night.',
       },
     ],
   },
@@ -1165,21 +1165,21 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         cpDelta: 9,
         isListedArchetype: true,
         summary:
-          'TBD',
+          'A grimly disciplined novice enduring brutal training to wield the Agiel and bind gifted mages, balancing fearsome resilience with buried humanity.',
       },
       {
         id: 'sot-5',
-        title: "Sisters of the Dark",
+        title: 'Sisters of the Dark',
         cpDelta: 12,
         summary:
-          'TBD',
+          'An ambitious sorceress entangled in secret covenants tied to the Keeper, trading ruthless cunning and dark magic amidst dangerous betrayals.',
       },
       {
         id: 'sot-6',
         title: 'Sisters of the Light',
         cpDelta: 10,
         summary:
-          'TBD',
+          'A dedicated scholar of the Palace of the Prophets mastering subtle Han control, patience, and centuries-old prophetic archives.',
       },
     ],
   },
@@ -1190,24 +1190,24 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
     origins: [
       {
         id: 'lexx-1',
-        title: 'TBD',
+        title: 'Cluster Archivist',
         cpDelta: -6,
         summary:
-          'TBD',
+          'A calculating technician maintaining bizarre bio-mechanical terminals across the League of Twenty Thousand Planets, skilled at escaping purges.',
       },
       {
         id: 'lexx-2',
-        title: 'TBD',
+        title: 'Brunnen-G Warrior',
         cpDelta: -8,
         summary:
-          'TBD',
+          'A poised, lethal fighter carrying ancient martial poise and haunting resilience from a civilization that dared defy His Shadow.',
       },
       {
         id: 'lexx-3',
-        title: 'TBD',
+        title: 'Freighter Engineer',
         cpDelta: -3,
         summary:
-          'TBD',
+          'A practical salvage mechanic patching leaky hulls and erratic organic controls across absurd corners of the Light Universe.',
       },
       {
         id: 'lexx-4',
@@ -1215,21 +1215,21 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         cpDelta: 12,
         isListedArchetype: true,
         summary:
-          'TBD',
+          'A fiercely stubborn survivor subjected to bizarre Cluster tribunal decrees, escaping tyrannical machinery through daring grit and uncanny luck.',
       },
       {
         id: 'lexx-5',
-        title: 'TBD',
+        title: 'Janitor Class 4',
         cpDelta: 10,
         summary:
-          'TBD',
+          'A perpetually overwhelmed maintenance worker cleaning giant corridors while somehow stumbling into cosmic crises and stolen starships.',
       },
       {
         id: 'lexx-6',
-        title: 'TBD',
+        title: 'Cluster Debtor',
         cpDelta: 9,
         summary:
-          'TBD',
+          'An unlucky citizen buried under absurd bureaucratic citations, running fast to stay clear of organ-tax courts and insectoid patrols.',
       },
     ],
   },
@@ -1272,17 +1272,17 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       },
       {
         id: 'Stargate-5',
-        title: 'TBD',
+        title: 'Off-World Villager',
         cpDelta: 11,
         summary:
-          'TBD',
+          'A resourceful agrarian colonist tending quiet fields beside an ancient stone ring, startled when shimmering wormholes bring sudden armies.',
       },
       {
         id: 'Stargate-6',
-        title: 'TBD',
+        title: 'Goa’uld Jaffa Conscript',
         cpDelta: 9,
         summary:
-          'TBD',
+          'A young recruit questioning harsh false-god masters, carrying meager equipment alongside quiet determination to claim true freedom.',
       },
     ],
   },
@@ -1297,42 +1297,42 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         cpDelta: -9,
         isListedArchetype: true,
         summary:
-          'TBD',
+          'A skilled neural-link pilot operating a hybrid Na’vi body across Pandora’s wild canopy, blending scientific training with growing tribal loyalty.',
       },
       {
         id: 'Avatar-2',
         title: 'Omatikaya Ikran',
         cpDelta: -8,
         summary:
-          'TBD',
+          'An agile cliff-dwelling hunter bonded with a mountain banshee, soaring effortlessly across floating arches and fiercely defending Eywa’s balance.',
       },
       {
         id: 'Avatar-3',
-        title: 'TBD',
+        title: 'Bio-Lab Field Botanist',
         cpDelta: -7,
         summary:
-          'TBD',
+          'A curious scientist charting Pandora’s glowing fungal networks, carrying rugged sample kits and deep empathy for the living moon.',
       },
       {
         id: 'Avatar-4',
-        title: 'TBD',
+        title: 'Hell’s Gate Cargo Grunt',
         cpDelta: 9,
         summary:
-          'TBD',
+          'An exhausted contractor hauling heavy ore crates inside choked toxic mist, scrambling to keep oxygen masks sealed when alarms blare.',
       },
       {
         id: 'Avatar-5',
-        title: 'TBD',
+        title: 'Reef Clan Gatherer',
         cpDelta: 7,
         summary:
-          'TBD',
+          'A patient free-diver harvesting coastal flora and shells along shallow coral lagoons, far from heavy off-world weaponry.',
       },
       {
         id: 'Avatar-6',
-        title: 'TBD',
+        title: 'RDA Intern Analyst',
         cpDelta: 8,
         summary:
-          'TBD',
+          'A freshly transferred desk clerk staring at escalating conflict metrics from behind thin prefab glass as tensions erupt outside.',
       },
     ],
   },
@@ -1347,42 +1347,42 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         cpDelta: -6,
         isListedArchetype: true,
         summary:
-          'TBD',
+          'A quick-witted teen who somehow makes it past graduation in Sunnydale, balancing homework, sharp banter, and unexpected midnight stakes.',
       },
       {
         id: 'buffy-2',
         title: 'Hellgod',
         cpDelta: -7,
         summary:
-          'TBD',
+          'A deposed dimensional sovereign radiating overwhelming mystical presence and arrogance while navigating a mortal shell full of fragile limitations.',
       },
       {
         id: 'buffy-3',
-        title: 'TBD',
+        title: 'Watcher Field Librarian',
         cpDelta: -8,
         summary:
-          'TBD',
+          'A deeply read archivist fluent in dusty demonology tomes, prophecy translation, and quietly supplying reckless heroes with vital intel.',
       },
       {
         id: 'buffy-4',
-        title: "TBD",
+        title: 'Vengeance Demon Rookie',
         cpDelta: 9,
         summary:
-          'TBD',
+          'A dramatic wish-granter still learning cosmic fine print, turning minor breakups into messy supernatural headaches.',
       },
       {
         id: 'buffy-5',
-        title: 'TBD',
+        title: 'Bronze Barista',
         cpDelta: 8,
         summary:
-          'TBD',
+          'A sleepy night-shift worker sweeping up broken pool cues while oddly pale regulars vanish into misty alleys right outside.',
       },
       {
         id: 'buffy-6',
-        title: "TBD",
+        title: 'Initiative Lab Tech',
         cpDelta: 10,
         summary:
-          'TBD',
+          'A flustered junior engineer monitoring flickering subterranean cages, realizing way too late that brass orders miss the supernatural picture.',
       },
     ],
   },
@@ -1404,35 +1404,35 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         title: 'Numbered Chanel',
         cpDelta: -5,
         summary:
-          'TBD',
+          'A hyper-competitive sorority insider armed with immaculate outfits, ruthless gossip networks, and absurdly dramatic crisis management.',
       },
       {
         id: 'ScreamQueens-3',
-        title: 'TBD',
+        title: 'Campus True-Crime Podcaster',
         cpDelta: -6,
         summary:
-          'TBD',
+          'An obsessed amateur sleuth tracking masked killer clues, secret diaries, and chaotic dean announcements with surprising nerve.',
       },
       {
         id: 'ScreamQueens-4',
         title: 'Numbered Chanel Attendant',
         cpDelta: 8,
         summary:
-          'TBD',
+          'An endlessly put-upon pledge juggling impossible coffee orders, bizarre house rules, and dodging suspiciously sharp props every evening.',
       },
       {
         id: 'ScreamQueens-5',
-        title: 'TBD',
+        title: 'Dorm Night Security',
         cpDelta: 9,
         summary:
-          'TBD',
+          'An underpaid flashlight guard wandering dimly lit halls during absurd campus curfews with zero backup and terrible intuition.',
       },
       {
         id: 'ScreamQueens-6',
-        title: 'TBD',
+        title: 'Transfer Student',
         cpDelta: 10,
         summary:
-          'TBD',
+          'A bewildered newcomer arriving mid-semester during peak sorority warfare, trying to graduate without becoming a dramatic headline.',
       },
     ],
   },
@@ -1455,35 +1455,35 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         cpDelta: -8,
         isListedArchetype: true,
         summary:
-          'TBD',
+          'A covert harmonic rebel slipping past military wards using stolen disguises, subversive vocal charms, and fiercely coordinated cell networks.',
       },
       {
         id: 'mfs-3',
-        title: 'TBD',
+        title: 'Fort Salem Cadet',
         cpDelta: -7,
         summary:
-          'TBD',
+          'A disciplined recruit training daily in battle chants, Salvo cords, and tactical weather-weaving beneath watchful drill instructors.',
       },
       {
         id: 'mfs-4',
-        title: 'TBD',
+        title: 'Biddy Attendant',
         cpDelta: 8,
         summary:
-          'TBD',
+          'A selfless caretaker linked to elder commanders inside quiet infirmary wings, preserving ancient songs while carrying heavy burdens.',
       },
       {
         id: 'mfs-5',
-        title: 'TBD',
+        title: 'Dodger Runaway',
         cpDelta: 11,
         summary:
-          'TBD',
+          'A wary unregistered witch living off-grid outside federal borders, dodging scrying patrols with makeshift wards and fast boots.',
       },
       {
         id: 'mfs-6',
-        title: 'TBD',
+        title: 'Civilian Witness',
         cpDelta: 7,
         summary:
-          'TBD',
+          'An ordinary citizen startled awake by strange sonic anomalies, dragged into fierce national debates between army loyalty and dissent.',
       },
     ],
   },
@@ -1518,24 +1518,24 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       },
       {
         id: 't100-4',
-        title: 'TBD',
+        title: 'Sky People Drop-Ship Kid',
         cpDelta: 10,
         summary:
-          'TBD',
+          'A startled orbital teen dumped onto glowing radioactive forests with zero adult guidance, fierce rival tribes, and fading radio batteries.',
       },
       {
         id: 't100-5',
-        title: 'TBD',
+        title: 'Grounder Scout',
         cpDelta: 9,
         summary:
-          'TBD',
+          'A nimble woodland tracker patrolling contested clan borders with scavenged blades, sharp silence, and iron clan loyalty.',
       },
       {
         id: 't100-6',
-        title: 'TBD',
+        title: 'Rad-Zone Scavenger',
         cpDelta: 11,
         summary:
-          'TBD',
+          'A desperate loner combing crumbling highway wrecks for clean filters and tinned rations while watching storms roll red across the horizon.',
       },
     ],
   },
@@ -1554,38 +1554,38 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       },
       {
         id: 'bob-2',
-        title: 'TBD',
+        title: 'GUPPI Core Architect',
         cpDelta: -6,
         summary:
-          'TBD',
+          'A brilliant probe engineer specializing in virtual habitat sims, autofactory scheduling, and crisp orbital navigation calculations.',
       },
       {
         id: 'bob-3',
-        title: 'TBD',
+        title: 'Colony Ship Specialist',
         cpDelta: -5,
         summary:
-          'TBD',
+          'A steady systems officer guiding fragile cryo-sleep transports toward fresh habitable worlds while debugging stubborn hull failures.',
       },
       {
         id: 'bob-4',
-        title: 'TBD',
+        title: 'Frozen Cryo-Candidate',
         cpDelta: 10,
         summary:
-          'TBD',
+          'A displaced Earth citizen waking decades late in an unfamiliar orbital era, rebuilding life from scratch with nothing but curiosity.',
       },
       {
         id: 'bob-5',
-        title: 'TBD',
+        title: 'Deltan Settlement Hand',
         cpDelta: 7,
         summary:
-          'TBD',
+          'A grounded pioneer working wooden huts and primitive traps under vast foreign skies, gradually unraveling cryptic metallic watchers.',
       },
       {
         id: 'bob-6',
-        title: 'TBD',
+        title: 'Faith-Tech Mechanic',
         cpDelta: 8,
         summary:
-          'TBD',
+          'A cautious orbital worker scraping by under tense faction politics and dwindling fuel reserves while dreaming of peaceful open stars.',
       },
     ],
   },
@@ -1604,38 +1604,38 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
       },
       {
         id: 'PrimalHunter-2',
-        title: 'TBD',
+        title: 'Apex Beast Hunter',
         cpDelta: -9,
         summary:
-          'TBD',
+          'A lethal solitary tracker thriving deep inside freshly merged tutorial forests, wielding sharp perception, steady bows, and relentless instinct.',
       },
       {
         id: 'PrimalHunter-3',
         title: 'Order of the Viper Scribe',
         cpDelta: -8,
         summary:
-          'TBD',
+          'A meticulous scholar transcribing potent runes, beast anatomies, and primordial secrets for the secretive halls of the Order of the Viper.',
       },
       {
         id: 'PrimalHunter-4',
-        title: 'TBD',
+        title: 'Haven Town Crafter',
         cpDelta: 9,
         summary:
-          'TBD',
+          'A practical newcomer hammering starter armor and brewing minor potions behind palisade walls while monsters prowl just past the treeline.',
       },
       {
         id: 'PrimalHunter-5',
-        title: 'TBD',
+        title: 'Tutorial Camp Survivor',
         cpDelta: 8,
         summary:
-          'TBD',
+          'A rattled earthling clinging tightly to makeshift shelters and party rations, fighting sheer panic to adapt before the tutorial closes.',
       },
       {
         id: 'PrimalHunter-6',
-        title: 'TBD',
+        title: 'Dungeon Errand Runner',
         cpDelta: 10,
         summary:
-          'TBD',
+          'A scrappy rookie hauling glowing mana cores and spare arrows for stronger guilds while hoping to unlock a decent class evolution.',
       },
     ],
   },

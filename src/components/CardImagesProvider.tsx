@@ -5,6 +5,15 @@ import {
   putCardImage,
   type CardImageRecord,
 } from '../utils/cardImageStore';
+import {
+  deleteFromDevFolder,
+  fetchDevFolderImages,
+  mergeFolderAndIndexedDbImages,
+  resolveBundledFolderImages,
+  saveBlobToDevFolder,
+  saveUrlToDevFolder,
+  type FolderCardImage,
+} from '../utils/cardImageFolder';
 import { CardImageModal } from './CardImageModal';
 
 export interface ResolvedCardImage {
@@ -14,6 +23,7 @@ export interface ResolvedCardImage {
   focalX: number;
   focalY: number;
   updatedAt: string;
+  source?: 'folder' | 'indexeddb';
 }
 
 interface EditorTarget {
@@ -38,7 +48,7 @@ const CardImagesContext = createContext<CardImagesContextValue>({
 function resolveRecord(
   record: CardImageRecord,
   objectUrlMap: Map<string, string>
-): ResolvedCardImage | null {
+): FolderCardImage | null {
   if (record.mode === 'url' && record.url) {
     return {
       entryId: record.entryId,
@@ -47,6 +57,7 @@ function resolveRecord(
       focalX: record.focalX,
       focalY: record.focalY,
       updatedAt: record.updatedAt,
+      source: 'indexeddb',
     };
   }
   if (record.mode === 'blob' && record.blob) {
@@ -62,29 +73,39 @@ function resolveRecord(
       focalX: record.focalX,
       focalY: record.focalY,
       updatedAt: record.updatedAt,
+      source: 'indexeddb',
     };
   }
   return null;
 }
 
 export const CardImagesProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [images, setImages] = useState<Map<string, ResolvedCardImage>>(() => new Map());
+  const [images, setImages] = useState<Map<string, ResolvedCardImage>>(
+    () => resolveBundledFolderImages()
+  );
   const [storagePersistent, setStoragePersistent] = useState(true);
   const [editorTarget, setEditorTarget] = useState<EditorTarget | null>(null);
   const objectUrlsRef = useRef<Map<string, string>>(new Map());
 
   useEffect(() => {
     let cancelled = false;
-    loadAllCardImages().then(({ records, persistent }) => {
-      if (cancelled) return;
-      setStoragePersistent(persistent);
-      const resolved = new Map<string, ResolvedCardImage>();
-      for (const [id, rec] of records.entries()) {
-        const entry = resolveRecord(rec, objectUrlsRef.current);
-        if (entry) resolved.set(id, entry);
+    const bundled = resolveBundledFolderImages();
+
+    Promise.all([fetchDevFolderImages(), loadAllCardImages()]).then(
+      ([devFolder, idbResult]) => {
+        if (cancelled) return;
+        const folderMap = devFolder ?? bundled;
+        const idbMap = new Map<string, FolderCardImage>();
+        for (const [id, rec] of idbResult.records.entries()) {
+          const entry = resolveRecord(rec, objectUrlsRef.current);
+          if (entry) idbMap.set(id, entry);
+        }
+        const merged = mergeFolderAndIndexedDbImages(folderMap, idbMap);
+        setStoragePersistent(devFolder !== null || idbResult.persistent);
+        setImages(merged);
       }
-      setImages(resolved);
-    });
+    );
+
     const urlsMap = objectUrlsRef.current;
     return () => {
       cancelled = true;
@@ -104,8 +125,38 @@ export const CardImagesProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     setEditorTarget({ entryId, title });
   }, []);
 
+  const revokeObjectUrl = (entryId: string) => {
+    const previousUrl = objectUrlsRef.current.get(entryId);
+    if (previousUrl) {
+      URL.revokeObjectURL(previousUrl);
+      objectUrlsRef.current.delete(entryId);
+    }
+  };
+
   const saveBlobImage = useCallback(
     async (entryId: string, blob: Blob, focalX: number, focalY: number) => {
+      const folderResult = await saveBlobToDevFolder(entryId, blob, focalX, focalY);
+      if (folderResult.saved && folderResult.src) {
+        await deleteCardImage(entryId);
+        revokeObjectUrl(entryId);
+        setStoragePersistent(true);
+        const updatedAt = folderResult.updatedAt ?? new Date().toISOString();
+        setImages((prev) => {
+          const next = new Map(prev);
+          next.set(entryId, {
+            entryId,
+            mode: 'blob',
+            src: folderResult.src!,
+            focalX,
+            focalY,
+            updatedAt,
+            source: 'folder',
+          });
+          return next;
+        });
+        return;
+      }
+
       const record: CardImageRecord = {
         entryId,
         mode: 'blob',
@@ -117,11 +168,7 @@ export const CardImagesProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       const { persisted } = await putCardImage(record);
       setStoragePersistent(persisted);
 
-      const previousUrl = objectUrlsRef.current.get(entryId);
-      if (previousUrl) {
-        URL.revokeObjectURL(previousUrl);
-        objectUrlsRef.current.delete(entryId);
-      }
+      revokeObjectUrl(entryId);
       const nextUrl = URL.createObjectURL(blob);
       objectUrlsRef.current.set(entryId, nextUrl);
 
@@ -134,6 +181,7 @@ export const CardImagesProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           focalX,
           focalY,
           updatedAt: record.updatedAt,
+          source: 'indexeddb',
         });
         return next;
       });
@@ -143,6 +191,28 @@ export const CardImagesProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const saveUrlImage = useCallback(
     async (entryId: string, url: string, focalX: number, focalY: number) => {
+      const folderResult = await saveUrlToDevFolder(entryId, url, focalX, focalY);
+      if (folderResult.saved) {
+        await deleteCardImage(entryId);
+        revokeObjectUrl(entryId);
+        setStoragePersistent(true);
+        const updatedAt = folderResult.updatedAt ?? new Date().toISOString();
+        setImages((prev) => {
+          const next = new Map(prev);
+          next.set(entryId, {
+            entryId,
+            mode: 'url',
+            src: url.trim(),
+            focalX,
+            focalY,
+            updatedAt,
+            source: 'folder',
+          });
+          return next;
+        });
+        return;
+      }
+
       const record: CardImageRecord = {
         entryId,
         mode: 'url',
@@ -154,11 +224,7 @@ export const CardImagesProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       const { persisted } = await putCardImage(record);
       setStoragePersistent(persisted);
 
-      const previousUrl = objectUrlsRef.current.get(entryId);
-      if (previousUrl) {
-        URL.revokeObjectURL(previousUrl);
-        objectUrlsRef.current.delete(entryId);
-      }
+      revokeObjectUrl(entryId);
 
       setImages((prev) => {
         const next = new Map(prev);
@@ -169,6 +235,7 @@ export const CardImagesProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           focalX,
           focalY,
           updatedAt: record.updatedAt,
+          source: 'indexeddb',
         });
         return next;
       });
@@ -177,12 +244,8 @@ export const CardImagesProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   );
 
   const removeImage = useCallback(async (entryId: string) => {
-    await deleteCardImage(entryId);
-    const previousUrl = objectUrlsRef.current.get(entryId);
-    if (previousUrl) {
-      URL.revokeObjectURL(previousUrl);
-      objectUrlsRef.current.delete(entryId);
-    }
+    await Promise.all([deleteFromDevFolder(entryId), deleteCardImage(entryId)]);
+    revokeObjectUrl(entryId);
     setImages((prev) => {
       if (!prev.has(entryId)) return prev;
       const next = new Map(prev);

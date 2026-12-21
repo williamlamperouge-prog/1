@@ -602,7 +602,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Fantasy',
     cpDelta: 0,
     description:
-      'TBD',
+      'A cyclical high-fantasy age where the One Power is split into tainted saidin and pure saidar, rival kingdoms maneuver beneath the White Tower, and the Shadow stirs toward the Last Battle.',
   },
   {
     id: 'set-univ-culture',
@@ -612,7 +612,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Sci-Fi',
     cpDelta: -8,
     description:
-      'TBD',
+      'A post-scarcity galactic utopia run by benevolent, godlike AI Minds aboard Orbitals and GSVs, where disease and poverty are extinct and excitement is found on the edges through Contact and Special Circumstances.',
   },
   {
     id: 'set-univ-eclipse-phase',
@@ -622,7 +622,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Sci-Fi',
     cpDelta: 4,
     description:
-      'TBD',
+      'A gritty transhuman solar system where humanity survived the FALL as digitized egos swapping morphs, policing existential threats like the TITANs, exsurgent virus, and hypercorp conspiracies.',
   },
   {
     id: 'set-univ-hazbin-hotel',
@@ -632,7 +632,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Fantasy',
     cpDelta: 2,
     description:
-      'TBD',
+      'A chaotic, musical afterlife centered on Pentagram City in Hell’s Pride Ring, ruled by eccentric Overlords, turf-warring Sinners, annual Exterminations, and an unlikely redemption hotel.',
   },
   {
     id: 'set-univ-dune',
@@ -642,7 +642,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Sci-Fi',
     cpDelta: 3,
     description:
-      'TBD',
+      'A feudal interstellar imperium built around the desert planet Arrakis and its irreplaceable spice melange, where Great Houses, Bene Gesserit schemers, Mentats, and Guild Navigators fight for survival.',
   },
   {
     id: 'set-univ-riordanverse',
@@ -652,7 +652,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Fantasy',
     cpDelta: 0,
     description:
-      'TBD',
+      'Modern Earth layered with living Greek, Roman, Norse, and Egyptian mythology hidden behind the Mist, where demigods train at secret camps and undertake perilous quests to prevent divine catastrophes.',
   },
   {
     id: 'set-univ-pokegirl',
@@ -662,7 +662,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Anime & Isekai',
     cpDelta: 0,
     description:
-      'TBD',
+      'An alternate modern setting transformed by the Threshold, where humans coexist with elemental monster-kin companions, licensed Tamers, wild habitats, and shifting civic alliances.',
   },
   {
     id: 'set-univ-mge',
@@ -672,7 +672,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Fantasy',
     cpDelta: 2,
     description:
-      'TBD',
+      'A sprawling fantasy continent reshaped by mana-infused monster species, rival kingdoms of the Order and Demon Realm, enchanted ruins, and shifting cultural frontiers.',
   },
   {
     id: 'set-univ-magicians',
@@ -682,7 +682,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Fantasy',
     cpDelta: 3,
     description:
-      'TBD',
+      'A sharp, unforgiving urban fantasy anchored by Brakebills University, underground hedge-witch networks, and the perilous doorway realms of Fillory where magic always demands a price.',
   },
   {
     id: 'set-univ-gor',
@@ -692,7 +692,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Sci-Fi',
     cpDelta: 4,
     description:
-      'TBD',
+      'The Counter-Earth world of towering cylinder cities, fierce Tarnsmen, wandering tribes, and strict caste traditions orbiting far from modern Earth’s laws.',
   },
   {
     id: 'set-univ-handmaids-tale',
@@ -702,7 +702,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Sci-Fi',
     cpDelta: 4,
     description:
-      'TBD',
+      'A stark, authoritarian dystopia where oppressive state surveillance, rigid social castes, and underground Mayday resistance networks turn every conversation into a survival test.',
   },
   {
     id: 'set-univ-vampire-diaries',
@@ -712,7 +712,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Fantasy',
     cpDelta: 2,
     description:
-      'TBD',
+      'A supernatural small-town drama centered on Mystic Falls, filled with ancient vampire bloodlines, secretive witch covens, werewolf packs, doppelgangers, and centuries-old curses.',
   },
   {
     id: 'set-univ-sabrina',
@@ -722,7 +722,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Fantasy',
     cpDelta: 2,
     description:
-      'TBD',
+      'A moody occult town caught between mortal high-school life and the Church of Night, where covens bargain with dark spirits, celestial courts, and eldritch terrors beneath Greendale.',
   },
   {
     id: 'set-univ-kumo-desu',
@@ -732,7 +732,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Anime & Isekai',
     cpDelta: 4,
     description:
-      'TBD',
+      'A brutal LitRPG fantasy world wrapped in a divine System of skills, titles, and labyrinth floors, where monsters evolve through ruthless survival and ancient gods pull hidden strings.',
   },
   {
     id: 'set-univ-exalted-creation',
@@ -742,7 +742,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Fantasy',
     cpDelta: 3,
     description:
-      'TBD',
+      'A mythic flat world of vast elemental poles ruled by the Realm’s Dragon-Blooded hosts, shimmering spirits, and returning Celestial Exalted capable of reshaping nations and legends.',
   },
   {
     id: 'set-univ-exalted-shadow',
@@ -752,7 +752,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Fantasy',
     cpDelta: 6,
     description:
-      'TBD',
+      'The blighted frontier where Deathlords command undead legions inside bleeding Shadowlands, while the twisted demon-prisons of Malfeas simmer beyond the edge of Creation.',
   },
   {
     id: 'set-univ-domination',
@@ -762,7 +762,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Sci-Fi',
     cpDelta: 5,
     description:
-      'TBD',
+      'A grim alternate history locked in total-war brinkmanship against an expansionist industrial empire, defined by espionage, resistance networks, and ruthless geopolitics.',
   },
   {
     id: 'set-univ-12-monkeys',
@@ -772,7 +772,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Sci-Fi',
     cpDelta: 3,
     description:
-      'TBD',
+      'A fractured temporal thriller where desperate survivors splinter backward through decades using experimental time machines to halt a world-ending plague and the Army of the Twelve Monkeys.',
   },
   {
     id: 'set-univ-lost-girl',
@@ -782,7 +782,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Fantasy',
     cpDelta: 1,
     description:
-      'TBD',
+      'A hidden urban society of Light and Dark Fae woven beneath modern cities, governed by clan treaties, succubus politics, rogue mercenaries, and ancient blood feuds.',
   },
   {
     id: 'set-univ-shield-hero',
@@ -792,7 +792,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Anime & Isekai',
     cpDelta: 3,
     description:
-      'TBD',
+      'A summoned-hero fantasy kingdom threatened by periodic Waves of Catastrophe, where court intrigue, legendary cardinal weapons, and distrustful factions test every ally.',
   },
   {
     id: 'set-univ-witcher',
@@ -802,7 +802,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Fantasy',
     cpDelta: 3,
     description:
-      'TBD',
+      'A war-scarred dark fantasy Continent haunted by post-Conjunction monsters, paranoid kings, scheming sorceresses, Scoia’tael guerrillas, and pragmatic mutated monster hunters.',
   },
   {
     id: 'set-univ-ahs',
@@ -812,7 +812,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Fantasy',
     cpDelta: 4,
     description:
-      'TBD',
+      'An eerie anthology-style America saturated with haunted estates, cursed asylums, secret covens, and urban legends that refuse to stay buried.',
   },
   {
     id: 'set-univ-sword-of-truth',
@@ -822,7 +822,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Fantasy',
     cpDelta: 2,
     description:
-      'TBD',
+      'A classic epic fantasy split across the Midlands, D’Hara, and the Imperial Order, driven by additive and subtractive magic, Confessors, Wizards, and strict philosophical conflicts.',
   },
   {
     id: 'set-univ-lexx',
@@ -832,7 +832,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Sci-Fi',
     cpDelta: 4,
     description:
-      'TBD',
+      'A surreal dark-comedy space opera across the Light and Dark Universes, featuring insectoid starships, bizarre tyranny, dead assassins, and planet-eating living vessels.',
   },
   {
     id: 'set-univ-stargate',
@@ -842,7 +842,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Sci-Fi',
     cpDelta: 0,
     description:
-      'TBD',
+      'Contemporary Earth secretly connected to hundreds of worlds via an ancient wormhole network, balancing military exploration against Goa’uld system lords, Replicators, and Ori zealots.',
   },
   {
     id: 'set-univ-avatar',
@@ -852,7 +852,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Sci-Fi',
     cpDelta: 0,
     description:
-      'TBD',
+      'The lush, bioluminescent moon Pandora orbiting Polyphemus, where Na’vi clans live in neural harmony with Eywa while off-world industrial forces contest its priceless minerals.',
   },
   {
     id: 'set-univ-buffy',
@@ -862,7 +862,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Fantasy',
     cpDelta: 2,
     description:
-      'TBD',
+      'A modern California town perched atop an active Hellmouth, where Slayers, Watchers, witches, vampires, and dry wit stand between ordinary teenagers and weekly apocalypses.',
   },
   {
     id: 'set-univ-scream-queens',
@@ -872,7 +872,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Fantasy',
     cpDelta: 1,
     description:
-      'TBD',
+      'A stylized, darkly satirical campus setting dominated by ruthless sorority hierarchies, eccentric administrators, viral gossip, and theatrical masked killers.',
   },
   {
     id: 'set-univ-fort-salem',
@@ -882,7 +882,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Fantasy',
     cpDelta: 2,
     description:
-      'TBD',
+      'An alternate United States where witches form the backbone of military defense, weaving harmonic vocal magic at Fort Salem while hunting insurgent Spree cells and ancient enemies.',
   },
   {
     id: 'set-univ-the-100',
@@ -892,7 +892,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Sci-Fi',
     cpDelta: 4,
     description:
-      'TBD',
+      'A post-apocalyptic Earth nearly a century after nuclear devastation, caught between orbital Ark survivors, fiercely territorial Grounder clans, and sealed Mountain bunkers.',
   },
   {
     id: 'set-univ-bobiverse',
@@ -902,7 +902,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Sci-Fi',
     cpDelta: -4,
     description:
-      'TBD',
+      'An expansive hard-sci-fi frontier led by replicated human intelligences aboard Von Neumann probes exploring star systems, defending nascent colonies, and engineering orbital megastructures.',
   },
   {
     id: 'set-univ-primal-hunter',
@@ -912,7 +912,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Fantasy',
     cpDelta: 4,
     description:
-      'TBD',
+      'A newly integrated multiverse governed by an impartial cosmic System, bursting with dungeons, primordial bloodlines, divine patrons, deadly beasts, and ruthless alchemy.',
   },
   // Expanded Multiverse Universes: Superhero & Grimdark (6)
   {
@@ -923,7 +923,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Superhero',
     cpDelta: 5,
     description:
-      'TBD',
+      'A cynical modern Earth reshaped by traumatic trigger events, parahuman gangs, corporate Protectorate PR, and world-breaking Endbringers looming on the horizon.',
   },
   {
     id: 'set-univ-ward',
@@ -933,7 +933,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Superhero',
     cpDelta: 4,
     description:
-      'TBD',
+      'The fragile post-apocalyptic reconstruction of Earth Gimel, where strained megacities, broken capes, and unsettled multiverse refugees navigate tenuous truces.',
   },
   {
     id: 'set-univ-marvel',
@@ -943,7 +943,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Superhero',
     cpDelta: 4,
     description:
-      'TBD',
+      'A bustling superhero universe stretching from New York street vigilantes to cosmic empires, mutant nations, mystic sorcerers, and reality-bending artifacts.',
   },
   {
     id: 'set-univ-dc',
@@ -953,7 +953,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Superhero',
     cpDelta: 4,
     description:
-      'TBD',
+      'A mythic superhero multiverse defined by iconic legacy heroes, ancient gods, lantern corps, hidden magical orders, and recurring Crisis-level threats.',
   },
   {
     id: 'set-univ-invincible',
@@ -963,7 +963,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Superhero',
     cpDelta: 5,
     description:
-      'TBD',
+      'A high-impact superhero setting hiding brutal interstellar politics beneath bright capes, where Viltrumite conquerors and secret agencies turn ordinary battles devastating.',
   },
   {
     id: 'set-univ-the-boys',
@@ -973,7 +973,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Superhero',
     cpDelta: 2,
     description:
-      'TBD',
+      'A sharply satirical modern world where corporate-sponsored Supes act as untouchable celebrities managed by Vought International while covert crews expose their crimes.',
   },
   // Expanded Multiverse Universes: Sci-Fi & Cyberpunk (7)
   {
@@ -984,7 +984,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Sci-Fi',
     cpDelta: 1,
     description:
-      'TBD',
+      'A galaxy far, far away rich with hyperspace lanes, smuggler cantinas, ancient Jedi and Sith orders, megacorporations, and sweeping galactic conflicts.',
   },
   {
     id: 'set-univ-star-trek',
@@ -994,7 +994,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Sci-Fi',
     cpDelta: -4,
     description:
-      'TBD',
+      'An optimistic interstellar frontier anchored by Starfleet exploration, diplomacy, holodecks, replicators, and tense border treaties across rival galactic powers.',
   },
   {
     id: 'set-univ-wh40k',
@@ -1004,7 +1004,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Sci-Fi',
     cpDelta: 10,
     description:
-      'TBD',
+      'A grimdark 41st millennium locked in endless total war across a million worlds, where the decaying Imperium, Warp entities, xenos empires, and fanatic legions leave zero peace.',
   },
   {
     id: 'set-univ-mass-effect',
@@ -1014,7 +1014,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Sci-Fi',
     cpDelta: 3,
     description:
-      'TBD',
+      'A bustling Citadel-centered Milky Way connected by ancient mass relays, balancing council diplomacy, biotic operatives, rogue mercenaries, and the looming Reaper cycle.',
   },
   {
     id: 'set-univ-halo',
@@ -1024,7 +1024,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Sci-Fi',
     cpDelta: 4,
     description:
-      'TBD',
+      'A military sci-fi frontier spanning human colonies, Covenant religious armadas, ancient Forerunner ringworlds, and parasitic Flood outbreaks.',
   },
   {
     id: 'set-univ-cyberpunk',
@@ -1034,7 +1034,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Sci-Fi',
     cpDelta: 3,
     description:
-      'TBD',
+      'A rain-slicked neon metropolis ruled by ruthless megacorps, where cyberware upgrades, black-market netrunners, and street edgerunners trade longevity for legend.',
   },
   {
     id: 'set-univ-doctor-who',
@@ -1044,7 +1044,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Sci-Fi',
     cpDelta: 3,
     description:
-      'TBD',
+      'All of time and space viewed from a blue police box, brimming with alien empires, temporal paradoxes, eccentric geniuses, and terrifying threats behind quiet corners.',
   },
   // Expanded Multiverse Universes: Fantasy & Dark Fantasy (7)
   {
@@ -1055,7 +1055,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Fantasy',
     cpDelta: -2,
     description:
-      'TBD',
+      'A hidden Wizarding World concealed alongside modern Britain, featuring spellcraft academies, magical ministries, goblin banks, enchanted creatures, and lingering dark legacies.',
   },
   {
     id: 'set-univ-lotr',
@@ -1065,7 +1065,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Fantasy',
     cpDelta: 2,
     description:
-      'TBD',
+      'Middle-earth’s ancient expanse of elven havens, dwarf holds, quiet shires, and shadowed fortresses under the growing weight of Sauron and the One Ring.',
   },
   {
     id: 'set-univ-asoiaf',
@@ -1075,7 +1075,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Fantasy',
     cpDelta: 4,
     description:
-      'TBD',
+      'The politically brutal continents of Westeros and Essos, where noble houses trade blood for thrones as magic flickers back to life and Long Night winters approach.',
   },
   {
     id: 'set-univ-cosmere',
@@ -1085,7 +1085,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Fantasy',
     cpDelta: 3,
     description:
-      'TBD',
+      'A connected stellar cluster of distinct shardworlds like Roshar and Scadrial, each powered by precise Investiture magic systems and manipulated by immortal Worldhoppers.',
   },
   {
     id: 'set-univ-elder-scrolls',
@@ -1095,7 +1095,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Fantasy',
     cpDelta: 2,
     description:
-      'TBD',
+      'Tamriel’s rich mythic continent of provinces, Daedric Princes, ancient Dwemer ruins, Dragonborn prophecies, and guild politics spanning sword, stealth, and sorcery.',
   },
   {
     id: 'set-univ-dnd-faerun',
@@ -1105,7 +1105,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Fantasy',
     cpDelta: 1,
     description:
-      'TBD',
+      'The Forgotten Realms’ classic adventure sandbox of bustling Sword Coast cities, Underdark caverns, arcane academies, meddling deities, and monster-filled dungeons.',
   },
   {
     id: 'set-univ-elden-ring',
@@ -1115,7 +1115,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Fantasy',
     cpDelta: 7,
     description:
-      'TBD',
+      'The shattered, haunting Lands Between lit by the fractured Erdtree, where demigods wage stalemate wars across ruined cathedrals, scarlet swamps, and cosmic mysteries.',
   },
   // Expanded Multiverse Universes: Anime, Manga & Isekai (10)
   {
@@ -1126,7 +1126,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Anime & Isekai',
     cpDelta: 0,
     description:
-      'TBD',
+      'A bright near-future society where roughly eighty percent of humanity manifests Quirks, reshaping crime, celebrity culture, rescue work, and competitive hero academies.',
   },
   {
     id: 'set-univ-naruto',
@@ -1136,7 +1136,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Anime & Isekai',
     cpDelta: 3,
     description:
-      'TBD',
+      'A shinobi continent of hidden villages, elemental jutsu, bloodline clans, tailed beasts, and tense truces forged from decades of covert warfare.',
   },
   {
     id: 'set-univ-bleach',
@@ -1146,7 +1146,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Anime & Isekai',
     cpDelta: 4,
     description:
-      'TBD',
+      'Modern Japan layered beside Soul Society, Hueco Mundo, and the spirit realms, balanced by Zanpakuto-wielding Soul Reapers, Hollows, Quincies, and immense spiritual pressure.',
   },
   {
     id: 'set-univ-one-piece',
@@ -1156,7 +1156,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Anime & Isekai',
     cpDelta: 2,
     description:
-      'TBD',
+      'A vast oceanic world split by the Grand Line, teeming with eccentric islands, Devil Fruit powers, ambitious pirate crews, revolutionary cells, and the World Government.',
   },
   {
     id: 'set-univ-jjk',
@@ -1166,7 +1166,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Anime & Isekai',
     cpDelta: 5,
     description:
-      'TBD',
+      'Modern Japan shadowed by Cursed Spirits born from negative emotion, policed by secretive jujutsu sorcerers wielding intricate techniques and lethal Domain Expansions.',
   },
   {
     id: 'set-univ-fate',
@@ -1176,7 +1176,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Anime & Isekai',
     cpDelta: 4,
     description:
-      'TBD',
+      'A concealed modern world of ruthless mage associations, Mystic Codes, and secret Holy Grail Wars summoning legendary Heroic Spirits of history and myth.',
   },
   {
     id: 'set-univ-overlord',
@@ -1186,7 +1186,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Anime & Isekai',
     cpDelta: 4,
     description:
-      'TBD',
+      'A vibrant fantasy New World rattled by the sudden arrival of overpowered guild fortresses, tiered magic systems, kingdoms, and fiercely loyal non-human guardians.',
   },
   {
     id: 'set-univ-tensura',
@@ -1196,7 +1196,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Anime & Isekai',
     cpDelta: 2,
     description:
-      'TBD',
+      'A lively isekai continent governed by Unique Skills, Demon Lord councils, monster federations, ancient dragons, and rapidly evolving fantasy nations.',
   },
   {
     id: 'set-univ-chainsaw-man',
@@ -1206,7 +1206,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Anime & Isekai',
     cpDelta: 6,
     description:
-      'TBD',
+      'An alternate 1990s world haunted by Devils born from human fears, where Public Safety hunters make desperate contracts simply to survive the next devil attack.',
   },
   {
     id: 'set-univ-attack-on-titan',
@@ -1216,7 +1216,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Anime & Isekai',
     cpDelta: 6,
     description:
-      'TBD',
+      'A claustrophobic world behind towering concentric walls besieged by relentless Titans, shaped by ODM gear combat, desperate reconnaissance, and buried historical conspiracies.',
   },
   // Location
   {
@@ -1301,11 +1301,11 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
   },
   {
     id: 'set-Location-11',
-    title: '',
+    title: 'Quiet Crossroads',
     category: 'Location',
     cpDelta: 1,
     description:
-      'TBD',
+      'You arrive along a calm, well-traveled road or transit hub on the outskirts of civilization, giving you breathing room to orient yourself and choose your first destination.',
   },
   {
     id: 'set-Location-12',
@@ -1617,7 +1617,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
     },
     "Set-Character-Organization-1": {
       "title": "Dark Cults",
-      "description": "TBD",
+      "description": "Secretive cabals, forbidden sects, and zealous orders operate behind closed doors, recruiting influential members and pursuing dangerous rituals or hidden agendas across the setting.",
       "createdAt": "2026-12-20T22:43:24.114Z",
       "updatedAt": "2026-12-20T22:43:44.677Z"
     }

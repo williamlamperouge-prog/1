@@ -45,7 +45,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         cpDelta: -12,
         grantsTags: ['Bene Gesserit'],
         description:
-          'TBD',
+          'You receive the full conditioning of the Bene Gesserit sisterhood: prana-bindu muscle and nerve control, hyper-acute observation, truthsense, metabolic regulation, and mastery of the Voice. This training opens advanced Dune bloodline and intrigue options.',
       },
     ],
   },
@@ -82,7 +82,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         tags: ['Physical'],
         cpDelta: 5,
         description:
-          'TBD',
+          'Your eyes shift into large, faceted compound lenses granting nearly panoramic motion detection at the cost of softer distant focus and an unmistakably inhuman silhouette impossible to pass off with ordinary sunglasses.',
       },
       {
         id: 'Monster-Appearance-4',
@@ -91,7 +91,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
         tags: ['Physical'],
         cpDelta: 6,
         description:
-          'TBD',
+          'Your binocular eyes merge into a single prominent eye centered above the bridge of your nose. It sees sharply straight ahead, but narrows your depth perception and draws instant stares in any crowd.',
       },
       {
         id: 'Monster-Appearance-5',
@@ -378,103 +378,103 @@ export const CYOA_GROUPS: CyoaGroup[] = [
       },
       {
         id: 'Humiliation-16',
-        title: 'TBD',
+        title: 'Luminous Sigil',
         universe: 'Universal',
         tags: ['Physical'],
         cpDelta: 4,
         requires: ['Womb Tattoo'],
         description:
-          '.',
+          'Whenever your pulse spikes from nerves, excitement, or embarrassment, your sigil casts a soft amber glow that shines faintly through thin fabrics and ruins attempts at staying unnoticed in dim rooms.',
       },
       {
         id: 'Humiliation-17',
-        title: 'TBD',
+        title: 'Resonant Pulse',
         universe: 'Universal',
         tags: ['Physical'],
         cpDelta: 4,
         requires: ['Womb Tattoo'],
         description:
-          '',
+          'Nearby magical wards, sensing charms, and enchanted trinkets gently vibrate whenever you walk past, drawing puzzled glances from mages and security checkpoints alike.',
       },
       {
         id: 'Humiliation-18',
-        title: 'TBD',
+        title: 'Chime Echo',
         universe: 'Universal',
         tags: ['Physical'],
         cpDelta: 4,
         requires: ['Womb Tattoo'],
         description:
-          '',
+          'Whenever someone successfully flatters you or catches you in a fib, your mark emits a faint crystalline chime audible to everyone within arm’s reach.',
       },
       {
         id: 'Humiliation-19',
-        title: 'TBD',
+        title: 'Blush Flare',
         universe: 'Universal',
         tags: ['Physical'],
         cpDelta: 4,
         requires: ['Womb Tattoo'],
         description:
-          '',
+          'Your enchantment exaggerates every spark of embarrassment, flushing your cheeks and ears bright crimson for a full minute and making poker faces nearly impossible.',
       },
       {
         id: 'Humiliation-20',
-        title: 'TBD',
+        title: 'Arcane Ink Drift',
         universe: 'Universal',
         tags: ['Physical'],
         cpDelta: 4,
         requires: ['Womb Tattoo'],
         description:
-          '',
+          'Fine swirling flourishes briefly creep out from beneath your collar or wrists whenever you cast magic, exert heavy effort, or break composure.',
       },
       {
         id: 'Humiliation-21',
-        title: 'TBD',
+        title: 'Mirror Reveal',
         universe: 'Universal',
         tags: ['Physical'],
         cpDelta: 4,
         requires: ['Womb Tattoo'],
         description:
-          'TBD',
+          'Illusions and mundane disguises wobble around your mark when viewed in polished glass, silver mirrors, or clear still water.',
       },
       {
         id: 'Humiliation-22',
-        title: 'TBD',
+        title: 'Restless Posture',
         universe: 'Universal',
         tags: ['Physical'],
         cpDelta: 4,
         requires: ['Womb Tattoo'],
         description:
-          'TBD',
+          'The sigil subtly nudges your stance into overly dramatic, theatric poses during formal introductions, stripping away your gravitas at the worst possible moments.',
       },
       {
         id: 'Humiliation-23',
-        title: 'TBD',
+        title: 'Warmth Tell',
         universe: 'Universal',
         tags: ['Physical'],
         cpDelta: 4,
         requires: ['Womb Tattoo'],
         description:
-          'TBD',
+          'Your skin radiates unmistakable gentle heat whenever someone confronts you with an awkward secret, alerting perceptive rivals and thermal sensors alike.',
       },
       {
         id: 'Humiliation-24',
-        title: 'TBD',
+        title: 'Gilded Trace',
         universe: 'Universal',
         tags: ['Physical'],
         cpDelta: 4,
         requires: ['Womb Tattoo'],
         description:
-          'TBD',
+          'You leave faint, harmless flecks of shimmering rune-dust on chairs, cushions, and doorways you linger near, making it trivially easy for trackers to confirm you were there.',
       },
       {
         id: 'Humiliation-25',
-        title: 'TBD',
+        title: 'Whispered Rumor',
         universe: 'Universal',
         tags: ['Social'],
         cpDelta: 1,
         requires: ['Womb Tattoo'],
         description:
-          'TBD',
+          'Idle gossip about your glowing arcane mark spreads slightly faster than usual in taverns, courts, and social feeds, earning curious looks before you even introduce yourself.',
       },
     ],
   },
@@ -1634,7 +1634,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
 export const PERSISTED_EDITS: PersistedEdits = {
   "entryOverrides": {
     "bene-gesserit": {
-      "description": "TBD mmYYnn bjvghcxsxdfcgvtfcuvyigbubctrdbxdcfvbfc vb tyghnv"
+      "description": "You receive the full conditioning of the Bene Gesserit sisterhood: prana-bindu muscle and nerve control, hyper-acute observation, truthsense, metabolic regulation, and mastery of the Voice. This training opens advanced Dune bloodline and intrigue options."
     },
     "custom-opt-mxr6wm82-5pv5b": {
       "description": "etgb"

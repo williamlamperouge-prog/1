@@ -1,0 +1,146 @@
+import { describe, expect, it, vi } from 'vitest';
+import path from 'path';
+import {
+  isSafeHttpUrl,
+  resolveConfinedImagePath,
+  sanitizeImageEntryFilename,
+  shapeManifest,
+  verifyImageMagicBytes,
+} from '../../scripts/card-images-schema';
+import {
+  fetchDevFolderImages,
+  mergeFolderAndIndexedDbImages,
+  resolveBundledFolderImages,
+  saveUrlToDevFolder,
+  deleteFromDevFolder,
+  type FolderCardImage,
+} from './cardImageFolder';
+
+describe('card-images-schema helpers', () => {
+  it('derives deterministic, path-safe filenames and blocks traversal characters', () => {
+    expect(sanitizeImageEntryFilename('bene-gesserit', '.webp')).toBe('bene-gesserit.webp');
+    const tricky = sanitizeImageEntryFilename('../../etc/passwd', '.png');
+    expect(tricky).toMatch(/^[A-Za-z0-9_-]+\.png$/);
+    expect(tricky).not.toContain('..');
+    expect(tricky).not.toContain('/');
+    expect(tricky).toBe(sanitizeImageEntryFilename('../../etc/passwd', '.png'));
+    expect(() => sanitizeImageEntryFilename('ok-id', '.svg')).toThrow();
+  });
+
+  it('confines resolved paths strictly inside the target directory', () => {
+    const base = path.resolve('/tmp/fake-images-dir');
+    const valid = resolveConfinedImagePath(base, 'hero-card.webp');
+    expect(valid).toBe(path.join(base, 'hero-card.webp'));
+    expect(resolveConfinedImagePath(base, '../escape.webp')).toBeNull();
+    expect(resolveConfinedImagePath(base, 'sub/nested.webp')).toBeNull();
+    expect(resolveConfinedImagePath(base, 'script.html')).toBeNull();
+  });
+
+  it('verifies binary magic bytes for PNG, JPEG, and WebP', () => {
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+    const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    const webp = Buffer.from('RIFFxxxxWEBP', 'ascii');
+    const spoofed = Buffer.from('<html>not an image</html>', 'utf-8');
+
+    expect(verifyImageMagicBytes(png, 'image/png')).toBe(true);
+    expect(verifyImageMagicBytes(jpg, 'image/jpeg')).toBe(true);
+    expect(verifyImageMagicBytes(webp, 'image/webp')).toBe(true);
+    expect(verifyImageMagicBytes(spoofed, 'image/png')).toBe(false);
+    expect(verifyImageMagicBytes(png, 'image/jpeg')).toBe(false);
+  });
+
+  it('validates manifest entries and blocks non-http URLs', () => {
+    expect(isSafeHttpUrl('https://example.com/art.webp')).toBe(true);
+    expect(isSafeHttpUrl('javascript:alert(1)')).toBe(false);
+    const shaped = shapeManifest({
+      version: 1,
+      entries: {
+        goodFile: {
+          entryId: 'goodFile',
+          mode: 'file',
+          filename: 'goodFile.webp',
+          focalX: 120,
+          focalY: -10,
+          updatedAt: '2026-12-20T00:00:00.000Z',
+        },
+        badUrl: {
+          entryId: 'badUrl',
+          mode: 'url',
+          url: 'javascript:alert(1)',
+          focalX: 50,
+          focalY: 50,
+          updatedAt: '2026-12-20T00:00:00.000Z',
+        },
+      },
+    });
+    expect(shaped.entries.goodFile.focalX).toBe(100);
+    expect(shaped.entries.goodFile.focalY).toBe(0);
+    expect(shaped.entries.badUrl).toBeUndefined();
+  });
+});
+
+describe('cardImageFolder client helpers', () => {
+  it('resolves bundled manifest files and safe external URLs only', () => {
+    const map = resolveBundledFolderImages(
+      {
+        version: 1,
+        entries: {
+          a: { mode: 'file', filename: 'a.webp', focalX: 40, focalY: 60, updatedAt: '2026-01-01T00:00:00.000Z' },
+          b: { mode: 'url', url: 'https://example.com/b.jpg', focalX: 50, focalY: 50, updatedAt: '2026-01-01T00:00:00.000Z' },
+          c: { mode: 'url', url: 'data:image/png;base64,abc', focalX: 50, focalY: 50, updatedAt: '2026-01-01T00:00:00.000Z' },
+        },
+      },
+      (filename) => `/assets/${filename}`
+    );
+    expect(map.get('a')?.src).toBe('/assets/a.webp');
+    expect(map.get('b')?.src).toBe('https://example.com/b.jpg');
+    expect(map.has('c')).toBe(false);
+  });
+
+  it('merges folder baseline with IndexedDB fallback by timestamp precedence', () => {
+    const folder = new Map<string, FolderCardImage>([
+      ['same-older', { entryId: 'same-older', mode: 'url', src: 'https://folder/old.jpg', focalX: 50, focalY: 50, updatedAt: '2026-01-02T00:00:00.000Z', source: 'folder' }],
+      ['same-newer', { entryId: 'same-newer', mode: 'url', src: 'https://folder/new.jpg', focalX: 50, focalY: 50, updatedAt: '2026-01-01T00:00:00.000Z', source: 'folder' }],
+    ]);
+    const idb = new Map<string, FolderCardImage>([
+      ['same-older', { entryId: 'same-older', mode: 'url', src: 'https://idb/stale.jpg', focalX: 50, focalY: 50, updatedAt: '2026-01-01T00:00:00.000Z', source: 'indexeddb' }],
+      ['same-newer', { entryId: 'same-newer', mode: 'url', src: 'https://idb/fresh.jpg', focalX: 50, focalY: 50, updatedAt: '2026-01-05T00:00:00.000Z', source: 'indexeddb' }],
+      ['idb-only', { entryId: 'idb-only', mode: 'url', src: 'https://idb/only.jpg', focalX: 50, focalY: 50, updatedAt: '2026-01-01T00:00:00.000Z', source: 'indexeddb' }],
+    ]);
+
+    const merged = mergeFolderAndIndexedDbImages(folder, idb);
+    expect(merged.get('same-older')?.src).toBe('https://folder/old.jpg');
+    expect(merged.get('same-newer')?.src).toBe('https://idb/fresh.jpg');
+    expect(merged.get('idb-only')?.src).toBe('https://idb/only.jpg');
+  });
+
+  it('gracefully skips dev endpoint outside dev mode and handles mocked dev responses', async () => {
+    const fetcher = vi.fn();
+    expect(await fetchDevFolderImages({ isDev: false, fetcher })).toBeNull();
+    expect(await saveUrlToDevFolder('x', 'https://example.com/a.jpg', 50, 50, { isDev: false, fetcher })).toEqual({ saved: false });
+    expect(await deleteFromDevFolder('x', { isDev: false, fetcher })).toEqual({ deleted: false });
+    expect(fetcher).not.toHaveBeenCalled();
+
+    fetcher.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        ok: true,
+        manifest: {
+          version: 1,
+          entries: {
+            card1: {
+              entryId: 'card1',
+              mode: 'file',
+              filename: 'card1.webp',
+              focalX: 25,
+              focalY: 75,
+              updatedAt: '2026-12-20T01:00:00.000Z',
+            },
+          },
+        },
+      }),
+    });
+    const loaded = await fetchDevFolderImages({ isDev: true, fetcher });
+    expect(loaded?.get('card1')?.src).toContain('/__codex-images/file/card1.webp');
+  });
+});
