@@ -12,6 +12,24 @@ import {
   writePersistedEdits,
   MAX_SAVE_BODY_BYTES,
 } from './scripts/persisted-edits-schema.ts';
+import {
+  ALLOWED_EXT_TO_MIME,
+  ALLOWED_MIME_TO_EXT,
+  CARD_IMAGES_DIR,
+  MAX_IMAGE_BODY_BYTES,
+  MAX_IMAGE_UPLOAD_BYTES,
+  clampFocal,
+  isSafeHttpUrl,
+  isSafeImageFilename,
+  isValidEntryId,
+  readImageManifest,
+  removeConfinedFileIfExists,
+  resolveConfinedImagePath,
+  sanitizeImageEntryFilename,
+  verifyImageMagicBytes,
+  writeConfinedImageFile,
+  writeImageManifest,
+} from './scripts/card-images-schema.ts';
 
 const CYOA_GROUPS_SOURCE = path.resolve(import.meta.dirname, 'src/data/cyoaGroups.ts');
 export default defineConfig(() => {
@@ -138,6 +156,201 @@ export default defineConfig(() => {
             }
             await pendingOfflineBuild;
           };
+
+          server.middlewares.use('/__codex-images', (req, res) => {
+            const sendJson = (status: number, body: Record<string, unknown>) => {
+              res.statusCode = status;
+              res.setHeader('Content-Type', 'application/json');
+              res.setHeader('Cache-Control', 'no-store');
+              res.end(JSON.stringify(body));
+            };
+
+            const isSameOrigin = (): boolean => {
+              const originHeader = req.headers.origin;
+              const hostHeader = req.headers.host;
+              if (typeof originHeader !== 'string' || typeof hostHeader !== 'string') {
+                return false;
+              }
+              try {
+                return new URL(originHeader).host === hostHeader;
+              } catch {
+                return false;
+              }
+            };
+
+            const rawUrl = typeof req.url === 'string' ? req.url : '/';
+            const parsedUrl = new URL(rawUrl, 'http://localhost');
+            const subPath = parsedUrl.pathname;
+
+            // GET /__codex-images/file/<filename>
+            if (req.method === 'GET' && subPath.startsWith('/file/')) {
+              let requested = '';
+              try {
+                requested = decodeURIComponent(subPath.slice('/file/'.length));
+              } catch {
+                sendJson(400, { ok: false, error: 'Invalid filename encoding' });
+                return;
+              }
+              if (!isSafeImageFilename(requested)) {
+                sendJson(400, { ok: false, error: 'Invalid filename' });
+                return;
+              }
+              const filePath = resolveConfinedImagePath(CARD_IMAGES_DIR, requested);
+              if (!filePath || !fs.existsSync(filePath)) {
+                sendJson(404, { ok: false, error: 'Image not found' });
+                return;
+              }
+              const ext = path.extname(filePath).toLowerCase();
+              const mime = ALLOWED_EXT_TO_MIME[ext];
+              if (!mime) {
+                sendJson(400, { ok: false, error: 'Unsupported file type' });
+                return;
+              }
+              res.statusCode = 200;
+              res.setHeader('Content-Type', mime);
+              res.setHeader('X-Content-Type-Options', 'nosniff');
+              res.setHeader('Cache-Control', 'no-store');
+              fs.createReadStream(filePath).pipe(res);
+              return;
+            }
+
+            // GET /__codex-images -> live manifest
+            if (req.method === 'GET' && (subPath === '/' || subPath === '')) {
+              const manifest = readImageManifest(CARD_IMAGES_DIR);
+              sendJson(200, { ok: true, manifest });
+              return;
+            }
+
+            // DELETE /__codex-images?entryId=...
+            if (req.method === 'DELETE') {
+              if (!isSameOrigin()) {
+                sendJson(403, { ok: false, error: 'cross-origin request rejected' });
+                return;
+              }
+              const entryId = parsedUrl.searchParams.get('entryId');
+              if (!isValidEntryId(entryId)) {
+                sendJson(400, { ok: false, error: 'Invalid entryId' });
+                return;
+              }
+              const manifest = readImageManifest(CARD_IMAGES_DIR);
+              const existing = manifest.entries[entryId];
+              if (existing?.mode === 'file' && existing.filename) {
+                removeConfinedFileIfExists(existing.filename, CARD_IMAGES_DIR);
+              }
+              delete manifest.entries[entryId];
+              writeImageManifest(manifest, CARD_IMAGES_DIR);
+              sendJson(200, { ok: true, deleted: Boolean(existing) });
+              return;
+            }
+
+            // POST /__codex-images -> save blob or external URL + focal metadata
+            if (req.method === 'POST') {
+              if (!isSameOrigin()) {
+                sendJson(403, { ok: false, error: 'cross-origin request rejected' });
+                return;
+              }
+              let body = '';
+              let overflow = false;
+              req.on('data', (chunk) => {
+                body += typeof chunk === 'string' ? chunk : chunk.toString('utf-8');
+                if (body.length > MAX_IMAGE_BODY_BYTES) {
+                  overflow = true;
+                  req.destroy();
+                }
+              });
+              req.on('end', () => {
+                if (overflow) return;
+                try {
+                  const parsed = JSON.parse(body) as Record<string, unknown>;
+                  const entryId = parsed.entryId;
+                  if (!isValidEntryId(entryId)) {
+                    sendJson(400, { ok: false, error: 'Invalid entryId' });
+                    return;
+                  }
+                  const focalX = clampFocal(parsed.focalX);
+                  const focalY = clampFocal(parsed.focalY);
+                  const updatedAt = new Date().toISOString();
+                  const manifest = readImageManifest(CARD_IMAGES_DIR);
+                  const prevEntry = manifest.entries[entryId];
+
+                  if (parsed.mode === 'url') {
+                    if (!isSafeHttpUrl(parsed.url)) {
+                      sendJson(400, { ok: false, error: 'Only http/https URLs are allowed' });
+                      return;
+                    }
+                    if (prevEntry?.mode === 'file' && prevEntry.filename) {
+                      removeConfinedFileIfExists(prevEntry.filename, CARD_IMAGES_DIR);
+                    }
+                    const nextEntry = {
+                      entryId,
+                      mode: 'url' as const,
+                      url: parsed.url.trim(),
+                      focalX,
+                      focalY,
+                      updatedAt,
+                    };
+                    manifest.entries[entryId] = nextEntry;
+                    writeImageManifest(manifest, CARD_IMAGES_DIR);
+                    sendJson(200, { ok: true, entry: nextEntry });
+                    return;
+                  }
+
+                  if (parsed.mode === 'blob') {
+                    const mimeType =
+                      typeof parsed.mimeType === 'string' ? parsed.mimeType.toLowerCase() : '';
+                    const ext = ALLOWED_MIME_TO_EXT[mimeType];
+                    if (!ext) {
+                      sendJson(400, { ok: false, error: 'Unsupported image MIME type' });
+                      return;
+                    }
+                    const dataBase64 =
+                      typeof parsed.dataBase64 === 'string' ? parsed.dataBase64 : '';
+                    if (!dataBase64) {
+                      sendJson(400, { ok: false, error: 'Missing image data' });
+                      return;
+                    }
+                    const buffer = Buffer.from(dataBase64, 'base64');
+                    if (buffer.length === 0 || buffer.length > MAX_IMAGE_UPLOAD_BYTES) {
+                      sendJson(413, { ok: false, error: 'Image exceeds 5 MB limit' });
+                      return;
+                    }
+                    if (!verifyImageMagicBytes(buffer, mimeType)) {
+                      sendJson(400, { ok: false, error: 'Image bytes do not match declared type' });
+                      return;
+                    }
+                    const filename = sanitizeImageEntryFilename(entryId, ext);
+                    writeConfinedImageFile(filename, buffer, CARD_IMAGES_DIR);
+                    if (
+                      prevEntry?.mode === 'file' &&
+                      prevEntry.filename &&
+                      prevEntry.filename !== filename
+                    ) {
+                      removeConfinedFileIfExists(prevEntry.filename, CARD_IMAGES_DIR);
+                    }
+                    const nextEntry = {
+                      entryId,
+                      mode: 'file' as const,
+                      filename,
+                      focalX,
+                      focalY,
+                      updatedAt,
+                    };
+                    manifest.entries[entryId] = nextEntry;
+                    writeImageManifest(manifest, CARD_IMAGES_DIR);
+                    sendJson(200, { ok: true, entry: nextEntry });
+                    return;
+                  }
+
+                  sendJson(400, { ok: false, error: 'Invalid mode' });
+                } catch {
+                  sendJson(400, { ok: false, error: 'Malformed request' });
+                }
+              });
+              return;
+            }
+
+            sendJson(405, { ok: false, error: 'Method not allowed' });
+          });
 
           server.middlewares.use('/__offline-bundle.html', (req, res) => {
             if (req.method !== 'GET') {
