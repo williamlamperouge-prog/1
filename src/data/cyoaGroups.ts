@@ -2080,6 +2080,44 @@ export const PERSISTED_EDITS: PersistedEdits = {
         }
       ],
       "isCustom": true
+    },
+    {
+      "id": "group-19-custom",
+      "number": "19",
+      "title": "Species Transformation",
+      "subtitle": "User-authored additions to this chapter",
+      "chapter": "Form & Species",
+      "options": [
+        {
+          "id": "custom-opt-mxvgimtx-j0sdq",
+          "title": "Viltrumite Hybrid (Invincible)",
+          "universe": "Invincible",
+          "tags": [],
+          "cpDelta": -25,
+          "description": "Your DNA is infused with Viltrumite DNA, granting you a physiology composed of Smart Atoms, which infuses you with super strength, super speed, super durability, flight, and hyper-evolved bodily processes such that you can hold your breath for extended periods of time. You are immune to all diseases short of something made specifically to affect a Viltrumite, have regeneration capable of healing pretty much anything as long as no more than a third of your brain or heart is destroyed, become stronger by pushing your limits, and have sufficient longevity to live for thousands of years. Your genetics become extremely dominant, capable of mixing with almost any species and creating a viable hybrid. Unfortunately, this comes with a weakness to certain sonic frequencies.",
+          "isCustom": true
+        }
+      ],
+      "isCustom": true
+    },
+    {
+      "id": "group-20-custom",
+      "number": "20",
+      "title": "Devices",
+      "subtitle": "User-authored additions to this chapter",
+      "chapter": "Wardrobe & Restraint",
+      "options": [
+        {
+          "id": "custom-opt-mxvgjo5v-78b2w",
+          "title": "Rada'Han Collar (Sword of Truth)",
+          "universe": "Sword of Truth",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        }
+      ],
+      "isCustom": true
     }
   ],
   "customSectionEntries": [
@@ -3236,8 +3274,8 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "section": "setting",
       "title": "Lewd Plants",
       "categoryLabel": "Custom",
-      "cpDelta": 0,
-      "description": "",
+      "cpDelta": 3,
+      "description": "Plants aren't inferior to monsters in any way - some of them grow special tentacle vines or emit arousing pollen, so they often fill girls with their sticky seed too! There is still a difference though - they are more of an ambush and cannot stalk their prey.",
       "universe": "Universal",
       "category": "Biology & Species Modifiers",
       "isCustom": true
@@ -3430,6 +3468,138 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "description": "",
       "universe": "Lexx",
       "category": "Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxw8nbv3-sn8j1",
+      "section": "powers",
+      "title": "Perpetual (Warhammer: 40k)",
+      "categoryLabel": "Custom",
+      "cpDelta": -15,
+      "description": "You are a Perpetual, a form of mutant possessing immortality hypothesized to be the next evolution of humanity.\n\nYour body is ageless and utterly immortal, able to recover from any injury given enough time. Lop off one of your limbs and it'd simply sprout anew. Dissolve you in acid, and you'd spring out from the steaming froth in moments. Not even complete atomization would put an end to you, as your atoms would simply put themselves back together again.\n\nHowever, while your body may be immortal, your soul is not. Its annihilation would spell doom for you just as it would for any other person.",
+      "universe": "Universal",
+      "category": "Species and Genetics Powers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxw8o7hk-da9jo",
+      "section": "powers",
+      "title": "Navigator (Warhammer: 40k)",
+      "categoryLabel": "Custom",
+      "cpDelta": -20,
+      "description": "You are now a psyker, and not just any psyker, but a Navigator. No one knows when or how your kind came to be, but the mutations that define you have made Navigators one of the most dangerous and invaluable tools of the Imperium.\n\nAside from the superficial changes to your physique, like sharp claws, teeth, and pale color of your skin, you've also grown a third eye on your forehead, known as the Warp Eye. This eye makes you resistant to the Warp's harrowing side effects, ensuring the stability of your mind and soul, and enables you to pierce the veil between the Materium and the Immaterium, between reality and the nightmarish realms beyond.\n\nThrough this eye, your psychic powers differ from others, as they are the result of your innate connection to the Warp and the legacy of your genes. You would see the Warp like none can see it, and be able to guide yourself and others through this dimension with such accuracy that it's like you're treading the back of your hand.\n\nYou will inherently know all the techniques cultivated by the Navis Nobilite over thousands of years, even before the empire had a name. From reading the threads of souls as if you were reading an open book, to unraveling those threads and destroying the soul completely; to exposing your eye to a mortal mind and bleeding them into the Warp, sapping their sanity; to making their skin boil and combusting them from the inside with a single gaze. You can pull entire starships into the Warp, dooming them to an eternity of hell, and bend Warp time with real time, essentially granting you minute precognition and localized time control, among many other abilities. You may not be able to psychically lift mountains, but you can easily topple titans by crushing them from the inside out.\n\nYour life expectancy exceeds 600 years, and the older you become, the more potent and devastating your powers grow. The durability of your Warp Eye increases as well, until it crystallizes into a dark orb so resilient that it can withstand even atomization without a scratch. As long as your third eye remains intact, your body can fully reform and regenerate from it.",
+      "universe": "Universal",
+      "category": "Species and Genetics Powers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxw8om44-r78rz",
+      "section": "powers",
+      "title": "Aeldari (Warhammer: 40k)",
+      "categoryLabel": "Custom",
+      "cpDelta": -15,
+      "description": "You gain the physiology of an Eldar, better known as the Aeldari. With a lifespan of a few thousand years, untouched by illness, imperfection of old age, or disease. Although they may superficially resemble humans—primarily differing in their unusually sharp ears and generally taller stature—the comparison is limited to outward appearance. Beyond that, their biology, mentality, and even their very souls are entirely alien.\n\nYour body moves with supernatural grace and speed, appearing as a blur to those who cannot keep up. Your mind operates at a pace that far surpasses that of most human geniuses, rendering them seemingly uneducated by comparison. Additionally, your strength exceeds that of the average human; it would take an augmented human to match your level of power. You could effortlessly push your hand through a human's chest to crush their heart.\n\nAll Aeldari are psykers to some degree, being stronger than a human of the same psyker type. Even an untrained Aeldari could read the thoughts of a living being from a glance, while those with a modicum of training or experience could manipulate or crush the minds or weapons of foes with a simple glance. While you do not possess training, you do know how to go about making wraithbone.\n\nAeldari experience everything to a greater degree than humans; this can lead to them floating to the extremes of life. Do try not to birth a Chaos God in your new realm.",
+      "universe": "Universal",
+      "category": "Species and Genetics Powers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxw8ps5f-h2tma",
+      "section": "powers",
+      "title": "Oni (Re:Zero)",
+      "categoryLabel": "Custom",
+      "cpDelta": -10,
+      "description": "You are an Oni. Outwardly, you look no different, but you can enter your Oni form, manifesting a pair of horns. In this state, your physical capabilities greatly surpass humans, capable of killing monsters with your bare fist. You also passively absorb ambient Mana, boosting both your physique and magic. Do be careful, as there is a chance of your going berserk.",
+      "universe": "Universal",
+      "category": "Species and Genetics Powers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxw8r0kr-p6d0r",
+      "section": "powers",
+      "title": "Queen of Blades (StarCraft)",
+      "categoryLabel": "Custom",
+      "cpDelta": -15,
+      "description": "You are now the equal of the Queen of Blades herself, Sarah Kerrigan. You are durable enough to endure tank shells and barely flinch, strong enough to fling those same tanks around like toys, and fast enough to dodge being shot at by those tanks in the first place, and cross a battlefield in seconds. Additionally, you have a fantastic regeneration ability, being able to heal in seconds from almost anything, though this can be overwhelmed if enough damage is taken in a short amount of time. Finally, you also possess a pair of organic blades that are sharp enough to cut through almost anything.\n\nBut it's not just your body that has been enhanced. You are now a psychic of incredible power. You can make yourself invisible, have telepathy so powerful it takes effort to not read someone's surface thoughts, telekinesis strong enough to lift tanks and crumple them easily, and at the upper level, create city sized psionic storms that rip apart anything within them at the molecular level.\n\nFinally, you have the most important ability the Zerg possess. Your body is in a constant state of evolution, always making small adjustments to make itself stronger and more efficient, making you more resistant to things that harm you, and occasional mutations to give you new and useful abilities. This is a relatively slow process but you can massively improve your ability to evolve by consuming the biological essence of others. By doing this, you can not only evolve faster, but can also incorporate useful traits your prey possesses.\n\nYou can choose whether you have the biological armor or still appear human, a form that's between the two, or simply shapeshift it on and off at will.",
+      "universe": "StarCraft",
+      "category": "Species and Genetics Powers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxw8s6a6-94w7d",
+      "section": "powers",
+      "title": "Vampire (Tensura)",
+      "categoryLabel": "Custom",
+      "cpDelta": -20,
+      "description": "",
+      "universe": "That Time I Got Reincarnated as a Slime",
+      "category": "Species and Genetics Powers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxw8smbd-29jn1",
+      "section": "powers",
+      "title": "Slime (Tensura)",
+      "categoryLabel": "Custom",
+      "cpDelta": -10,
+      "description": "",
+      "universe": "Universal",
+      "category": "Species and Genetics Powers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxw8t0qx-p1e7h",
+      "section": "powers",
+      "title": "Enlightened (Tensura)",
+      "categoryLabel": "Custom",
+      "cpDelta": -15,
+      "description": "",
+      "universe": "Universal",
+      "category": "Species and Genetics Powers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxw8tgr9-z22l8",
+      "section": "powers",
+      "title": "Greater Daemon (Tensura)",
+      "categoryLabel": "Custom",
+      "cpDelta": -20,
+      "description": "",
+      "universe": "Universal",
+      "category": "Species and Genetics Powers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxw8tpll-q9jsf",
+      "section": "powers",
+      "title": "Dragonoid (Tensura)",
+      "categoryLabel": "Custom",
+      "cpDelta": -30,
+      "description": "",
+      "universe": "Universal",
+      "category": "Species and Genetics Powers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxw8xe2i-niq05",
+      "section": "powers",
+      "title": "Demon (Sousou no Frieren)",
+      "categoryLabel": "Custom",
+      "cpDelta": -10,
+      "description": "",
+      "universe": "Universal",
+      "category": "Species and Genetics Powers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxw8xygf-ge85s",
+      "section": "powers",
+      "title": "Amazon (DC Comics)",
+      "categoryLabel": "Custom",
+      "cpDelta": -15,
+      "description": "You’ve been blessed by the Olympian Gods, being reborn as an Amazon. This bestows you with several abilities, starting with superhuman strength, durability, speed, agility, stamina, and reflexes.\n\nYou can fly, along with your senses and healing factor also being enhanced. This allows you to recover from mild to moderate injuries within seconds, as well as achieve self sustenance and immortality.\n\nUnlike other Amazons, you have full access to these powers even when outside of Themyscira.\n\nYou have the potential to match or even surpass the physical and fighting prowess of Princess Diana, as well as the combat knowledge from all styles of Amazon martial arts, all forms of weaponry on Themyscira, and proficiency in horseback riding.\n\nFinally, you have an increased affinity for learning and wielding magic.",
+      "universe": "DC Comics",
+      "category": "Species and Genetics Powers",
       "isCustom": true
     }
   ],

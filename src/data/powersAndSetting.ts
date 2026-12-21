@@ -1600,6 +1600,26 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "description": "Magical items you find have a chance of being cursed.\nSo your sword might only deal erotic damage, your armour might turn pain into pleasure, or your clothes might be lined with tentacles.",
       "createdAt": "2026-12-19T18:03:41.685Z",
       "updatedAt": "2026-12-19T18:03:50.632Z"
+    },
+    "pwr-telekinetic-loom": {
+      "title": "Mind's Eye",
+      "description": "This gene boosts an individual's ability to percieve weak or vunerable points easier. Users are also observed to be able to \"See\" even if blinded.",
+      "cpDelta": -4,
+      "createdAt": "2026-12-20T20:44:41.781Z",
+      "updatedAt": "2026-12-20T20:44:49.897Z"
+    },
+    "pwr-hyper-reflex": {
+      "title": "Photosynthesis",
+      "description": "You can sustain yourself off of sunlight.",
+      "cpDelta": -2,
+      "createdAt": "2026-12-20T20:45:38.467Z",
+      "updatedAt": "2026-12-20T20:45:44.199Z"
+    },
+    "Set-Character-Organization-1": {
+      "title": "Dark Cults",
+      "description": "TBD",
+      "createdAt": "2026-12-20T22:43:24.114Z",
+      "updatedAt": "2026-12-20T22:43:44.677Z"
     }
   },
   "customGroups": [],
