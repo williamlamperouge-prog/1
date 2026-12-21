@@ -44,11 +44,18 @@ import {
 import { CustomSectionEntryCard } from './CustomSectionEntryCard';
 import { InlineEditField } from './InlineEditField';
 import { InsertSectionStrip } from './InsertSectionStrip';
-import { LoreText } from './LoreText';
+import { CardDescription } from './CardDescription';
 import { QuickAddChoiceModal, type QuickAddDraft } from './QuickAddChoiceModal';
 import { QuickAddSectionModal, type QuickAddSectionDraft } from './QuickAddSectionModal';
 import { ReorderableCardGrid } from './ReorderableCardGrid';
 import { useUiPreferences } from './UiPreferences';
+import { CardImageSlot } from './CardImageSlot';
+import {
+  LockStateFilterBar,
+  matchesLockStateFilter,
+  type LockStateFilter,
+} from './LockStateFilterBar';
+import { formatRequirementFailure } from '../utils/prereqLogic';
 
 const SETTING_TAG_OPTIONS: string[] = [
   'Sci-Fi',
@@ -132,6 +139,7 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
   const [universeGenre, setUniverseGenre] = useState<UniverseGenreFilter>('ALL');
   const [universeSearch, setUniverseSearch] = useState('');
   const [selectedUniversesOnly, setSelectedUniversesOnly] = useState(false);
+  const [lockFilter, setLockFilter] = useState<LockStateFilter>('all');
 
   useEffect(() => {
     setSettingCatOrder(loadCardOrder(SECTION_ORDER_KEYS.setting));
@@ -356,9 +364,16 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
               />
             </div>
           </div>
-          <span className="font-mono text-xs text-[#FACC15]">
-            {state.selectedSettingModifierIds.length} active selections
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <LockStateFilterBar
+              value={lockFilter}
+              onChange={setLockFilter}
+              ariaLabel="Filter setting modifiers by lock state"
+            />
+            <span className="font-mono text-xs text-[#FACC15]">
+              {state.selectedSettingModifierIds.length} active selections
+            </span>
+          </div>
         </div>
 
         <div className="mt-5 space-y-2.5">
@@ -617,6 +632,10 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
                           state.customSectionEntries
                         );
 
+                        if (!matchesLockStateFilter(lockFilter, isSelected, reqCheck.met)) {
+                          return null;
+                        }
+                        const failureReason = formatRequirementFailure(reqCheck);
                         const cpTone =
                           mod.cpDelta < 0
                             ? 'text-[#93C5FD]'
@@ -648,6 +667,12 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
                               }`}
                             >
                               <div>
+                                <CardImageSlot
+                                  entryId={mod.id}
+                                  title={mod.title}
+                                  isSelected={isSelected}
+                                  isLocked={!reqCheck.met}
+                                />
                                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#CBD5E1]">
                                   <div className="flex flex-wrap items-center gap-1.5">
                                     <InlineEditField
@@ -724,8 +749,8 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
                                       requiresValue ? (
                                         <>
                                           Requires: {requiresValue}
-                                          {!reqCheck.met
-                                            ? ` (Locked — missing ${reqCheck.missing.join(', ')})`
+                                          {!reqCheck.met && failureReason
+                                            ? ` (Locked — ${failureReason})`
                                             : ' (Unlocked)'}
                                         </>
                                       ) : (
@@ -748,9 +773,7 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
                                     mode="textarea"
                                     block
                                     renderDisplay={() => (
-                                      <p>
-                                        <LoreText text={mod.description} />
-                                      </p>
+                                      <CardDescription text={mod.description} />
                                     )}
                                     onCommit={(nextVal) =>
                                       onUpdateOverride(mod.id, { description: nextVal })
@@ -777,7 +800,7 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
                                   <button
                                     type="button"
                                     disabled
-                                    aria-label={`${mod.title} locked, requires ${reqCheck.missing.join(', ')}`}
+                                    aria-label={`${mod.title} locked, ${failureReason || 'requirements not met'}`}
                                     className="inline-flex items-center gap-1.5 rounded border border-[#3F3518] bg-[#090B10] px-3.5 py-1.5 text-xs font-medium text-[#94A3B8] cursor-not-allowed whitespace-nowrap"
                                   >
                                     <Lock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -819,6 +842,15 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
                           state.selectedScenarioId,
                           state.customSectionEntries
                         );
+                        if (
+                          !matchesLockStateFilter(
+                            lockFilter,
+                            state.selectedSettingModifierIds.includes(entry.id),
+                            reqCheck.met
+                          )
+                        ) {
+                          return null;
+                        }
                         return {
                           id: entry.id,
                           node: (
@@ -826,6 +858,8 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
                               entry={entry}
                               isSelected={state.selectedSettingModifierIds.includes(entry.id)}
                               missingRequirements={reqCheck.met ? [] : reqCheck.missing}
+                              forbiddenRequirements={reqCheck.forbidden}
+                              requirementSummary={reqCheck.summary}
                               onUpdate={onUpdateCustomSectionEntry}
                               onToggle={onToggleCustomEntry}
                               onDelete={onDeleteCustomEntry}
@@ -833,7 +867,7 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
                           ),
                         };
                       }),
-                    ]}
+                    ].filter((item): item is NonNullable<typeof item> => item !== null)}
                     onQuickAdd={
                       onAddCustomSectionEntry
                         ? (index) =>

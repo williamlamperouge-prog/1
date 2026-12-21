@@ -484,6 +484,8 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
                   customValue={state.customInputs[option.id] ?? ''}
                   requirementsMet={reqCheck.met}
                   missingRequirements={reqCheck.missing}
+                  forbiddenRequirements={reqCheck.forbidden}
+                  requirementSummary={reqCheck.summary}
                   hasOverride={Boolean(state.entryOverrides?.[option.id])}
                   onToggle={onToggleOption}
                   onChangeRank={onChangeRank}
@@ -773,6 +775,7 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
                 [
                   { id: 'all', label: 'All Traits' },
                   { id: 'unlocked', label: 'Unlocked' },
+                  { id: 'locked', label: 'Locked' },
                   { id: 'selected', label: 'Selected' },
                 ] as const
               ).map((item) => (

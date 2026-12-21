@@ -3,6 +3,7 @@ import { FRANCHISE_ORIGINS } from './data/franchiseOrigins';
 import type { SectionId } from './types/cyoa';
 import type { CompendiumFilters } from './utils/cyoaEngine';
 import { UiPreferencesProvider, useUiPreferences } from './components/UiPreferences';
+import { CardImagesProvider } from './components/CardImagesProvider';
 import { IdRegistryModal } from './components/IdRegistryModal';
 import { Header, type WorkspaceTab } from './components/Header';
 import { HeroSection } from './components/HeroSection';
@@ -565,7 +566,9 @@ function AppShell() {
 export default function App() {
   return (
     <UiPreferencesProvider>
-      <AppShell />
+      <CardImagesProvider>
+        <AppShell />
+      </CardImagesProvider>
     </UiPreferencesProvider>
   );
 }

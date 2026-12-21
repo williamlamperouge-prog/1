@@ -3,8 +3,10 @@ import { Lock, Minus, Plus, Check, RotateCcw } from 'lucide-react';
 import type { CyoaOption, CyoaTag, EntryOverride } from '../types/cyoa';
 import { formatCpDelta, formatRankEditValue, parseCpInput, parsePrerequisitesInput, parseRankEditValue } from '../utils/cyoaEngine';
 import { InlineEditField } from './InlineEditField';
-import { LoreText } from './LoreText';
+import { CardDescription } from './CardDescription';
+import { CardImageSlot } from './CardImageSlot';
 import { useUiPreferences } from './UiPreferences';
+import { formatRequirementFailure } from '../utils/prereqLogic';
 
 const PRIMARY_TAG_OPTIONS: CyoaTag[] = [
   'Mental',
@@ -28,6 +30,8 @@ interface OptionCardProps {
   customValue: string;
   requirementsMet: boolean;
   missingRequirements: string[];
+  forbiddenRequirements?: string[];
+  requirementSummary?: string;
   hasOverride?: boolean;
   onToggle: (optionId: string) => void;
   onChangeRank: (optionId: string, nextRank: number) => void;
@@ -43,6 +47,8 @@ export const OptionCard: React.FC<OptionCardProps> = ({
   customValue,
   requirementsMet,
   missingRequirements,
+  forbiddenRequirements = [],
+  requirementSummary,
   hasOverride = false,
   onToggle,
   onChangeRank,
@@ -57,6 +63,11 @@ export const OptionCard: React.FC<OptionCardProps> = ({
   const primaryTag = option.tags[0] ?? 'System';
   const secondaryTags = option.tags.slice(1);
   const requiresValue = (option.requires ?? []).join(', ');
+  const failureReason = formatRequirementFailure({
+    missing: missingRequirements,
+    forbidden: forbiddenRequirements,
+    summary: requirementSummary,
+  });
   const costToneClass =
     option.cpDelta < 0
       ? 'text-[#93C5FD]'
@@ -77,6 +88,12 @@ export const OptionCard: React.FC<OptionCardProps> = ({
       }`}
     >
       <div>
+        <CardImageSlot
+          entryId={option.id}
+          title={option.title}
+          isSelected={isSelected}
+          isLocked={!requirementsMet}
+        />
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#CBD5E1]">
           <div className="flex flex-wrap items-center gap-1.5">
             {onUpdateOverride ? (
@@ -177,8 +194,8 @@ export const OptionCard: React.FC<OptionCardProps> = ({
                 requiresValue ? (
                   <>
                     Requires: {requiresValue}
-                    {!requirementsMet && missingRequirements.length > 0
-                      ? ` (Locked — missing ${missingRequirements.join(', ')})`
+                    {!requirementsMet && failureReason
+                      ? ` (Locked — ${failureReason})`
                       : ' (Unlocked)'}
                   </>
                 ) : (
@@ -197,8 +214,8 @@ export const OptionCard: React.FC<OptionCardProps> = ({
             option.requires.length > 0 && (
               <p className="font-medium text-[#FB923C]">
                 Requires: {option.requires.join(', ')}
-                {!requirementsMet && missingRequirements.length > 0
-                  ? ` (Locked — missing ${missingRequirements.join(', ')})`
+                {!requirementsMet && failureReason
+                  ? ` (Locked — ${failureReason})`
                   : ' (Unlocked)'}
               </p>
             )
@@ -250,9 +267,7 @@ export const OptionCard: React.FC<OptionCardProps> = ({
               block
               renderDisplay={() =>
                 option.description ? (
-                  <p>
-                    <LoreText text={option.description} />
-                  </p>
+                  <CardDescription text={option.description} />
                 ) : canEditCard ? (
                   <p className="italic text-[#64748B]">
                     Double-click to add a description
@@ -264,9 +279,7 @@ export const OptionCard: React.FC<OptionCardProps> = ({
               }
             />
           ) : (
-            <p>
-              <LoreText text={option.description} />
-            </p>
+            <CardDescription text={option.description} />
           )}
         </div>
 
@@ -341,7 +354,7 @@ export const OptionCard: React.FC<OptionCardProps> = ({
           <button
             type="button"
             disabled
-            aria-label={`${option.title} locked, requires ${missingRequirements.join(', ')}`}
+            aria-label={`${option.title} locked, ${failureReason || 'requirements not met'}`}
             className="inline-flex items-center gap-1.5 rounded border border-[#3F3518] bg-[#090B10] px-3.5 py-2 text-xs font-medium text-[#94A3B8] cursor-not-allowed whitespace-nowrap"
           >
             <Lock className="h-3.5 w-3.5" aria-hidden="true" />
