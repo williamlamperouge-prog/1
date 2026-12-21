@@ -25,6 +25,8 @@ export const SettingsMenu: React.FC<SettingsMenuProps> = ({
     textScale,
     showEditor,
     showPrerequisites,
+    showCardImages,
+    showDescriptionOverflow,
     showLedger,
     showQuickAdd,
     showCardReorder,
@@ -36,6 +38,8 @@ export const SettingsMenu: React.FC<SettingsMenuProps> = ({
     setTextScale,
     setShowEditor,
     setShowPrerequisites,
+    setShowCardImages,
+    setShowDescriptionOverflow,
     setShowLedger,
     setShowQuickAdd,
     setShowCardReorder,
@@ -191,6 +195,26 @@ export const SettingsMenu: React.FC<SettingsMenuProps> = ({
               type="checkbox"
               checked={showPrerequisites}
               onChange={(e) => setShowPrerequisites(e.target.checked)}
+              className="h-4 w-4 accent-[#FACC15]"
+            />
+          </label>
+
+          <label className="mt-1 flex cursor-pointer items-center justify-between rounded px-3 py-2 text-sm text-[#F3F4F6] hover:bg-[#1B2B5C]">
+            <span>Show Card Images</span>
+            <input
+              type="checkbox"
+              checked={showCardImages}
+              onChange={(e) => setShowCardImages(e.target.checked)}
+              className="h-4 w-4 accent-[#FACC15]"
+            />
+          </label>
+
+          <label className="mt-1 flex cursor-pointer items-center justify-between rounded px-3 py-2 text-sm text-[#F3F4F6] hover:bg-[#1B2B5C]">
+            <span>Show Overflow</span>
+            <input
+              type="checkbox"
+              checked={showDescriptionOverflow}
+              onChange={(e) => setShowDescriptionOverflow(e.target.checked)}
               className="h-4 w-4 accent-[#FACC15]"
             />
           </label>

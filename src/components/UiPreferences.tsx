@@ -27,6 +27,8 @@ export interface UiPreferences {
   textScale: number;
   showEditor: boolean;
   showPrerequisites: boolean;
+  showCardImages: boolean;
+  showDescriptionOverflow: boolean;
   showLedger: boolean;
   showQuickAdd: boolean;
   showCardReorder: boolean;
@@ -38,6 +40,8 @@ export interface UiPreferences {
   setTextScale: (scale: number) => void;
   setShowEditor: (show: boolean) => void;
   setShowPrerequisites: (show: boolean) => void;
+  setShowCardImages: (show: boolean) => void;
+  setShowDescriptionOverflow: (show: boolean) => void;
   setShowLedger: (show: boolean) => void;
   setShowQuickAdd: (show: boolean) => void;
   setShowCardReorder: (show: boolean) => void;
@@ -52,6 +56,8 @@ const DEFAULT_PREFS = {
   textScale: 1,
   showEditor: true,
   showPrerequisites: true,
+  showCardImages: true,
+  showDescriptionOverflow: false,
   showLedger: true,
   showQuickAdd: true,
   showCardReorder: true,
@@ -67,6 +73,8 @@ const UiPreferencesContext = createContext<UiPreferences>({
   setTextScale: () => {},
   setShowEditor: () => {},
   setShowPrerequisites: () => {},
+  setShowCardImages: () => {},
+  setShowDescriptionOverflow: () => {},
   setShowLedger: () => {},
   setShowQuickAdd: () => {},
   setShowCardReorder: () => {},
@@ -94,6 +102,12 @@ function loadStoredPrefs(): typeof DEFAULT_PREFS {
       showEditor: typeof parsed.showEditor === 'boolean' ? parsed.showEditor : true,
       showPrerequisites:
         typeof parsed.showPrerequisites === 'boolean' ? parsed.showPrerequisites : true,
+      showCardImages:
+        typeof parsed.showCardImages === 'boolean' ? parsed.showCardImages : true,
+      showDescriptionOverflow:
+        typeof parsed.showDescriptionOverflow === 'boolean'
+          ? parsed.showDescriptionOverflow
+          : false,
       showLedger: typeof parsed.showLedger === 'boolean' ? parsed.showLedger : true,
       showQuickAdd: typeof parsed.showQuickAdd === 'boolean' ? parsed.showQuickAdd : true,
       showCardReorder:
@@ -131,6 +145,10 @@ export const UiPreferencesProvider: React.FC<{ children: React.ReactNode }> = ({
       setShowEditor: (show) => setPrefs((prev) => ({ ...prev, showEditor: show })),
       setShowPrerequisites: (show) =>
         setPrefs((prev) => ({ ...prev, showPrerequisites: show })),
+      setShowCardImages: (show) =>
+        setPrefs((prev) => ({ ...prev, showCardImages: show })),
+      setShowDescriptionOverflow: (show) =>
+        setPrefs((prev) => ({ ...prev, showDescriptionOverflow: show })),
       setShowLedger: (show) => setPrefs((prev) => ({ ...prev, showLedger: show })),
       setShowQuickAdd: (show) => setPrefs((prev) => ({ ...prev, showQuickAdd: show })),
       setShowCardReorder: (show) =>

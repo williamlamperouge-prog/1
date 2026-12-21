@@ -30,10 +30,17 @@ import { insertCardIdAt } from '../utils/cardOrder';
 import { resolveSectionHeader, sectionOverrideKey } from '../utils/sectionLayout';
 import { CustomSectionEntryCard } from './CustomSectionEntryCard';
 import { InlineEditField } from './InlineEditField';
-import { LoreText } from './LoreText';
+import { CardDescription } from './CardDescription';
 import { ReorderableCardGrid } from './ReorderableCardGrid';
 import { QuickAddChoiceModal, type QuickAddDraft } from './QuickAddChoiceModal';
 import { useUiPreferences } from './UiPreferences';
+import { CardImageSlot } from './CardImageSlot';
+import {
+  LockStateFilterBar,
+  matchesLockStateFilter,
+  type LockStateFilter,
+} from './LockStateFilterBar';
+import { formatRequirementFailure } from '../utils/prereqLogic';
 
 const PRIMARY_TAG_OPTIONS: CyoaTag[] = [
   'System',
@@ -86,6 +93,7 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
   const { showEditor, lockCardEditing } = useUiPreferences();
   const canEditCard = showEditor && !lockCardEditing;
   const [quickAddIndex, setQuickAddIndex] = useState<number | null>(null);
+  const [lockFilter, setLockFilter] = useState<LockStateFilter>('all');
   const allGroups = useMemo(
     () => combineGroups(groups, state.customGroups),
     [groups, state.customGroups],
@@ -176,7 +184,15 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
         </div>
       </div>
 
-      <div className="mt-5">
+      <div className="mt-4 flex flex-wrap items-center justify-end">
+        <LockStateFilterBar
+          value={lockFilter}
+          onChange={setLockFilter}
+          ariaLabel="Filter difficulty options by lock state"
+        />
+      </div>
+
+      <div className="mt-4">
         <ReorderableCardGrid
           orderKey="section:difficulty"
           items={[
@@ -200,6 +216,10 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
                 state.customSectionEntries,
               );
 
+              if (!matchesLockStateFilter(lockFilter, isSelected, reqCheck.met)) {
+                return null;
+              }
+              const failureReason = formatRequirementFailure(reqCheck);
               return {
                 id: diff.id,
                 node: (
@@ -215,6 +235,12 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
               }`}
             >
               <div>
+                <CardImageSlot
+                  entryId={diff.id}
+                  title={diff.title}
+                  isSelected={isSelected}
+                  isLocked={!reqCheck.met}
+                />
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#CBD5E1]">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <InlineEditField
@@ -290,8 +316,8 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
                       requiresValue ? (
                         <>
                           Requires: {requiresValue}
-                          {!reqCheck.met
-                            ? ` (Locked — missing ${reqCheck.missing.join(', ')})`
+                          {!reqCheck.met && failureReason
+                            ? ` (Locked — ${failureReason})`
                             : ' (Unlocked)'}
                         </>
                       ) : (
@@ -315,9 +341,7 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
                     block
                     renderDisplay={() =>
                       diff.summary ? (
-                        <p>
-                          <LoreText text={diff.summary} />
-                        </p>
+                        <CardDescription text={diff.summary} />
                       ) : canEditCard ? (
                         <p className="italic text-[#64748B]">
                           Double-click to add a description
@@ -350,7 +374,7 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
                   <button
                     type="button"
                     disabled
-                    aria-label={`${diff.title} locked, requires ${reqCheck.missing.join(', ')}`}
+                    aria-label={`${diff.title} locked, ${failureReason || 'requirements not met'}`}
                     className="inline-flex items-center gap-1.5 rounded border border-[#3F3518] bg-[#090B10] px-3.5 py-1.5 text-xs font-medium text-[#94A3B8] cursor-not-allowed whitespace-nowrap"
                   >
                     <Lock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -392,6 +416,15 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
                   state.selectedScenarioId,
                   state.customSectionEntries
                 );
+                if (
+                  !matchesLockStateFilter(
+                    lockFilter,
+                    state.selectedDifficultyId === entry.id,
+                    reqCheck.met
+                  )
+                ) {
+                  return null;
+                }
                 return {
                   id: entry.id,
                   node: (
@@ -399,6 +432,8 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
                       entry={entry}
                       isSelected={state.selectedDifficultyId === entry.id}
                       missingRequirements={reqCheck.met ? [] : reqCheck.missing}
+                      forbiddenRequirements={reqCheck.forbidden}
+                      requirementSummary={reqCheck.summary}
                       onToggle={onToggleCustomEntry}
                       onDelete={onDeleteCustomEntry}
                       onUpdate={onUpdateCustomSectionEntry}
@@ -406,7 +441,7 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
                   ),
                 };
               }),
-          ]}
+          ].filter((item): item is NonNullable<typeof item> => item !== null)}
           onQuickAdd={
             onAddCustomSectionEntry ? (index) => setQuickAddIndex(index) : undefined
           }
@@ -465,6 +500,7 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
   const { showEditor, lockCardEditing } = useUiPreferences();
   const canEditCard = showEditor && !lockCardEditing;
   const [quickAddIndex, setQuickAddIndex] = useState<number | null>(null);
+  const [lockFilter, setLockFilter] = useState<LockStateFilter>('all');
   const entries = SECTION_ENTRIES.filter((e) => e.section === section).map((e) =>
     applySectionEntryOverride(e, state.entryOverrides)
   );
@@ -583,7 +619,15 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
         </span>
       </div>
 
-      <div className="mt-5">
+      <div className="mt-4 flex flex-wrap items-center justify-end">
+        <LockStateFilterBar
+          value={lockFilter}
+          onChange={setLockFilter}
+          ariaLabel={`Filter ${title} by lock state`}
+        />
+      </div>
+
+      <div className="mt-4">
         <ReorderableCardGrid
           orderKey={`section:${section}`}
           items={[
@@ -605,6 +649,10 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
                 state.customSectionEntries,
               );
 
+              if (!matchesLockStateFilter(lockFilter, isSelected, reqCheck.met)) {
+                return null;
+              }
+              const failureReason = formatRequirementFailure(reqCheck);
               const cpTone =
                 entry.cpDelta < 0
                   ? 'text-[#93C5FD]'
@@ -627,6 +675,12 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
               }`}
             >
               <div>
+                <CardImageSlot
+                  entryId={entry.id}
+                  title={entry.title}
+                  isSelected={isSelected}
+                  isLocked={!reqCheck.met}
+                />
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#CBD5E1]">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <InlineEditField
@@ -705,8 +759,8 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
                       requiresValue ? (
                         <>
                           Requires: {requiresValue}
-                          {!reqCheck.met
-                            ? ` (Locked — missing ${reqCheck.missing.join(', ')})`
+                          {!reqCheck.met && failureReason
+                            ? ` (Locked — ${failureReason})`
                             : ' (Unlocked)'}
                         </>
                       ) : (
@@ -730,9 +784,7 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
                     block
                     renderDisplay={() =>
                       entry.description ? (
-                        <p>
-                          <LoreText text={entry.description} />
-                        </p>
+                        <CardDescription text={entry.description} />
                       ) : canEditCard ? (
                         <p className="italic text-[#64748B]">
                           Double-click to add a description
@@ -783,7 +835,7 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
                   <button
                     type="button"
                     disabled
-                    aria-label={`${entry.title} locked, requires ${reqCheck.missing.join(', ')}`}
+                    aria-label={`${entry.title} locked, ${failureReason || 'requirements not met'}`}
                     className="inline-flex items-center gap-1.5 rounded border border-[#3F3518] bg-[#090B10] px-3.5 py-1.5 text-xs font-medium text-[#94A3B8] cursor-not-allowed whitespace-nowrap"
                   >
                     <Lock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -833,6 +885,15 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
                   state.selectedScenarioId,
                   state.customSectionEntries
                 );
+                if (
+                  !matchesLockStateFilter(
+                    lockFilter,
+                    isEntrySelected(entry.id),
+                    reqCheck.met
+                  )
+                ) {
+                  return null;
+                }
                 return {
                   id: entry.id,
                   node: (
@@ -840,6 +901,8 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
                       entry={entry}
                       isSelected={isEntrySelected(entry.id)}
                       missingRequirements={reqCheck.met ? [] : reqCheck.missing}
+                      forbiddenRequirements={reqCheck.forbidden}
+                      requirementSummary={reqCheck.summary}
                       onToggle={onToggleCustomEntry}
                       onDelete={onDeleteCustomEntry}
                       onUpdate={onUpdateCustomSectionEntry}
@@ -847,7 +910,7 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
                   ),
                 };
               }),
-          ]}
+          ].filter((item): item is NonNullable<typeof item> => item !== null)}
           onQuickAdd={
             onAddCustomSectionEntry ? (index) => setQuickAddIndex(index) : undefined
           }

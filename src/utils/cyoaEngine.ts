@@ -22,10 +22,17 @@ import {
 import { DIFFICULTY_OPTIONS, SECTION_ENTRIES } from '../data/sectionsCatalog';
 import { FRANCHISE_ORIGINS } from '../data/franchiseOrigins';
 import { matchesNormalizedQuery } from './searchNorm';
+import {
+  evaluatePrerequisiteList,
+  formatBlockedReason,
+  hasBooleanOperatorsInString,
+} from './prereqLogic';
 
 export interface RequirementCheck {
   met: boolean;
   missing: string[];
+  forbidden?: string[];
+  summary?: string;
 }
 
 export function normalizeToken(value: string): string {
@@ -133,7 +140,12 @@ export function findSectionEntryById(
 }
 
 export function parsePrerequisitesInput(raw: string): string[] {
-  return raw
+  const trimmed = raw.trim();
+  if (!trimmed) return [];
+  if (hasBooleanOperatorsInString(trimmed)) {
+    return [trimmed];
+  }
+  return trimmed
     .split(',')
     .map((item) => item.trim())
     .filter(Boolean);
@@ -616,10 +628,12 @@ export function areRequirementsMet(
     selectedScenarioId,
     customEntries
   );
-  const missing = reqs.filter((req) => !tokens.has(normalizeToken(req)));
+  const result = evaluatePrerequisiteList(reqs, (req) => tokens.has(normalizeToken(req)));
   return {
-    met: missing.length === 0,
-    missing,
+    met: result.met,
+    missing: result.missing,
+    ...(result.forbidden.length > 0 ? { forbidden: result.forbidden } : {}),
+    ...(result.summary ? { summary: result.summary } : {}),
   };
 }
 
@@ -792,7 +806,7 @@ export function toggleOptionSelection(
     if (!check.met) {
       return {
         nextState: state,
-        blockedReason: `Requires ${check.missing.join(', ')}`,
+        blockedReason: formatBlockedReason(check),
         cascadedIds: [],
       };
     }
@@ -802,13 +816,30 @@ export function toggleOptionSelection(
       nextRanks[optionId] = nextRanks[optionId] ?? 1;
     }
 
+    const nextSelectedIds = [...state.selectedOptionIds, optionId];
+    const prunedAfterAdd = pruneInvalidSelections(
+      nextSelectedIds,
+      nextRanks,
+      optionIndex,
+      activeOrigin,
+      state.selectedPowerIds,
+      entryIds,
+      state.entryOverrides,
+      state.selectedSettingModifierIds,
+      state.selectedScenarioId,
+      state.customSectionEntries
+    );
+
     return {
       nextState: {
         ...state,
-        selectedOptionIds: [...state.selectedOptionIds, optionId],
-        optionRanks: nextRanks,
+        selectedOptionIds: prunedAfterAdd.selectedOptionIds,
+        selectedPowerIds: prunedAfterAdd.selectedPowerIds,
+        selectedSettingModifierIds: prunedAfterAdd.selectedSettingModifierIds,
+        selectedScenarioId: prunedAfterAdd.selectedScenarioId,
+        optionRanks: prunedAfterAdd.optionRanks,
       },
-      cascadedIds: [],
+      cascadedIds: prunedAfterAdd.removedIds,
     };
   }
 
@@ -888,16 +919,33 @@ export function togglePowerSelection(
     if (!check.met) {
       return {
         nextState: state,
-        blockedReason: `Requires ${check.missing.join(', ')}`,
+        blockedReason: formatBlockedReason(check),
         cascadedIds: [],
       };
     }
+    const nextPowerIds = [...state.selectedPowerIds, powerId];
+    const prunedAfterAdd = pruneInvalidSelections(
+      state.selectedOptionIds,
+      state.optionRanks,
+      optionIndex,
+      activeOrigin,
+      nextPowerIds,
+      entryIds,
+      state.entryOverrides,
+      state.selectedSettingModifierIds,
+      state.selectedScenarioId,
+      state.customSectionEntries
+    );
     return {
       nextState: {
         ...state,
-        selectedPowerIds: [...state.selectedPowerIds, powerId],
+        selectedOptionIds: prunedAfterAdd.selectedOptionIds,
+        selectedPowerIds: prunedAfterAdd.selectedPowerIds,
+        selectedSettingModifierIds: prunedAfterAdd.selectedSettingModifierIds,
+        selectedScenarioId: prunedAfterAdd.selectedScenarioId,
+        optionRanks: prunedAfterAdd.optionRanks,
       },
-      cascadedIds: [],
+      cascadedIds: prunedAfterAdd.removedIds,
     };
   }
 
@@ -976,7 +1024,7 @@ function toggleCustomSectionEntry(
     if (!check.met) {
       return {
         nextState: state,
-        blockedReason: `Requires ${check.missing.join(', ')}`,
+        blockedReason: formatBlockedReason(check),
         cascadedIds: [],
       };
     }
@@ -998,7 +1046,7 @@ function toggleCustomSectionEntry(
     if (!check.met) {
       return {
         nextState: state,
-        blockedReason: `Requires ${check.missing.join(', ')}`,
+        blockedReason: formatBlockedReason(check),
         cascadedIds: [],
       };
     }
@@ -1030,7 +1078,7 @@ function toggleCustomSectionEntry(
     if (!check.met) {
       return {
         nextState: state,
-        blockedReason: `Requires ${check.missing.join(', ')}`,
+        blockedReason: formatBlockedReason(check),
         cascadedIds: [],
       };
     }
@@ -1300,7 +1348,7 @@ export function toggleSectionEntry(
     if (!check.met) {
       return {
         nextState: state,
-        blockedReason: `Requires ${check.missing.join(', ')}`,
+        blockedReason: formatBlockedReason(check),
         cascadedIds: [],
       };
     }
@@ -1770,7 +1818,7 @@ export function selectOrigin(
       if (!check.met) {
         return {
           nextState: state,
-          blockedReason: `Requires ${check.missing.join(', ')}`,
+          blockedReason: formatBlockedReason(check),
           cascadedIds: [],
         };
       }
@@ -1961,7 +2009,7 @@ export function calculateBuildMetrics(
 export interface CompendiumFilters {
   searchQuery: string;
   selectedTag: CyoaTag | 'All';
-  selectionFilter: 'all' | 'selected' | 'unlocked';
+  selectionFilter: 'all' | 'selected' | 'unlocked' | 'locked';
   chapterFilter: CyoaGroup['chapter'] | 'All';
   polarityFilter: 'all' | 'perks' | 'drawbacks' | 'drawbacks-meta';
 }
@@ -2003,7 +2051,7 @@ export function filterGroups(
         if (filters.selectionFilter === 'selected' && !isSelected) {
           return false;
         }
-        if (filters.selectionFilter === 'unlocked') {
+        if (filters.selectionFilter === 'unlocked' || filters.selectionFilter === 'locked') {
           const check = areRequirementsMet(
             opt,
             state.selectedOptionIds,
@@ -2014,7 +2062,8 @@ export function filterGroups(
             state.entryOverrides,
             state.selectedSettingModifierIds,
             state.selectedScenarioId, state.customSectionEntries);
-          if (!check.met) return false;
+          if (filters.selectionFilter === 'unlocked' && !check.met) return false;
+          if (filters.selectionFilter === 'locked' && check.met) return false;
         }
         if (query.trim()) {
           // Accent-folded, punctuation-insensitive matching (see searchNorm.ts).

@@ -7,13 +7,17 @@ import {
   parsePrerequisitesInput,
 } from '../utils/cyoaEngine';
 import { InlineEditField } from './InlineEditField';
-import { LoreText } from './LoreText';
+import { CardDescription } from './CardDescription';
+import { CardImageSlot } from './CardImageSlot';
 import { useUiPreferences } from './UiPreferences';
+import { formatRequirementFailure } from '../utils/prereqLogic';
 
 interface CustomSectionEntryCardProps {
   entry: SectionEntryOption;
   isSelected: boolean;
   missingRequirements: string[] | null;
+  forbiddenRequirements?: string[];
+  requirementSummary?: string;
   onToggle: (entryId: string) => void;
   onDelete: (entryId: string) => void;
   /** When set, the card's fields become double-click editable (custom entries only). */
@@ -24,13 +28,22 @@ export const CustomSectionEntryCard: React.FC<CustomSectionEntryCardProps> = ({
   entry,
   isSelected,
   missingRequirements,
+  forbiddenRequirements = [],
+  requirementSummary,
   onToggle,
   onDelete,
   onUpdate,
 }) => {
   const { showEditor, showPrerequisites, lockCardEditing } = useUiPreferences();
   const canEditCard = showEditor && !lockCardEditing;
-  const locked = missingRequirements !== null && missingRequirements.length > 0;
+  const locked =
+    (missingRequirements !== null && missingRequirements.length > 0) ||
+    forbiddenRequirements.length > 0;
+  const failureReason = formatRequirementFailure({
+    missing: missingRequirements ?? [],
+    forbidden: forbiddenRequirements,
+    summary: requirementSummary,
+  });
   const isDifficulty = entry.section === 'difficulty';
   const cpLabel = isDifficulty
     ? `${entry.cpDelta} Start CP`
@@ -54,6 +67,12 @@ export const CustomSectionEntryCard: React.FC<CustomSectionEntryCardProps> = ({
       }`}
     >
       <div>
+        <CardImageSlot
+          entryId={entry.id}
+          title={entry.title}
+          isSelected={isSelected}
+          isLocked={locked}
+        />
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#CBD5E1]">
           <div className="flex flex-wrap items-center gap-1.5">
             {editable ? (
@@ -141,9 +160,7 @@ export const CustomSectionEntryCard: React.FC<CustomSectionEntryCardProps> = ({
                   requiresValue ? (
                     <>
                       Requires: {requiresValue}
-                      {locked
-                        ? ` (Locked — missing ${missingRequirements!.join(', ')})`
-                        : ''}
+                      {locked && failureReason ? ` (Locked — ${failureReason})` : ''}
                     </>
                   ) : (
                     'Prerequisites: None'
@@ -161,7 +178,7 @@ export const CustomSectionEntryCard: React.FC<CustomSectionEntryCardProps> = ({
               >
                 {requiresValue
                   ? `Requires: ${requiresValue}${
-                      locked ? ` (Locked — missing ${missingRequirements!.join(', ')})` : ''
+                      locked && failureReason ? ` (Locked — ${failureReason})` : ''
                     }`
                   : 'Prerequisites: None'}
               </p>
@@ -179,9 +196,7 @@ export const CustomSectionEntryCard: React.FC<CustomSectionEntryCardProps> = ({
               block
               renderDisplay={() =>
                 entry.description ? (
-                  <p>
-                    <LoreText text={entry.description} />
-                  </p>
+                  <CardDescription text={entry.description} />
                 ) : canEditCard ? (
                   <p className="italic text-[#64748B]">
                     Double-click to add a description
@@ -191,9 +206,7 @@ export const CustomSectionEntryCard: React.FC<CustomSectionEntryCardProps> = ({
               onCommit={(nextVal) => update({ description: nextVal })}
             />
           ) : (
-            <p>
-              <LoreText text={entry.description} />
-            </p>
+            <CardDescription text={entry.description} />
           )}
         </div>
       </div>
@@ -212,7 +225,7 @@ export const CustomSectionEntryCard: React.FC<CustomSectionEntryCardProps> = ({
           <button
             type="button"
             disabled
-            aria-label={`${entry.title} locked, requires ${missingRequirements!.join(', ')}`}
+            aria-label={`${entry.title} locked, ${failureReason || 'requirements not met'}`}
             className="inline-flex items-center gap-1.5 rounded border border-[#3F3518] bg-[#090B10] px-3.5 py-1.5 text-xs font-medium text-[#94A3B8] cursor-not-allowed whitespace-nowrap"
           >
             <Lock className="h-3.5 w-3.5" aria-hidden="true" />

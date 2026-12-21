@@ -23,9 +23,16 @@ import { insertCardIdAt } from '../utils/cardOrder';
 import { resolveSectionHeader, sectionOverrideKey } from '../utils/sectionLayout';
 import { CustomSectionEntryCard } from './CustomSectionEntryCard';
 import { InlineEditField } from './InlineEditField';
-import { LoreText } from './LoreText';
+import { CardDescription } from './CardDescription';
 import { QuickAddChoiceModal, type QuickAddDraft } from './QuickAddChoiceModal';
 import { ReorderableCardGrid } from './ReorderableCardGrid';
+import { CardImageSlot } from './CardImageSlot';
+import {
+  LockStateFilterBar,
+  matchesLockStateFilter,
+  type LockStateFilter,
+} from './LockStateFilterBar';
+import { formatRequirementFailure } from '../utils/prereqLogic';
 
 const SCENARIO_TAG_OPTIONS: string[] = [
   'Scenario',
@@ -64,6 +71,7 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
   onUpdateCustomSectionEntry,
 }) => {
   const [quickAddIndex, setQuickAddIndex] = useState<number | null>(null);
+  const [lockFilter, setLockFilter] = useState<LockStateFilter>('all');
   const allGroups = useMemo(
     () => combineGroups(groups, state.customGroups),
     [groups, state.customGroups],
@@ -154,7 +162,15 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
         </div>
       </div>
 
-      <div className="mt-5">
+      <div className="mt-4 flex flex-wrap items-center justify-end">
+        <LockStateFilterBar
+          value={lockFilter}
+          onChange={setLockFilter}
+          ariaLabel="Filter scenarios by lock state"
+        />
+      </div>
+
+      <div className="mt-4">
         <ReorderableCardGrid
           orderKey="section:scenario"
           items={[
@@ -178,6 +194,10 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
                 state.customSectionEntries,
               );
 
+              if (!matchesLockStateFilter(lockFilter, isSelected, reqCheck.met)) {
+                return null;
+              }
+              const failureReason = formatRequirementFailure(reqCheck);
               const cpTone =
                 scenario.cpDelta < 0
                   ? 'text-[#93C5FD]'
@@ -199,6 +219,12 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
               }`}
             >
               <div>
+                <CardImageSlot
+                  entryId={scenario.id}
+                  title={scenario.title}
+                  isSelected={isSelected}
+                  isLocked={!reqCheck.met}
+                />
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#CBD5E1]">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <InlineEditField
@@ -273,8 +299,8 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
                       requiresValue ? (
                         <>
                           Requires: {requiresValue}
-                          {!reqCheck.met
-                            ? ` (Locked — missing ${reqCheck.missing.join(', ')})`
+                          {!reqCheck.met && failureReason
+                            ? ` (Locked — ${failureReason})`
                             : ' (Unlocked)'}
                         </>
                       ) : (
@@ -297,9 +323,7 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
                     mode="textarea"
                     block
                     renderDisplay={() => (
-                      <p>
-                        <LoreText text={scenario.summary} />
-                      </p>
+                      <CardDescription text={scenario.summary} />
                     )}
                     onCommit={(nextVal) =>
                       onUpdateOverride(scenario.id, { description: nextVal })
@@ -327,7 +351,7 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
                   <button
                     type="button"
                     disabled
-                    aria-label={`${scenario.title} locked, requires ${reqCheck.missing.join(', ')}`}
+                    aria-label={`${scenario.title} locked, ${failureReason || 'requirements not met'}`}
                     className="inline-flex items-center gap-1.5 rounded border border-[#3F3518] bg-[#090B10] px-3.5 py-1.5 text-xs font-medium text-[#94A3B8] cursor-not-allowed whitespace-nowrap"
                   >
                     <Lock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -373,6 +397,15 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
                   state.selectedScenarioId,
                   state.customSectionEntries
                 );
+                if (
+                  !matchesLockStateFilter(
+                    lockFilter,
+                    state.selectedScenarioId === entry.id,
+                    reqCheck.met
+                  )
+                ) {
+                  return null;
+                }
                 return {
                   id: entry.id,
                   node: (
@@ -380,6 +413,8 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
                       entry={entry}
                       isSelected={state.selectedScenarioId === entry.id}
                       missingRequirements={reqCheck.met ? [] : reqCheck.missing}
+                      forbiddenRequirements={reqCheck.forbidden}
+                      requirementSummary={reqCheck.summary}
                       onToggle={onToggleCustomEntry}
                       onDelete={onDeleteCustomEntry}
                       onUpdate={onUpdateCustomSectionEntry}
@@ -387,7 +422,7 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
                   ),
                 };
               }),
-          ]}
+          ].filter((item): item is NonNullable<typeof item> => item !== null)}
           onQuickAdd={
             onAddCustomSectionEntry ? (index) => setQuickAddIndex(index) : undefined
           }

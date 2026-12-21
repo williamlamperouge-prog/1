@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { useUiPreferences } from './UiPreferences';
+import { validatePrerequisiteInput } from '../utils/prereqLogic';
 
 interface InlineEditFieldProps {
   /** Current committed value rendered while the field is not being edited. */
@@ -60,6 +61,7 @@ export const InlineEditField: React.FC<InlineEditFieldProps> = ({
   const canEdit = showEditor && !isLocked;
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(value);
+  const [validationError, setValidationError] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(null);
   const cancelledRef = useRef(false);
@@ -94,6 +96,7 @@ export const InlineEditField: React.FC<InlineEditFieldProps> = ({
 
   const openEditor = () => {
     cancelledRef.current = false;
+    setValidationError(null);
     setDraft(value);
     setIsEditing(true);
   };
@@ -103,9 +106,18 @@ export const InlineEditField: React.FC<InlineEditFieldProps> = ({
     const trimmed = draft.trim();
     if (!allowEmpty && trimmed.length === 0) {
       setDraft(value);
+      setValidationError(null);
       setIsEditing(false);
       return;
     }
+    if (isPrerequisiteField) {
+      const err = validatePrerequisiteInput(trimmed);
+      if (err) {
+        setValidationError(err);
+        return;
+      }
+    }
+    setValidationError(null);
     const finalValue = allowEmpty ? trimmed : trimmed;
     if (finalValue !== value.trim()) {
       onCommit(finalValue);
@@ -115,6 +127,7 @@ export const InlineEditField: React.FC<InlineEditFieldProps> = ({
 
   const cancel = () => {
     cancelledRef.current = true;
+    setValidationError(null);
     setDraft(value);
     setIsEditing(false);
   };
@@ -240,6 +253,16 @@ export const InlineEditField: React.FC<InlineEditFieldProps> = ({
             <span>Cancel</span>
           </button>
         </span>
+        {isPrerequisiteField && (
+          <span className="basis-full text-[10px] leading-snug text-[#94A3B8]">
+            Supports comma/AND, OR / |, NOT / !, and parentheses (e.g. (A OR B) AND NOT C).
+          </span>
+        )}
+        {validationError && (
+          <span role="alert" className="basis-full text-[10px] font-medium text-[#FB923C]">
+            {validationError}
+          </span>
+        )}
       </Wrapper>
     );
   }

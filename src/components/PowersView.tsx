@@ -53,11 +53,18 @@ import {
 import { CustomSectionEntryCard } from './CustomSectionEntryCard';
 import { InlineEditField } from './InlineEditField';
 import { InsertSectionStrip } from './InsertSectionStrip';
-import { LoreText } from './LoreText';
+import { CardDescription } from './CardDescription';
 import { ReorderableCardGrid, type CrossGridDropPayload } from './ReorderableCardGrid';
 import { QuickAddChoiceModal, type QuickAddDraft } from './QuickAddChoiceModal';
 import { QuickAddSectionModal, type QuickAddSectionDraft } from './QuickAddSectionModal';
 import { useUiPreferences } from './UiPreferences';
+import { CardImageSlot } from './CardImageSlot';
+import {
+  LockStateFilterBar,
+  matchesLockStateFilter,
+  type LockStateFilter,
+} from './LockStateFilterBar';
+import { formatRequirementFailure } from '../utils/prereqLogic';
 
 const PRIMARY_TAG_OPTIONS: CyoaTag[] = [
   'Power',
@@ -117,6 +124,7 @@ export const PowersView: React.FC<PowersViewProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [selectedOopSection, setSelectedOopSection] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [lockFilter, setLockFilter] = useState<LockStateFilter>('all');
   const [quickAdd, setQuickAdd] = useState<{
     categoryId: string;
     label: string;
@@ -319,6 +327,24 @@ export const PowersView: React.FC<PowersViewProps> = ({
         const items = effectivePowers
           .filter((p) => p.category === cat.id)
           .filter((p) => {
+            if (lockFilter !== 'all') {
+              const isSelected = state.selectedPowerIds.includes(p.id);
+              const reqCheck = areRequirementsMet(
+                p,
+                state.selectedOptionIds,
+                optionIndex,
+                activeOrigin,
+                state.selectedPowerIds,
+                entryIds,
+                state.entryOverrides,
+                state.selectedSettingModifierIds,
+                state.selectedScenarioId,
+                state.customSectionEntries
+              );
+              if (!matchesLockStateFilter(lockFilter, isSelected, reqCheck.met)) {
+                return false;
+              }
+            }
             if (!q) return true;
             return `${p.title} ${p.universe} ${p.primaryTag ?? ''} ${p.category} ${p.description}`
               .toLowerCase()
@@ -328,6 +354,24 @@ export const PowersView: React.FC<PowersViewProps> = ({
           const matchesCat =
             cat.id === 'Objects of Power' ? isOopPowerEntry(e) : (e.category ?? '') === cat.id;
           if (!matchesCat) return false;
+          if (lockFilter !== 'all') {
+            const isSelected = state.selectedPowerIds.includes(e.id);
+            const reqCheck = areRequirementsMet(
+              e,
+              state.selectedOptionIds,
+              optionIndex,
+              activeOrigin,
+              state.selectedPowerIds,
+              entryIds,
+              state.entryOverrides,
+              state.selectedSettingModifierIds,
+              state.selectedScenarioId,
+              state.customSectionEntries
+            );
+            if (!matchesLockStateFilter(lockFilter, isSelected, reqCheck.met)) {
+              return false;
+            }
+          }
           if (!q) return true;
           return `${e.title} ${e.universe ?? ''} ${e.categoryLabel} ${e.description}`
             .toLowerCase()
@@ -337,9 +381,27 @@ export const PowersView: React.FC<PowersViewProps> = ({
       })
       .filter(
         (entry) =>
-          !q || entry.items.length > 0 || entry.customMatches.length > 0
+          (!q && lockFilter === 'all') ||
+          entry.items.length > 0 ||
+          entry.customMatches.length > 0
       );
-  }, [selectedCategory, searchQuery, effectivePowers, customPowerEntries, allPowerCategories, validOopSectionIds]);
+  }, [
+    selectedCategory,
+    searchQuery,
+    lockFilter,
+    effectivePowers,
+    customPowerEntries,
+    allPowerCategories,
+    validOopSectionIds,
+    state.selectedPowerIds,
+    state.selectedOptionIds,
+    state.selectedSettingModifierIds,
+    state.selectedScenarioId,
+    state.selectedOriginId,
+    state.selectedExtraOriginIds,
+    state.entryOverrides,
+    state.customSectionEntries,
+  ]);
 
   const handleCrossGridDrop = ({
     sourceOrderKey,
@@ -536,6 +598,7 @@ export const PowersView: React.FC<PowersViewProps> = ({
       state.selectedScenarioId,
       state.customSectionEntries
     );
+    const failureReason = formatRequirementFailure(reqCheck);
     return {
       id: power.id,
       node: (
@@ -551,6 +614,12 @@ export const PowersView: React.FC<PowersViewProps> = ({
           }`}
         >
           <div>
+            <CardImageSlot
+              entryId={power.id}
+              title={power.title}
+              isSelected={isSelected}
+              isLocked={!reqCheck.met}
+            />
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#CBD5E1]">
               <div className="flex flex-wrap items-center gap-1.5">
                 <InlineEditField
@@ -630,8 +699,8 @@ export const PowersView: React.FC<PowersViewProps> = ({
                   requiresValue ? (
                     <>
                       Requires: {requiresValue}
-                      {!reqCheck.met
-                        ? ` (Locked — missing ${reqCheck.missing.join(', ')})`
+                      {!reqCheck.met && failureReason
+                        ? ` (Locked — ${failureReason})`
                         : ' (Unlocked)'}
                     </>
                   ) : (
@@ -655,9 +724,7 @@ export const PowersView: React.FC<PowersViewProps> = ({
                 block
                 renderDisplay={() =>
                   power.description ? (
-                    <p>
-                      <LoreText text={power.description} />
-                    </p>
+                    <CardDescription text={power.description} />
                   ) : canEditCard ? (
                     <p className="italic text-[#64748B]">
                       Double-click to add a description
@@ -689,7 +756,7 @@ export const PowersView: React.FC<PowersViewProps> = ({
               <button
                 type="button"
                 disabled
-                aria-label={`${power.title} locked, requires ${reqCheck.missing.join(', ')}`}
+                aria-label={`${power.title} locked, ${failureReason || 'requirements not met'}`}
                 className="inline-flex items-center gap-1.5 rounded border border-[#3F3518] bg-[#090B10] px-3.5 py-2 text-xs font-medium text-[#94A3B8] cursor-not-allowed"
               >
                 <Lock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -739,6 +806,8 @@ export const PowersView: React.FC<PowersViewProps> = ({
           entry={entry}
           isSelected={state.selectedPowerIds.includes(entry.id)}
           missingRequirements={reqCheck.met ? [] : reqCheck.missing}
+          forbiddenRequirements={reqCheck.forbidden}
+          requirementSummary={reqCheck.summary}
           onUpdate={onUpdateCustomSectionEntry}
           onToggle={onToggleCustomEntry}
           onDelete={onDeleteCustomEntry}
@@ -827,11 +896,11 @@ export const PowersView: React.FC<PowersViewProps> = ({
           </div>
         </div>
 
-        <div className="mt-4">
-          <label htmlFor="powers-search" className="sr-only">
-            Search powers
-          </label>
-          <div className="relative">
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <label htmlFor="powers-search" className="sr-only">
+              Search powers
+            </label>
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#CA8A04]"
               aria-hidden="true"
@@ -845,6 +914,11 @@ export const PowersView: React.FC<PowersViewProps> = ({
               className="w-full rounded border border-[#856414] bg-[#0B0F19] py-2 pl-9 pr-3 text-sm text-[#F3F4F6] placeholder:text-[#64748B] focus:border-[#FACC15] focus:outline-none"
             />
           </div>
+          <LockStateFilterBar
+            value={lockFilter}
+            onChange={setLockFilter}
+            ariaLabel="Filter powers by lock state"
+          />
         </div>
 
         <div className="mt-5 space-y-2.5">

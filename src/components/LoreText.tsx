@@ -1,5 +1,10 @@
-import React, { useId, useRef, useState } from 'react';
+import React, { useId, useMemo, useRef, useState } from 'react';
 import { LORE_GLOSSARY, type LoreTermEntry } from '../data/powersAndSetting';
+import {
+  parseMarkdownBlocks,
+  type BlockNode,
+  type InlineNode,
+} from '../utils/markdownParser';
 
 interface LoreTextProps {
   text: string;
@@ -43,7 +48,8 @@ const LoreTermBadge: React.FC<{
         onPointerDown={() => {
           pointerDownRef.current = true;
         }}
-        onClick={() => {
+        onClick={(e) => {
+          e.stopPropagation();
           setIsPinned((prev) => !prev);
           pointerDownRef.current = false;
         }}
@@ -88,7 +94,7 @@ const LoreTermBadge: React.FC<{
   );
 };
 
-export const LoreText: React.FC<LoreTextProps> = ({ text }) => {
+function renderGlossaryText(text: string, keyPrefix: string): React.ReactNode[] {
   const parts: React.ReactNode[] = [];
   let lastIndex = 0;
   let match: RegExpExecArray | null;
@@ -104,7 +110,7 @@ export const LoreText: React.FC<LoreTextProps> = ({ text }) => {
     if (entry) {
       parts.push(
         <LoreTermBadge
-          key={`${match.index}-${matchedText}`}
+          key={`${keyPrefix}-${match.index}-${matchedText}`}
           displayText={matchedText}
           entry={entry}
         />
@@ -119,5 +125,114 @@ export const LoreText: React.FC<LoreTextProps> = ({ text }) => {
     parts.push(text.slice(lastIndex));
   }
 
-  return <>{parts}</>;
+  return parts;
+}
+
+function renderInlineNodes(nodes: InlineNode[], keyPrefix: string): React.ReactNode[] {
+  return nodes.map((node, index) => {
+    const key = `${keyPrefix}-${index}`;
+    switch (node.type) {
+      case 'text':
+        return (
+          <React.Fragment key={key}>
+            {renderGlossaryText(node.value, key)}
+          </React.Fragment>
+        );
+      case 'bold':
+        return (
+          <strong key={key} className="font-semibold text-[#F8FAFC]">
+            {renderInlineNodes(node.children, key)}
+          </strong>
+        );
+      case 'italic':
+        return (
+          <em key={key} className="italic">
+            {renderInlineNodes(node.children, key)}
+          </em>
+        );
+      case 'strike':
+        return (
+          <del key={key} className="line-through opacity-80">
+            {renderInlineNodes(node.children, key)}
+          </del>
+        );
+      case 'code':
+        return (
+          <code
+            key={key}
+            className="rounded border border-[#856414]/40 bg-[#0B0F19] px-1 py-0.5 font-mono text-[0.85em] text-[#FDE047]"
+          >
+            {node.value}
+          </code>
+        );
+      case 'linebreak':
+        return <br key={key} />;
+    }
+  });
+}
+
+function renderBlockNodes(blocks: BlockNode[], keyPrefix: string): React.ReactNode[] {
+  return blocks.map((block, index) => {
+    const key = `${keyPrefix}-b${index}`;
+    switch (block.type) {
+      case 'paragraph':
+        return (
+          <p key={key} className={index > 0 ? 'mt-2' : undefined}>
+            {renderInlineNodes(block.children, key)}
+          </p>
+        );
+      case 'unordered-list':
+        return (
+          <ul
+            key={key}
+            className={`list-disc space-y-1 pl-5 ${index > 0 ? 'mt-2' : ''}`}
+          >
+            {block.items.map((item, itemIdx) => (
+              <li key={`${key}-li${itemIdx}`}>
+                {renderInlineNodes(item, `${key}-li${itemIdx}`)}
+              </li>
+            ))}
+          </ul>
+        );
+      case 'ordered-list':
+        return (
+          <ol
+            key={key}
+            className={`list-decimal space-y-1 pl-5 ${index > 0 ? 'mt-2' : ''}`}
+          >
+            {block.items.map((item, itemIdx) => (
+              <li key={`${key}-li${itemIdx}`}>
+                {renderInlineNodes(item, `${key}-li${itemIdx}`)}
+              </li>
+            ))}
+          </ol>
+        );
+      case 'blockquote':
+        return (
+          <blockquote
+            key={key}
+            className={`rounded border border-[#856414]/40 bg-[#0B0F19]/80 px-3 py-2 italic text-[#CBD5E1] ${
+              index > 0 ? 'mt-2' : ''
+            }`}
+          >
+            {renderBlockNodes(block.blocks, key)}
+          </blockquote>
+        );
+    }
+  });
+}
+
+export const LoreText: React.FC<LoreTextProps> = ({ text }) => {
+  const blocks = useMemo(() => parseMarkdownBlocks(text), [text]);
+
+  if (blocks.length === 0) {
+    return null;
+  }
+
+  // Keep a lone paragraph inline-wrapped so existing <p><LoreText /></p> callers remain valid HTML.
+  if (blocks.length === 1 && blocks[0].type === 'paragraph') {
+    return <>{renderInlineNodes(blocks[0].children, 'p0')}</>;
+  }
+
+  return <>{renderBlockNodes(blocks, 'root')}</>;
 };

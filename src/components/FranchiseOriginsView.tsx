@@ -22,8 +22,15 @@ import {
 } from '../utils/cyoaEngine';
 import { franchiseOverrideKey, resolveSectionHeader, sectionOverrideKey } from '../utils/sectionLayout';
 import { InlineEditField } from './InlineEditField';
-import { LoreText } from './LoreText';
+import { CardDescription } from './CardDescription';
 import { ReorderableCardGrid } from './ReorderableCardGrid';
+import { CardImageSlot } from './CardImageSlot';
+import {
+  LockStateFilterBar,
+  matchesLockStateFilter,
+  type LockStateFilter,
+} from './LockStateFilterBar';
+import { formatRequirementFailure } from '../utils/prereqLogic';
 
 const ORIGIN_TAG_OPTIONS: string[] = [
   'Listed Archetype',
@@ -55,6 +62,7 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
 }) => {
   const [search, setSearch] = useState('');
   const [listedOnly, setListedOnly] = useState(false);
+  const [lockFilter, setLockFilter] = useState<LockStateFilter>('all');
 
   const allGroups = useMemo(
     () => combineGroups(groups, state.customGroups),
@@ -66,16 +74,35 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
   const maxOriginSlots = getMaxOriginSlots(state);
   const activeOrigins = getActiveOrigins(state, franchises);
 
+  const isOriginVisible = (rawOrigin: FranchiseOrigin): boolean => {
+    const origin = applyOriginOverride(rawOrigin, state.entryOverrides);
+    if (listedOnly && !origin.isListedArchetype) return false;
+    if (lockFilter === 'all') return true;
+    const isSelected = activeOriginIds.includes(origin.id);
+    const reqCheck = areRequirementsMet(
+      origin,
+      state.selectedOptionIds,
+      optionIndex,
+      activeOrigins.filter((o) => o.id !== origin.id),
+      state.selectedPowerIds,
+      entryIds,
+      state.entryOverrides,
+      state.selectedSettingModifierIds,
+      state.selectedScenarioId,
+      state.customSectionEntries,
+    );
+    return matchesLockStateFilter(lockFilter, isSelected, reqCheck.met);
+  };
+
   const filteredFranchises = useMemo(() => {
     const q = search.trim().toLowerCase();
     return franchises.filter((f) => {
-      const allOrigins = f.origins.map((o) =>
+      const visibleOrigins = f.origins.filter(isOriginVisible);
+      if (visibleOrigins.length === 0) return false;
+      if (!q) return true;
+      const allOrigins = visibleOrigins.map((o) =>
         applyOriginOverride(o, state.entryOverrides)
       );
-      if (listedOnly && !allOrigins.some((o) => o.isListedArchetype)) {
-        return false;
-      }
-      if (!q) return true;
       const haystack = [
         f.name,
         f.genre,
@@ -88,7 +115,20 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [franchises, search, listedOnly, state.entryOverrides]);
+  }, [
+    franchises,
+    search,
+    listedOnly,
+    lockFilter,
+    state.entryOverrides,
+    state.selectedOptionIds,
+    state.selectedPowerIds,
+    state.selectedSettingModifierIds,
+    state.selectedScenarioId,
+    state.selectedOriginId,
+    state.selectedExtraOriginIds,
+    state.customSectionEntries,
+  ]);
 
   const renderOriginItem = (
     rawOrigin: FranchiseOrigin,
@@ -120,6 +160,7 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
         ? 'text-[#FBBF24]'
         : 'text-[#CBD5E1]';
 
+    const failureReason = formatRequirementFailure(reqCheck);
     const tagOptions = Array.from(new Set([primaryTag, ...ORIGIN_TAG_OPTIONS]));
 
     return (
@@ -135,6 +176,12 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
         }`}
       >
         <div>
+          <CardImageSlot
+            entryId={origin.id}
+            title={origin.title}
+            isSelected={isSelected}
+            isLocked={!reqCheck.met}
+          />
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#CBD5E1]">
             <div className="flex flex-wrap items-center gap-1.5">
               <InlineEditField
@@ -213,8 +260,8 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
                 requiresValue ? (
                   <>
                     Requires: {requiresValue}
-                    {!reqCheck.met
-                      ? ` (Locked — missing ${reqCheck.missing.join(', ')})`
+                    {!reqCheck.met && failureReason
+                      ? ` (Locked — ${failureReason})`
                       : ' (Unlocked)'}
                   </>
                 ) : (
@@ -237,9 +284,7 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
               mode="textarea"
               block
               renderDisplay={() => (
-                <p>
-                  <LoreText text={origin.summary} />
-                </p>
+                <CardDescription text={origin.summary} />
               )}
               onCommit={(nextVal) =>
                 onUpdateOverride(origin.id, { description: nextVal })
@@ -272,7 +317,7 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
             <button
               type="button"
               disabled
-              aria-label={`${origin.title} locked, requires ${reqCheck.missing.join(', ')}`}
+              aria-label={`${origin.title} locked, ${failureReason || 'requirements not met'}`}
               className="inline-flex items-center gap-1.5 rounded border border-[#3F3518] bg-[#090B10] px-3.5 py-1.5 text-xs font-medium text-[#94A3B8] cursor-not-allowed whitespace-nowrap"
             >
               <Lock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -404,12 +449,18 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
             </div>
           </div>
 
-          <div className="flex items-end md:col-span-2">
+          <div className="flex flex-wrap items-end gap-2 md:col-span-6">
+            <LockStateFilterBar
+              value={lockFilter}
+              onChange={setLockFilter}
+              ariaLabel="Filter origins by lock state"
+              allLabel="All"
+            />
             <button
               type="button"
               onClick={() => setListedOnly((prev) => !prev)}
               aria-pressed={listedOnly}
-              className={`w-full rounded border px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
+              className={`rounded border px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
                 listedOnly
                   ? 'border-[#FACC15] bg-[#1B2B5C] text-[#FACC15]'
                   : 'border-[#856414] bg-[#0B0F19] text-[#E5E7EB] hover:border-[#FACC15]'
@@ -427,15 +478,13 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
             No matching franchises
           </h3>
           <p className="mt-2 text-sm text-[#CBD5E1]">
-            Clear your search term to browse all {franchises.length} universes.
+            Clear your search or lock-state filter to browse all {franchises.length} universes.
           </p>
         </div>
       ) : (
         <div className="space-y-10">
           {filteredFranchises.map((franchise) => {
-            const originList = franchise.origins.filter(
-              (o) => !listedOnly || o.isListedArchetype
-            );
+            const originList = franchise.origins.filter(isOriginVisible);
 
             const franchiseOvKey = franchiseOverrideKey(franchise.id);
             const franchiseResolved = resolveSectionHeader(state.entryOverrides, franchiseOvKey, {

@@ -239,9 +239,9 @@ export const BuildSummaryView: React.FC<BuildSummaryViewProps> = ({
                     <h4 className="font-display mt-1 text-xl font-semibold text-[#F3F4F6]">
                       {hit.origin.title}
                     </h4>
-                    <p className="mt-1.5 text-xs leading-relaxed text-[#CBD5E1]">
+                    <div className="mt-1.5 text-xs leading-relaxed text-[#CBD5E1]">
                       <LoreText text={hit.origin.summary} />
-                    </p>
+                    </div>
                   </div>
                   <button
                     type="button"
@@ -283,9 +283,9 @@ export const BuildSummaryView: React.FC<BuildSummaryViewProps> = ({
                 <h4 className="font-display mt-1 text-xl font-semibold text-[#F3F4F6]">
                   {powersOrigin.title}
                 </h4>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#CBD5E1]">
+                <div className="mt-1.5 text-xs leading-relaxed text-[#CBD5E1]">
                   <LoreText text={powersOrigin.description} />
-                </p>
+                </div>
               </div>
               <button
                 type="button"
@@ -531,9 +531,9 @@ export const BuildSummaryView: React.FC<BuildSummaryViewProps> = ({
                               {formatCpDelta(effectiveDelta)}
                             </span>
                           </div>
-                          <p className="mt-1 text-sm text-[#E5E7EB]">
+                          <div className="mt-1 text-sm text-[#E5E7EB]">
                             <LoreText text={fetched.description} />
-                          </p>
+                          </div>
                           {customNote && (
                             <p className="mt-1.5 text-xs font-medium text-[#FDE047]">
                               {fetched.customInputLabel}: "{customNote}"

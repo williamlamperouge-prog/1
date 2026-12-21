@@ -14,6 +14,7 @@ import {
 } from '../data/powersAndSetting';
 import { DIFFICULTY_OPTIONS, SECTION_ENTRIES } from '../data/sectionsCatalog';
 import { normalizeToken } from './cyoaEngine';
+import { rewritePrerequisiteExpression } from './prereqLogic';
 
 export interface RequiresIdIndex {
   /** Normalized token -> canonical entry id (ids themselves and title aliases). */
@@ -58,10 +59,11 @@ export function normalizeRequiresToIds(
   index: RequiresIdIndex
 ): string[] | undefined {
   if (!requires) return requires;
-  return requires.map((token) => {
+  const mapSingle = (token: string): string => {
     const trimmed = token.trim();
     if (!trimmed) return token;
     if (index.ids.has(trimmed)) return trimmed;
     return index.tokenToId.get(normalizeToken(trimmed)) ?? trimmed;
-  });
+  };
+  return requires.map((entry) => rewritePrerequisiteExpression(entry, mapSingle));
 }
