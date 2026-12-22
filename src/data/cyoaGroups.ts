@@ -1634,7 +1634,14 @@ export const CYOA_GROUPS: CyoaGroup[] = [
 export const PERSISTED_EDITS: PersistedEdits = {
   "entryOverrides": {
     "bene-gesserit": {
-      "description": "TBD mmYYnn bjvghcxsxdfcgvtfcuvyigbubctrdbxdcfvbfc vb tyghnv"
+      "title": "Vault",
+      "requires": [
+        "Mind-Palace"
+      ],
+      "description": "Your memory acts as an immutable index. You can selectively seal specific memories behind vaults to render them completely undetectable, unlocking them at a preset trigger.",
+      "cpDelta": -2,
+      "createdAt": "2026-12-22T04:48:34.538Z",
+      "updatedAt": "2026-12-22T04:50:25.456Z"
     },
     "custom-opt-mxr6wm82-5pv5b": {
       "description": "etgb"
@@ -1643,11 +1650,12 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "description": "zndg"
     },
     "custom-opt-mxr7kp7v-uk2lr": {
-      "title": "Bene Gesserit 2",
+      "title": "Psionic Firewall",
       "universe": "Dune",
-      "description": "v sslace",
+      "primaryTag": "Mental",
+      "description": "A conscious psionic security barrier wraps around your ego. Any attempt to read, alter, or influence your thoughts rebounds against an agonizing, blinding feedback shock that disorients the attacker.",
       "createdAt": "2026-12-17T23:15:07.672Z",
-      "updatedAt": "2026-12-17T23:15:07.672Z"
+      "updatedAt": "2026-12-22T04:46:14.320Z"
     },
     "custom-opt-mxr15ll7-cdg96": {
       "title": "Synth-Sleeve (Eclipse Phase)",
@@ -2101,6 +2109,24 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "cpDelta": 5,
       "createdAt": "2026-12-22T02:00:39.826Z",
       "updatedAt": "2026-12-22T02:00:39.826Z"
+    },
+    "custom-opt-mxr3epck-wlpbw": {
+      "title": "Telemetry Senses",
+      "primaryTag": "Mental",
+      "description": "You perceive your surroundings through a 360-degree sphere of psychic awareness. You can sense living nervous systems, structural stress points, and concealed objects through solid walls up to fifty yards away.",
+      "cpDelta": -14,
+      "createdAt": "2026-12-22T04:45:16.021Z",
+      "updatedAt": "2026-12-22T04:46:40.528Z"
+    },
+    "mind-palace": {
+      "description": "Your mind is a palace you have absolute control over; you are immune to all Mental abilities, and you can freely control your own mind, possess enhanced thought speed and perfect memory. In addition, you learn things much faster than the average person and can freely change your own mental scape.",
+      "createdAt": "2026-12-22T04:48:19.859Z",
+      "updatedAt": "2026-12-22T04:48:19.859Z"
+    },
+    "custom-opt-mxy20jah-gfj6l": {
+      "description": "Wearing any type of underwear will be impossible for you, so you'll have to live without it.",
+      "createdAt": "2026-12-22T04:58:07.890Z",
+      "updatedAt": "2026-12-22T04:58:07.890Z"
     }
   },
   "customGroups": [
@@ -5538,6 +5564,17 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "description": "",
       "universe": "Universal",
       "category": "custom-oop-sec-mxy1dzho-w9ls",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxyixqnu-etgmr",
+      "section": "powers",
+      "title": "Asgardian (Marvel)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Marvel",
+      "category": "Species and Genetics Powers",
       "isCustom": true
     }
   ],
