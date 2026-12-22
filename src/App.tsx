@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { FRANCHISE_ORIGINS } from './data/franchiseOrigins';
 import { CYOA_SECTIONS } from './data/sectionsCatalog';
 import type { SectionId } from './types/cyoa';
@@ -15,52 +15,15 @@ import {
 } from './components/SectionPanelView';
 import { CompendiumView } from './components/CompendiumView';
 import { ScenarioPanel } from './components/ScenarioView';
+import { PowersView } from './components/PowersView';
+import { SettingPanel } from './components/SettingView';
+import { FranchiseOriginsView } from './components/FranchiseOriginsView';
+import { CustomForgeView } from './components/CustomForgeView';
+import { ExportSheetModal } from './components/ExportSheetModal';
+import { EditsBackupModal } from './components/EditsBackupModal';
+import { IdRegistryModal } from './components/IdRegistryModal';
 import { BuildSummaryView } from './components/BuildSummaryView';
 import { BuildLedgerSidebar } from './components/BuildLedgerSidebar';
-
-const PowersView = lazy(() =>
-  import('./components/PowersView').then((m) => ({ default: m.PowersView }))
-);
-const SettingPanel = lazy(() =>
-  import('./components/SettingView').then((m) => ({ default: m.SettingPanel }))
-);
-const FranchiseOriginsView = lazy(() =>
-  import('./components/FranchiseOriginsView').then((m) => ({
-    default: m.FranchiseOriginsView,
-  }))
-);
-const CustomForgeView = lazy(() =>
-  import('./components/CustomForgeView').then((m) => ({
-    default: m.CustomForgeView,
-  }))
-);
-const ExportSheetModal = lazy(() =>
-  import('./components/ExportSheetModal').then((m) => ({
-    default: m.ExportSheetModal,
-  }))
-);
-const EditsBackupModal = lazy(() =>
-  import('./components/EditsBackupModal').then((m) => ({
-    default: m.EditsBackupModal,
-  }))
-);
-const IdRegistryModal = lazy(() =>
-  import('./components/IdRegistryModal').then((m) => ({
-    default: m.IdRegistryModal,
-  }))
-);
-
-function LazyPanelFallback({ label }: { label: string }) {
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="rounded-md border border-[#856414]/60 bg-[#060910] px-6 py-10 text-center text-xs font-medium text-[#CA8A04]"
-    >
-      Loading {label}…
-    </div>
-  );
-}
 import { useCodexNotices, type NoticeState } from './hooks/useCodexNotices';
 import {
   mergeLegacySidecarEdits,
@@ -465,16 +428,14 @@ function AppShell({
                         </div>
                       </div>
                     ) : (
-                      <Suspense fallback={<LazyPanelFallback label="franchise origins" />}>
-                        <FranchiseOriginsView
-                          franchises={FRANCHISE_ORIGINS}
-                          state={buildState}
-                          groups={liveGroups}
-                          onSelectOrigin={(originId) => handlers.handleSelectOrigin(originId)}
-                          onUpdateOverride={handlers.handleUpdateEntryOverride}
-                          onClearOverride={handlers.handleClearEntryOverride}
-                        />
-                      </Suspense>
+                      <FranchiseOriginsView
+                        franchises={FRANCHISE_ORIGINS}
+                        state={buildState}
+                        groups={liveGroups}
+                        onSelectOrigin={(originId) => handlers.handleSelectOrigin(originId)}
+                        onUpdateOverride={handlers.handleUpdateEntryOverride}
+                        onClearOverride={handlers.handleClearEntryOverride}
+                      />
                     )}
                   </div>
                 )}
@@ -543,28 +504,26 @@ function AppShell({
 
                 {openSectionSet.has('powers') && (
                   <div id="section-anchor-powers" className="scroll-mt-20">
-                    <Suspense fallback={<LazyPanelFallback label="powers catalog" />}>
-                      <PowersView
-                        groups={liveGroups}
-                        franchises={FRANCHISE_ORIGINS}
-                        state={buildState}
-                        onTogglePower={handlers.handleTogglePower}
-                        onToggleOption={handlers.handleToggleOption}
-                        onChangeRank={handlers.handleChangeRank}
-                        onChangeCustomInput={handlers.handleChangeCustomInput}
-                        onToggleCustomEntry={handlers.handleToggleSectionEntry}
-                        onDeleteCustomEntry={handlers.handleDeleteCustomSectionEntry}
-                        onUpdateOverride={handlers.handleUpdateEntryOverride}
-                        onClearOverride={handlers.handleClearEntryOverride}
-                        onAddCustomSectionEntry={handlers.handleCreateCustomSectionEntry}
-                        onUpdateCustomSectionEntry={handlers.handleUpdateCustomSectionEntry}
-                        onMoveCustomPowersToCategory={handlers.handleMoveCustomPowersToCategory}
-                        onMoveCustomOptionsToPowers={handlers.handleMoveCustomOptionsToPowers}
-                        onMoveCustomPowersToCompendium={handlers.handleMoveCustomPowersToCompendium}
-                        onMoveCustomOptionsToGroup={handlers.handleMoveCustomOptionsToGroup}
-                        onNotice={setTransientNotice}
-                      />
-                    </Suspense>
+                    <PowersView
+                      groups={liveGroups}
+                      franchises={FRANCHISE_ORIGINS}
+                      state={buildState}
+                      onTogglePower={handlers.handleTogglePower}
+                      onToggleOption={handlers.handleToggleOption}
+                      onChangeRank={handlers.handleChangeRank}
+                      onChangeCustomInput={handlers.handleChangeCustomInput}
+                      onToggleCustomEntry={handlers.handleToggleSectionEntry}
+                      onDeleteCustomEntry={handlers.handleDeleteCustomSectionEntry}
+                      onUpdateOverride={handlers.handleUpdateEntryOverride}
+                      onClearOverride={handlers.handleClearEntryOverride}
+                      onAddCustomSectionEntry={handlers.handleCreateCustomSectionEntry}
+                      onUpdateCustomSectionEntry={handlers.handleUpdateCustomSectionEntry}
+                      onMoveCustomPowersToCategory={handlers.handleMoveCustomPowersToCategory}
+                      onMoveCustomOptionsToPowers={handlers.handleMoveCustomOptionsToPowers}
+                      onMoveCustomPowersToCompendium={handlers.handleMoveCustomPowersToCompendium}
+                      onMoveCustomOptionsToGroup={handlers.handleMoveCustomOptionsToGroup}
+                      onNotice={setTransientNotice}
+                    />
                   </div>
                 )}
 
@@ -618,22 +577,20 @@ function AppShell({
 
                 {openSectionSet.has('setting') && (
                   <div id="section-anchor-setting" className="scroll-mt-20">
-                    <Suspense fallback={<LazyPanelFallback label="setting modifiers" />}>
-                      <SettingPanel
-                        state={buildState}
-                        groups={liveGroups}
-                        franchises={FRANCHISE_ORIGINS}
-                        activeOriginLabel={activeOriginLabel}
-                        onToggleSettingModifier={handlers.handleToggleSettingModifier}
-                        onToggleCustomEntry={handlers.handleToggleSectionEntry}
-                        onDeleteCustomEntry={handlers.handleDeleteCustomSectionEntry}
-                        onOpenCharacterOrigins={() => ensureSectionOpen('character')}
-                        onUpdateOverride={handlers.handleUpdateEntryOverride}
-                        onClearOverride={handlers.handleClearEntryOverride}
-                        onAddCustomSectionEntry={handlers.handleCreateCustomSectionEntry}
-                        onUpdateCustomSectionEntry={handlers.handleUpdateCustomSectionEntry}
-                      />
-                    </Suspense>
+                    <SettingPanel
+                      state={buildState}
+                      groups={liveGroups}
+                      franchises={FRANCHISE_ORIGINS}
+                      activeOriginLabel={activeOriginLabel}
+                      onToggleSettingModifier={handlers.handleToggleSettingModifier}
+                      onToggleCustomEntry={handlers.handleToggleSectionEntry}
+                      onDeleteCustomEntry={handlers.handleDeleteCustomSectionEntry}
+                      onOpenCharacterOrigins={() => ensureSectionOpen('character')}
+                      onUpdateOverride={handlers.handleUpdateEntryOverride}
+                      onClearOverride={handlers.handleClearEntryOverride}
+                      onAddCustomSectionEntry={handlers.handleCreateCustomSectionEntry}
+                      onUpdateCustomSectionEntry={handlers.handleUpdateCustomSectionEntry}
+                    />
                   </div>
                 )}
 
@@ -651,23 +608,21 @@ function AppShell({
             )}
 
             {activeWorkspace === 'forge' && (
-              <Suspense fallback={<LazyPanelFallback label="custom forge" />}>
-                <CustomForgeView
-                  baseGroups={mergedGroups}
-                  customGroups={standaloneCustomGroups}
-                  customSectionEntries={buildState.customSectionEntries}
-                  onAddCustomOption={handlers.handleAddCustomOption}
-                  onAddCustomGroup={handlers.handleAddCustomGroup}
-                  onRemoveCustomGroup={handlers.handleRemoveCustomGroup}
-                  onUpdateCustomOption={handlers.handleUpdateCustomOption}
-                  onDeleteCustomOption={handlers.handleDeleteCustomOption}
-                  onCreateCustomSectionEntry={handlers.handleCreateCustomSectionEntry}
-                  onUpdateCustomSectionEntry={handlers.handleUpdateCustomSectionEntry}
-                  onDeleteCustomSectionEntry={handlers.handleDeleteCustomSectionEntry}
-                  onMoveCustomOption={handlers.handleMoveCustomOption}
-                  onMoveCustomSectionEntry={handlers.handleMoveCustomSectionEntry}
-                />
-              </Suspense>
+              <CustomForgeView
+                baseGroups={mergedGroups}
+                customGroups={standaloneCustomGroups}
+                customSectionEntries={buildState.customSectionEntries}
+                onAddCustomOption={handlers.handleAddCustomOption}
+                onAddCustomGroup={handlers.handleAddCustomGroup}
+                onRemoveCustomGroup={handlers.handleRemoveCustomGroup}
+                onUpdateCustomOption={handlers.handleUpdateCustomOption}
+                onDeleteCustomOption={handlers.handleDeleteCustomOption}
+                onCreateCustomSectionEntry={handlers.handleCreateCustomSectionEntry}
+                onUpdateCustomSectionEntry={handlers.handleUpdateCustomSectionEntry}
+                onDeleteCustomSectionEntry={handlers.handleDeleteCustomSectionEntry}
+                onMoveCustomOption={handlers.handleMoveCustomOption}
+                onMoveCustomSectionEntry={handlers.handleMoveCustomSectionEntry}
+              />
             )}
 
             {activeWorkspace === 'summary' && (
@@ -754,41 +709,35 @@ function AppShell({
       </div>
 
       {exportOpen && (
-        <Suspense fallback={null}>
-          <ExportSheetModal
-            isOpen={exportOpen}
-            state={buildState}
-            groups={liveGroups}
-            franchises={FRANCHISE_ORIGINS}
-            onClose={() => setExportOpen(false)}
-            onImportState={handlers.handleImportBuildState}
-          />
-        </Suspense>
+        <ExportSheetModal
+          isOpen={exportOpen}
+          state={buildState}
+          groups={liveGroups}
+          franchises={FRANCHISE_ORIGINS}
+          onClose={() => setExportOpen(false)}
+          onImportState={handlers.handleImportBuildState}
+        />
       )}
 
       {backupOpen && (
-        <Suspense fallback={null}>
-          <EditsBackupModal
-            isOpen={backupOpen}
-            slice={editsSlice}
-            onImport={handlers.handleImportEditsSlice}
-            onClose={() => setBackupOpen(false)}
-          />
-        </Suspense>
+        <EditsBackupModal
+          isOpen={backupOpen}
+          slice={editsSlice}
+          onImport={handlers.handleImportEditsSlice}
+          onClose={() => setBackupOpen(false)}
+        />
       )}
 
       {idModalMode !== null && (
-        <Suspense fallback={null}>
-          <IdRegistryModal
-            isOpen={idModalMode !== null}
-            mode={idModalMode}
-            state={buildState}
-            groups={liveGroups}
-            onClose={() => setIdModalMode(null)}
-            onRenameCustomSectionEntry={handlers.handleRenameCustomSectionEntry}
-            onRenameCustomOption={handlers.handleRenameCustomOption}
-          />
-        </Suspense>
+        <IdRegistryModal
+          isOpen={idModalMode !== null}
+          mode={idModalMode}
+          state={buildState}
+          groups={liveGroups}
+          onClose={() => setIdModalMode(null)}
+          onRenameCustomSectionEntry={handlers.handleRenameCustomSectionEntry}
+          onRenameCustomOption={handlers.handleRenameCustomOption}
+        />
       )}
     </div>
   );

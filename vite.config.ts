@@ -458,6 +458,11 @@ export default defineConfig(() => {
     build: {
       assetsInlineLimit: 10 * 1024 * 1024,
       cssCodeSplit: false,
+      rolldownOptions: {
+        output: {
+          codeSplitting: false,
+        },
+      },
     },
     optimizeDeps: {
       include: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
