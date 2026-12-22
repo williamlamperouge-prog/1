@@ -1617,9 +1617,22 @@ export const PERSISTED_EDITS: PersistedEdits = {
     },
     "Set-Character-Organization-1": {
       "title": "Dark Cults",
-      "description": "Secretive cabals, forbidden sects, and zealous orders operate behind closed doors, recruiting influential members and pursuing dangerous rituals or hidden agendas across the setting.",
+      "description": "TBD",
       "createdAt": "2026-12-20T22:43:24.114Z",
       "updatedAt": "2026-12-20T22:43:44.677Z"
+    },
+    "set-univ-exalted-creation": {
+      "title": "Creation (Exalted)",
+      "description": "TBD",
+      "createdAt": "2026-12-21T03:09:08.689Z",
+      "updatedAt": "2026-12-21T03:09:17.975Z"
+    },
+    "set-univ-exalted-shadow": {
+      "title": "DanMachi",
+      "universe": "DanMachi",
+      "description": "TBD",
+      "createdAt": "2026-12-21T03:10:03.068Z",
+      "updatedAt": "2026-12-21T03:10:12.607Z"
     }
   },
   "customGroups": [],

@@ -1634,7 +1634,7 @@ export const CYOA_GROUPS: CyoaGroup[] = [
 export const PERSISTED_EDITS: PersistedEdits = {
   "entryOverrides": {
     "bene-gesserit": {
-      "description": "You receive the full conditioning of the Bene Gesserit sisterhood: prana-bindu muscle and nerve control, hyper-acute observation, truthsense, metabolic regulation, and mastery of the Voice. This training opens advanced Dune bloodline and intrigue options."
+      "description": "TBD mmYYnn bjvghcxsxdfcgvtfcuvyigbubctrdbxdcfvbfc vb tyghnv"
     },
     "custom-opt-mxr6wm82-5pv5b": {
       "description": "etgb"
@@ -1672,8 +1672,9 @@ export const PERSISTED_EDITS: PersistedEdits = {
     },
     "Objectification-2": {
       "title": "Host (Westworld)",
+      "description": "TBD",
       "createdAt": "2026-12-17T23:32:29.444Z",
-      "updatedAt": "2026-12-17T23:32:29.444Z"
+      "updatedAt": "2026-12-21T10:18:58.091Z"
     },
     "custom-opt-mxu35jlf-d7b4z": {
       "description": "d",
@@ -1720,6 +1721,386 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "description": "Your immune system is severely compromised by generations spent in sterile environments aboard the Migrant Fleet. Exposure to unfamiliar pathogens becomes extremely dangerous. Your environmental suit must remain properly maintained and sealed.",
       "createdAt": "2026-12-20T03:47:20.611Z",
       "updatedAt": "2026-12-20T03:47:20.611Z"
+    },
+    "custom-opt-mxx336hr-m5seo": {
+      "maxRank": 5,
+      "rankLabels": [],
+      "createdAt": "2026-12-21T09:40:11.407Z",
+      "updatedAt": "2026-12-21T09:40:11.407Z"
+    },
+    "custom-opt-mxx34u88-pyv0y": {
+      "maxRank": 5,
+      "rankLabels": [],
+      "createdAt": "2026-12-21T09:41:24.007Z",
+      "updatedAt": "2026-12-21T09:41:24.007Z"
+    },
+    "Humiliation-20": {
+      "title": "Pupil",
+      "description": "The bearer is able to see peoples' sensitivity, erogenous zones, and arousal like a sexual map of their body when they look at them. This can be toggled on and off.",
+      "cpDelta": 1,
+      "createdAt": "2026-12-21T09:49:36.883Z",
+      "updatedAt": "2026-12-21T09:49:49.820Z"
+    },
+    "Humiliation-21": {
+      "title": "Sensitive Hair",
+      "description": "The bearer becomes able to feel positive and pleasurable sensations from their hair, while painful ones are muted (cutting does not hurt, etc). Their hair will also grow a foot per month.",
+      "createdAt": "2026-12-21T09:50:13.315Z",
+      "updatedAt": "2026-12-21T10:07:46.664Z"
+    },
+    "Humiliation-22": {
+      "title": "Naughty Ledger",
+      "description": "Every rule you break is logged in a glowing tattoo on your inner thigh. The more entries, the more authority figures feel compelled to \"correct\" you. You cannot hide the list.",
+      "createdAt": "2026-12-21T10:15:35.775Z",
+      "updatedAt": "2026-12-21T13:01:43.423Z"
+    },
+    "Humiliation-23": {
+      "title": "Counting Womb Rune",
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:15:49.168Z",
+      "updatedAt": "2026-12-22T01:11:32.107Z"
+    },
+    "Humiliation-24": {
+      "title": "Counting Womb Rune",
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:15:58.379Z",
+      "updatedAt": "2026-12-22T01:17:44.772Z"
+    },
+    "Humiliation-25": {
+      "title": "TBD",
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:16:08.150Z",
+      "updatedAt": "2026-12-21T10:16:12.174Z"
+    },
+    "Feminisation-1": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:16:27.736Z",
+      "updatedAt": "2026-12-21T10:16:27.736Z"
+    },
+    "Feminisation-2": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:16:31.059Z",
+      "updatedAt": "2026-12-21T10:16:31.059Z"
+    },
+    "Feminisation-3": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:16:34.006Z",
+      "updatedAt": "2026-12-21T10:16:34.006Z"
+    },
+    "Feminisation-6": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:16:44.901Z",
+      "updatedAt": "2026-12-21T10:16:44.901Z"
+    },
+    "Feminisation-5": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:16:53.995Z",
+      "updatedAt": "2026-12-21T10:16:53.995Z"
+    },
+    "Feminisation-4": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:16:55.584Z",
+      "updatedAt": "2026-12-21T10:16:55.584Z"
+    },
+    "Feminisation-7": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:17:11.660Z",
+      "updatedAt": "2026-12-21T10:17:11.660Z"
+    },
+    "Feminisation-8": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:17:13.856Z",
+      "updatedAt": "2026-12-21T10:17:13.856Z"
+    },
+    "Feminisation-9": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:17:17.574Z",
+      "updatedAt": "2026-12-21T10:17:17.574Z"
+    },
+    "Transformation-3": {
+      "title": "Threshold Event: Pokegirl",
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:17:37.168Z",
+      "updatedAt": "2026-12-22T01:54:57.589Z"
+    },
+    "Transformation-2": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:17:42.047Z",
+      "updatedAt": "2026-12-21T10:17:42.047Z"
+    },
+    "Romance-1": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:17:49.619Z",
+      "updatedAt": "2026-12-21T10:17:49.619Z"
+    },
+    "Romance-2": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:17:51.014Z",
+      "updatedAt": "2026-12-21T10:17:51.014Z"
+    },
+    "Pet-Play-1": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:18:06.057Z",
+      "updatedAt": "2026-12-21T10:18:06.057Z"
+    },
+    "Mind-Control-3": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:18:26.056Z",
+      "updatedAt": "2026-12-21T10:18:26.056Z"
+    },
+    "Mind-Control-2": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:18:33.170Z",
+      "updatedAt": "2026-12-21T10:18:33.170Z"
+    },
+    "Mind-Control-1": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:18:40.562Z",
+      "updatedAt": "2026-12-21T10:18:40.562Z"
+    },
+    "Objectification-1": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:18:50.307Z",
+      "updatedAt": "2026-12-21T10:18:50.307Z"
+    },
+    "Light-Bondage-1": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:19:51.196Z",
+      "updatedAt": "2026-12-21T10:19:51.196Z"
+    },
+    "Light-Bondage-2": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:20:07.996Z",
+      "updatedAt": "2026-12-21T10:20:07.996Z"
+    },
+    "Light-Bondage-3": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:20:13.517Z",
+      "updatedAt": "2026-12-21T10:20:13.517Z"
+    },
+    "Light-Bondage-4": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:20:21.254Z",
+      "updatedAt": "2026-12-21T10:20:21.254Z"
+    },
+    "Light-Bondage-5": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:20:24.463Z",
+      "updatedAt": "2026-12-21T10:20:24.463Z"
+    },
+    "downcast-eyes": {
+      "description": "You physically cannot meet the eyes of a superior, looking only at their chest or the floor.",
+      "createdAt": "2026-12-21T10:20:46.788Z",
+      "updatedAt": "2026-12-21T13:17:29.350Z"
+    },
+    "Power-Systems-1": {
+      "title": "TBD",
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:21:02.406Z",
+      "updatedAt": "2026-12-21T10:21:04.486Z"
+    },
+    "Power-Systems-2": {
+      "title": "TBD",
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:21:10.123Z",
+      "updatedAt": "2026-12-21T10:21:15.689Z"
+    },
+    "Power-Systems-3": {
+      "title": "TBD",
+      "createdAt": "2026-12-21T10:21:11.965Z",
+      "updatedAt": "2026-12-21T10:21:11.965Z"
+    },
+    "species-1": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:21:24.442Z",
+      "updatedAt": "2026-12-21T10:21:24.442Z"
+    },
+    "species-2": {
+      "description": "You become a Demon. Your appearance changes in some way (Demons are very varied so the change is unpredictable, though it will always use your current body type and preferences as its base).",
+      "createdAt": "2026-12-21T10:21:27.445Z",
+      "updatedAt": "2026-12-21T12:28:54.679Z"
+    },
+    "species-4": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:21:33.065Z",
+      "updatedAt": "2026-12-21T10:21:33.065Z"
+    },
+    "species-5": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:21:35.495Z",
+      "updatedAt": "2026-12-21T10:21:35.495Z"
+    },
+    "species-6": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:21:37.901Z",
+      "updatedAt": "2026-12-21T10:21:37.901Z"
+    },
+    "species-7": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:21:45.078Z",
+      "updatedAt": "2026-12-21T10:21:45.078Z"
+    },
+    "species-12": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:21:50.736Z",
+      "updatedAt": "2026-12-21T10:21:50.736Z"
+    },
+    "species-13": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:21:55.203Z",
+      "updatedAt": "2026-12-21T10:21:55.203Z"
+    },
+    "species-14": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:21:56.371Z",
+      "updatedAt": "2026-12-21T10:21:56.371Z"
+    },
+    "species-15": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:21:59.005Z",
+      "updatedAt": "2026-12-21T10:21:59.005Z"
+    },
+    "species-16": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:22:04.460Z",
+      "updatedAt": "2026-12-21T10:22:04.460Z"
+    },
+    "species-18": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:22:09.424Z",
+      "updatedAt": "2026-12-21T10:22:09.424Z"
+    },
+    "species-17": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:22:11.431Z",
+      "updatedAt": "2026-12-21T10:22:11.431Z"
+    },
+    "species-19": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:22:13.875Z",
+      "updatedAt": "2026-12-21T10:22:13.875Z"
+    },
+    "Devices-1": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:22:23.446Z",
+      "updatedAt": "2026-12-21T10:22:23.446Z"
+    },
+    "Devices-2": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:22:25.203Z",
+      "updatedAt": "2026-12-21T10:22:25.203Z"
+    },
+    "Capture-1": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:22:34.669Z",
+      "updatedAt": "2026-12-21T10:22:34.669Z"
+    },
+    "Clothing-Constraints-1": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:22:43.190Z",
+      "updatedAt": "2026-12-21T10:22:43.190Z"
+    },
+    "Clothing-Constraints-2": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:22:45.724Z",
+      "updatedAt": "2026-12-21T10:22:45.724Z"
+    },
+    "Clothing-Constraints-3": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:22:51.219Z",
+      "updatedAt": "2026-12-21T10:22:51.219Z"
+    },
+    "Clothing-Constraints-7": {
+      "description": "Every garment you put on has its pockets vanishes outright.",
+      "createdAt": "2026-12-21T10:23:23.280Z",
+      "updatedAt": "2026-12-21T10:23:23.280Z"
+    },
+    "Clothing-Constraints-4": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:23:29.996Z",
+      "updatedAt": "2026-12-21T10:23:29.996Z"
+    },
+    "Clothing-Constraints-5": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:23:33.075Z",
+      "updatedAt": "2026-12-21T10:23:33.075Z"
+    },
+    "Clothing-Constraints-6": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:23:34.392Z",
+      "updatedAt": "2026-12-21T10:23:34.392Z"
+    },
+    "Cages-Crates-1": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:23:41.140Z",
+      "updatedAt": "2026-12-21T10:23:41.140Z"
+    },
+    "Cages-Crates-2": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:23:42.541Z",
+      "updatedAt": "2026-12-21T10:23:42.541Z"
+    },
+    "A-P-2": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:23:57.966Z",
+      "updatedAt": "2026-12-21T10:23:57.966Z"
+    },
+    "A-P-3": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:24:02.369Z",
+      "updatedAt": "2026-12-21T10:24:02.369Z"
+    },
+    "Superhero-2": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:24:24.496Z",
+      "updatedAt": "2026-12-21T10:24:24.496Z"
+    },
+    "Body-Modification-3": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:24:36.114Z",
+      "updatedAt": "2026-12-21T10:24:36.114Z"
+    },
+    "Costume-Transformation-1": {
+      "description": "TBD",
+      "createdAt": "2026-12-21T10:25:14.673Z",
+      "updatedAt": "2026-12-21T10:25:14.673Z"
+    },
+    "custom-opt-mxy0fbzf-73som": {
+      "requires": [
+        "Memory-1"
+      ],
+      "createdAt": "2026-12-22T01:13:20.335Z",
+      "updatedAt": "2026-12-22T01:13:20.335Z"
+    },
+    "custom-opt-mxy0qr0e-9jtfj": {
+      "description": "It is VERY sensitive. Not just sexually as it being squeezed sends waves of pain and pleasure through the body making it so they cannot fight back. If cut off it will grow back in a week, and cutting off is VERY painful",
+      "createdAt": "2026-12-22T01:23:06.047Z",
+      "updatedAt": "2026-12-22T01:23:06.047Z"
+    },
+    "custom-opt-mxy1vl21-7f5v2": {
+      "description": "Any skirt, robe, or tunic you wear shortens upward by an inch each hour.",
+      "cpDelta": 3,
+      "createdAt": "2026-12-22T01:54:02.854Z",
+      "updatedAt": "2026-12-22T01:54:06.098Z"
+    },
+    "custom-opt-mxy1xrdv-0byob": {
+      "requires": [
+        "Kitsune"
+      ],
+      "cpDelta": -1,
+      "maxRank": 8,
+      "rankLabels": [],
+      "createdAt": "2026-12-22T01:55:37.970Z",
+      "updatedAt": "2026-12-22T01:56:40.623Z"
+    },
+    "custom-opt-mxy1xgv2-fwj8g": {
+      "cpDelta": -7,
+      "createdAt": "2026-12-22T01:56:27.978Z",
+      "updatedAt": "2026-12-22T01:56:32.949Z"
+    },
+    "custom-opt-mxy242zw-vp4t5": {
+      "cpDelta": 5,
+      "createdAt": "2026-12-22T02:00:39.826Z",
+      "updatedAt": "2026-12-22T02:00:39.826Z"
     }
   },
   "customGroups": [
@@ -1861,6 +2242,15 @@ export const PERSISTED_EDITS: PersistedEdits = {
           "cpDelta": 5,
           "description": "No, the buzzing isn't my phone...",
           "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxxb1drc-q3vm4",
+          "title": "Firewall",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": -8,
+          "description": "Your mind is protected from unauthorized mental intrusions, hacking, or unauthorized command overrides.",
+          "isCustom": true
         }
       ],
       "isCustom": true
@@ -1984,6 +2374,33 @@ export const PERSISTED_EDITS: PersistedEdits = {
           "cpDelta": 6,
           "description": "Your dreams provide no shelter from corruption, and are filled with hyper-realistic sexual fantasies.",
           "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxy0ugk2-rh0u5",
+          "title": "EVE Chip (Taimanin)",
+          "universe": "Taimanin",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxy1l4ec-paw4g",
+          "title": "Wandering Hands",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "You begin idly pleasuring yourself when unoccupied, as your hands can't seem to stay away from your sensitive areas.",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxy1mdqp-dl38y",
+          "title": "The Brat Urge",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
         }
       ],
       "isCustom": true
@@ -2011,6 +2428,15 @@ export const PERSISTED_EDITS: PersistedEdits = {
           "tags": [],
           "cpDelta": 0,
           "description": "Your saliva and sexual fluids carry a powerful aphrodisiac. You are not immune to its effects.",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxy124dq-7htl6",
+          "title": "Unusual Diet",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
           "isCustom": true
         }
       ],
@@ -2058,6 +2484,15 @@ export const PERSISTED_EDITS: PersistedEdits = {
           "cpDelta": 0,
           "description": "Each day At whim, the color and style of your hair may also change, becoming curly, straight, wavy, or fringed.",
           "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxx9bjsk-q48qf",
+          "title": "Nails Are Art",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 3,
+          "description": "Your nails are always perfectly done, ranging from cute to elegant depending on your personality",
+          "isCustom": true
         }
       ],
       "isCustom": true
@@ -2076,6 +2511,15 @@ export const PERSISTED_EDITS: PersistedEdits = {
           "tags": [],
           "cpDelta": 8,
           "description": "Wherever you go they will find you. Are you in the forest, watch out for vines. Are you in the ocean? It'll come from the water. Are you in the sky with nothing around you? A wormhole will open up and it will come out of there. You're not safe no matter where you go.",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxy1uzxa-fpaz2",
+          "title": "Arrival Announcement",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
           "isCustom": true
         }
       ],
@@ -2096,6 +2540,15 @@ export const PERSISTED_EDITS: PersistedEdits = {
           "cpDelta": -25,
           "description": "Your DNA is infused with Viltrumite DNA, granting you a physiology composed of Smart Atoms, which infuses you with super strength, super speed, super durability, flight, and hyper-evolved bodily processes such that you can hold your breath for extended periods of time. You are immune to all diseases short of something made specifically to affect a Viltrumite, have regeneration capable of healing pretty much anything as long as no more than a third of your brain or heart is destroyed, become stronger by pushing your limits, and have sufficient longevity to live for thousands of years. Your genetics become extremely dominant, capable of mixing with almost any species and creating a viable hybrid. Unfortunately, this comes with a weakness to certain sonic frequencies.",
           "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxy22d9m-djj8o",
+          "title": "Eldar / Aeldari (Warhammer 40K)",
+          "universe": "Warhammer 40K",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
         }
       ],
       "isCustom": true
@@ -2111,6 +2564,462 @@ export const PERSISTED_EDITS: PersistedEdits = {
           "id": "custom-opt-mxvgjo5v-78b2w",
           "title": "Rada'Han Collar (Sword of Truth)",
           "universe": "Sword of Truth",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxx99h7c-96kz0",
+          "title": "Choker",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 2,
+          "description": "You always wear a choker, no matter what.",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxxxqt9z-hxw6h",
+          "title": "Boned By The Oath Rod (The Wheel of Time)",
+          "universe": "The Wheel of Time",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        }
+      ],
+      "isCustom": true
+    },
+    {
+      "id": "group-17-custom",
+      "number": "17",
+      "title": "Ownership & Servitude",
+      "subtitle": "User-authored additions to this chapter",
+      "chapter": "Wardrobe & Restraint",
+      "options": [
+        {
+          "id": "custom-opt-mxx0vmiz-apa3i",
+          "title": "Perfect Slave",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": -3,
+          "description": "Willingness is great, but another key to being the perfect slave is ability. While you may not start off with any knowledge or skills, you find that you are able to learn things related to serving your master about ten times faster than normal.\nWhether getting accustomed to your master’s quirks or picking up the skills, you also find that you have zero problems remembering or keeping track of all of it.\nThis is further aided by a precognitive intuition of your master’s wants and needs that allows you to at least get a headstart on fulfilling them where you can’t have them ready and waiting in time.",
+          "isCustom": true
+        }
+      ],
+      "isCustom": true
+    },
+    {
+      "id": "group-26-custom",
+      "number": "26",
+      "title": "Body Modification",
+      "subtitle": "User-authored additions to this chapter",
+      "chapter": "Form & Species",
+      "options": [
+        {
+          "id": "custom-opt-mxx2sz36-27ga8",
+          "title": "Everlasting",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 5,
+          "description": "Your orgasms will now continue for as long as your partner keeps stimulating you. This applies to any form of sex with a partner, in or out of a hole.\n\nThe intensity of your orgasm will rise and fall along with the strength of their stimulation.",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxx3266l-4z14q",
+          "title": "Top Loal",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 3,
+          "description": "Your cum is enhanced, making it stay  hot for hours and fresh indefinitely, including its fertility. It will also fully dissipate after 24 hours unless on or in a body, leaving no stain or residue.",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxx336hr-m5seo",
+          "title": "Tenfold",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 4,
+          "description": "The stimulation your erogenous zones receive is doubled. Can be taken up to five times, each doubling the amount of stimulation (2x, 4x, 8x, 16x, 32x). At its maximum, the slightest touch will be a wave of pleasure and sex will be mind melting without a counter-balance.",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxx34u88-pyv0y",
+          "title": "Vast Depths",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 3,
+          "description": "Your threshold for reaching orgasm is doubled, making it take more stimulation to cum. Can be taken up to five times, each doubling the amount of stimulation needed (2x, 4x, 8x, 16x, 32x).",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxx931t0-khtce",
+          "title": "No Breaks Needed",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": -1,
+          "description": "Your body is built for sex: no matter how much you fuck, you will never feel sore, tired, thirsty or hungry. Only the good feelings remain",
+          "isCustom": true
+        }
+      ],
+      "isCustom": true
+    },
+    {
+      "id": "custom-group-mxx4vqyc-j4bd",
+      "number": "33",
+      "title": "Social",
+      "subtitle": "Custom chapter section.",
+      "chapter": "Fate & Systems",
+      "options": [
+        {
+          "id": "custom-opt-mxx4we7q-gsc2j",
+          "title": "Secret Keeper",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "The noble families are no strangers to keeping secrets, Some very dire. Whether by practice, passed down knowledge or luck; Your secrets tend to remain secret unless you choose to reveal them. One determined enough and with enough effort may be able to uncover your secrets but it will be much harder than it would otherwise.",
+          "isCustom": true
+        }
+      ],
+      "isCustom": true
+    },
+    {
+      "id": "group-3-custom",
+      "number": "03",
+      "title": "Wardrobe Malfunction",
+      "subtitle": "User-authored additions to this chapter",
+      "chapter": "Wardrobe & Restraint",
+      "options": [
+        {
+          "id": "custom-opt-mxx9a59a-15dgj",
+          "title": "Mask On",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "You always wear a face mask covering your mouth and nose",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxx9an93-ocvqa",
+          "title": "Masked and Plugged",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "If you put on a mask, a dildo materializes in your mouth, of the perfect length and girth to fill your mouth and throat without choking you, while hiding perfectly under the mask.",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxy1vl21-7f5v2",
+          "title": "Creeping Hemline",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        }
+      ],
+      "isCustom": true
+    },
+    {
+      "id": "group-2-custom",
+      "number": "02",
+      "title": "Monster Appearance",
+      "subtitle": "User-authored additions to this chapter",
+      "chapter": "Form & Species",
+      "options": [
+        {
+          "id": "custom-opt-mxxxulfx-7erg2",
+          "title": "Shinigami Eye Deal (Death Note)",
+          "universe": "Death Note",
+          "tags": [],
+          "cpDelta": 2,
+          "description": "You can see anyone's name and lifespan",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxy242zw-vp4t5",
+          "title": "Hooves",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxy24aet-vloc6",
+          "title": "Antennae",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 3,
+          "description": "",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxy24j7h-6k75n",
+          "title": "Heart Pupils",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        }
+      ],
+      "isCustom": true
+    },
+    {
+      "id": "group-29-custom",
+      "number": "29",
+      "title": "Memory",
+      "subtitle": "User-authored additions to this chapter",
+      "chapter": "Mind & Psyche",
+      "options": [
+        {
+          "id": "custom-opt-mxy0fbzf-73som",
+          "title": "Trained Prostitute",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        }
+      ],
+      "isCustom": true
+    },
+    {
+      "id": "group-30-custom",
+      "number": "30",
+      "title": "System Interfaces",
+      "subtitle": "User-authored additions to this chapter",
+      "chapter": "Fate & Systems",
+      "options": [
+        {
+          "id": "custom-opt-mxy0msx2-bppii",
+          "title": "Class Change: Lewd",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        }
+      ],
+      "isCustom": true
+    },
+    {
+      "id": "custom-group-mxy0pb8j-l74h",
+      "number": "34",
+      "title": "Weakness Based",
+      "subtitle": "Custom chapter section.",
+      "chapter": "Fate & Systems",
+      "options": [
+        {
+          "id": "custom-opt-mxy0pnr4-kq0ql",
+          "title": "Racial Weakness",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxy0q4e8-g1bfc",
+          "title": "Tentacle Target",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxy0q6oq-74deo",
+          "title": "Bondage Weakness",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxy0qotc-wlj5b",
+          "title": "Slime Weakness",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxy0qr0e-9jtfj",
+          "title": "Tail Weakness",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        }
+      ],
+      "isCustom": true
+    },
+    {
+      "id": "group-22-custom",
+      "number": "22",
+      "title": "Clothing Constraints",
+      "subtitle": "User-authored additions to this chapter",
+      "chapter": "Wardrobe & Restraint",
+      "options": [
+        {
+          "id": "custom-opt-mxy1jqf0-jiz0a",
+          "title": "Succubus Tailoring",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "Any clothing you wear is transformed, becoming incredibly lewd and revealing. These often leave your breasts, pussy, or both exposed. The hornier you are when you get dressed, the kinkier your outfit will become; more extreme costumes may include nipple or genital piercings or even objects inserted into your orifices that you cannot remove on your own.",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxy20jah-gfj6l",
+          "title": "Commando",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        }
+      ],
+      "isCustom": true
+    },
+    {
+      "id": "custom-group-mxy1ppaq-dkwe",
+      "number": "35",
+      "title": "The Rules",
+      "subtitle": "Custom chapter section.",
+      "chapter": "Fate & Systems",
+      "options": [
+        {
+          "id": "custom-opt-mxy1pwpc-r856r",
+          "title": "Sir/Ma'am",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxy1zuor-40x1n",
+          "title": "Permission to Cum",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        }
+      ],
+      "isCustom": true
+    },
+    {
+      "id": "group-8-custom",
+      "number": "08",
+      "title": "Transformation",
+      "subtitle": "User-authored additions to this chapter",
+      "chapter": "Form & Species",
+      "options": [
+        {
+          "id": "custom-opt-mxy1xa51-efzgh",
+          "title": "Gargoyle",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxy1xgv2-fwj8g",
+          "title": "Kitsune",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        },
+        {
+          "id": "custom-opt-mxy1xrdv-0byob",
+          "title": "Kitsune Tails",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        }
+      ],
+      "isCustom": true
+    },
+    {
+      "id": "group-9-custom",
+      "number": "09",
+      "title": "Romance",
+      "subtitle": "User-authored additions to this chapter",
+      "chapter": "Fate & Systems",
+      "options": [
+        {
+          "id": "custom-opt-mxy1zk1n-pjlye",
+          "title": "Romantic Appeal",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        }
+      ],
+      "isCustom": true
+    },
+    {
+      "id": "group-13-custom",
+      "number": "13",
+      "title": "Encasement",
+      "subtitle": "User-authored additions to this chapter",
+      "chapter": "Wardrobe & Restraint",
+      "options": [
+        {
+          "id": "custom-opt-mxy21gz1-hhm67",
+          "title": "Phylactery",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "You are bound to a certain physical object, place, or person. This can be in the form of a haunting, making a lair, or else wise. In return this physical thing becomes your Soul Jar, you cannot die until this place is destroyed, although you are allowed to travel indefinitely beyond its boundaries as long as you return at least once a year.",
+          "isCustom": true
+        }
+      ],
+      "isCustom": true
+    },
+    {
+      "id": "group-21-custom",
+      "number": "21",
+      "title": "Capture",
+      "subtitle": "User-authored additions to this chapter",
+      "chapter": "Fate & Systems",
+      "options": [
+        {
+          "id": "custom-opt-mxy22s6v-sjdua",
+          "title": "Pokeball (Pokegirl World Project)",
+          "universe": "Universal",
+          "tags": [],
+          "cpDelta": 0,
+          "description": "",
+          "isCustom": true
+        }
+      ],
+      "isCustom": true
+    },
+    {
+      "id": "group-24-custom",
+      "number": "24",
+      "title": "Aphrodisiacs & Pheromones",
+      "subtitle": "User-authored additions to this chapter",
+      "chapter": "Form & Species",
+      "options": [
+        {
+          "id": "custom-opt-mxy2344v-aeg8w",
+          "title": "Aphrodite's Lipstick",
+          "universe": "Universal",
           "tags": [],
           "cpDelta": 0,
           "description": "",
@@ -3600,6 +4509,1035 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "description": "You’ve been blessed by the Olympian Gods, being reborn as an Amazon. This bestows you with several abilities, starting with superhuman strength, durability, speed, agility, stamina, and reflexes.\n\nYou can fly, along with your senses and healing factor also being enhanced. This allows you to recover from mild to moderate injuries within seconds, as well as achieve self sustenance and immortality.\n\nUnlike other Amazons, you have full access to these powers even when outside of Themyscira.\n\nYou have the potential to match or even surpass the physical and fighting prowess of Princess Diana, as well as the combat knowledge from all styles of Amazon martial arts, all forms of weaponry on Themyscira, and proficiency in horseback riding.\n\nFinally, you have an increased affinity for learning and wielding magic.",
       "universe": "DC Comics",
       "category": "Species and Genetics Powers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwounq0-8qve2",
+      "section": "setting",
+      "title": "Against the Gods",
+      "categoryLabel": "Custom",
+      "cpDelta": 20,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwowmbd-kksj4",
+      "section": "setting",
+      "title": "Aliens vs Predator",
+      "categoryLabel": "Custom",
+      "cpDelta": 10,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwoxbs5-ebyfu",
+      "section": "setting",
+      "title": "Assassin’s Creed",
+      "categoryLabel": "Custom",
+      "cpDelta": 12,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwoy4zl-3wfpw",
+      "section": "setting",
+      "title": "Battletech",
+      "categoryLabel": "Custom",
+      "cpDelta": 13,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwoyhlh-yjok8",
+      "section": "setting",
+      "title": "Ben 10",
+      "categoryLabel": "Custom",
+      "cpDelta": 30,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwozmp2-oax20",
+      "section": "setting",
+      "title": "Bioshock",
+      "categoryLabel": "Custom",
+      "cpDelta": 15,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwozs9l-qy47l",
+      "section": "setting",
+      "title": "Bleach",
+      "categoryLabel": "Custom",
+      "cpDelta": 40,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwozwgl-jce0n",
+      "section": "setting",
+      "title": "Bloodborne",
+      "categoryLabel": "Custom",
+      "cpDelta": 20,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwp17gc-lexm0",
+      "section": "setting",
+      "title": "Bofuri",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwp1qm6-mtord",
+      "section": "setting",
+      "title": "Buffy The Vampire Slayer",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwp1xq9-m1rgc",
+      "section": "setting",
+      "title": "Chainsaw Man",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwp2y41-hrlnh",
+      "section": "setting",
+      "title": "Code Geass",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwp397a-j5mb9",
+      "section": "setting",
+      "title": "Command and Conquer",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwp3b0g-62aiq",
+      "section": "setting",
+      "title": "Cthulhu Mythos",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwp6na7-r7i89",
+      "section": "setting",
+      "title": "Danny Phantom",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwp709j-vqv5w",
+      "section": "setting",
+      "title": "Dead Space",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwp7iuy-omcgu",
+      "section": "setting",
+      "title": "Demon Slayer",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwp7oks-5hfmf",
+      "section": "setting",
+      "title": "Destiny",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwp990b-6lrut",
+      "section": "setting",
+      "title": "Evangelion",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwp9fek-g8suv",
+      "section": "setting",
+      "title": "Fairy Tail",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwp9qkb-0rib0",
+      "section": "setting",
+      "title": "Fallout",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwpa10p-4xv3s",
+      "section": "setting",
+      "title": "Familiar of Zero",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwpalnl-3xpvs",
+      "section": "setting",
+      "title": "Frieren: Beyond Journey's End",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwpbw1v-wrdg8",
+      "section": "setting",
+      "title": "Fullmetal Alchemist: Brotherhood",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwpc7jq-deby2",
+      "section": "setting",
+      "title": "Gate: Thus the JSDF Fought There",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwpcx3z-m378f",
+      "section": "setting",
+      "title": "Gundam",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwpetft-jf4wf",
+      "section": "setting",
+      "title": "Highschool DxD",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwpfnao-gw162",
+      "section": "setting",
+      "title": "Hyperdimension Neptunia",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwph35z-n0mil",
+      "section": "setting",
+      "title": "Infinite Dendrogram",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwphfsj-o4pzz",
+      "section": "setting",
+      "title": "Inheritance Cycle",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwpig7r-uaiis",
+      "section": "setting",
+      "title": "KonoSuba",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwpkxfn-ic51j",
+      "section": "setting",
+      "title": "Minecraft",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwplkcq-viuxx",
+      "section": "setting",
+      "title": "Mob Psycho 100",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwpm232-c4lvr",
+      "section": "setting",
+      "title": "Muv Luv",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwpm70v-uvnml",
+      "section": "setting",
+      "title": "Murder Drones",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwpnwvo-61ppn",
+      "section": "setting",
+      "title": "Nier Automata",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwppdzo-jtudk",
+      "section": "setting",
+      "title": "One-Punch Man",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwpqc6z-d4b95",
+      "section": "setting",
+      "title": "Pacific Rim",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwpqugq-7otaf",
+      "section": "setting",
+      "title": "Percy Jackson and the Olympians",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwprgkd-ljf2u",
+      "section": "setting",
+      "title": "Problem Children Are Coming From Another World",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwps0tb-23bf3",
+      "section": "setting",
+      "title": "Raildex",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwpsurv-f4va6",
+      "section": "setting",
+      "title": "Ranma 1/2",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwptf3b-jsmfm",
+      "section": "setting",
+      "title": "Re:Zero",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwptwhu-gecn6",
+      "section": "setting",
+      "title": "Resident Evil",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwpu12m-occfb",
+      "section": "setting",
+      "title": "Revelation Space",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwpub1t-ejk89",
+      "section": "setting",
+      "title": "Rick and Morty",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwputfv-dz43p",
+      "section": "setting",
+      "title": "Rimworld",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwpv6nc-rb3ka",
+      "section": "setting",
+      "title": "Robocop",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwpvaxt-21v3h",
+      "section": "setting",
+      "title": "RWBY",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwpw05w-0162y",
+      "section": "setting",
+      "title": "Sailor Moon",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwpw9y1-ctyvl",
+      "section": "setting",
+      "title": "Saint Seiya",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwpxn03-4p2nw",
+      "section": "setting",
+      "title": "Shadowrun",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwpyndr-bjx70",
+      "section": "setting",
+      "title": "Starcraft",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwq0nq8-hr3c8",
+      "section": "setting",
+      "title": "Terraria",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwq1cqt-y9rnb",
+      "section": "setting",
+      "title": "The Chronicles of Narnia",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwq4p1e-qf8pn",
+      "section": "setting",
+      "title": "Warframe",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwq5tot-954ig",
+      "section": "setting",
+      "title": "XCOM",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxwq6wj6-l6w62",
+      "section": "setting",
+      "title": "Youjo Senki",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Franchise Universe",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxxcel7d-9oyuq",
+      "section": "powers",
+      "title": "Spartan-II Augmentation",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Physical Powers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxxdv3mr-nmi6c",
+      "section": "powers",
+      "title": "Supersuit (Empowered)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Empowered",
+      "category": "Wearable Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxxyfmns-i6lj1",
+      "section": "powers",
+      "title": "Gantz Suit (Gantz)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Gantz",
+      "category": "Wearable Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxxygkmv-npj1h",
+      "section": "powers",
+      "title": "Bible Black Grimoire (Bible Black)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Bible Black",
+      "category": "Book Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxxyhg0j-2q3n7",
+      "section": "powers",
+      "title": "Nanosuit (Crysis)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Crysis",
+      "category": "Wearable Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxxymr6s-awbor",
+      "section": "powers",
+      "title": "Pactio (Negimam)",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Negimam",
+      "category": "Magic and Mystic Powers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxxyvghh-8pgyr",
+      "section": "setting",
+      "title": "Paranormal Happenings",
+      "categoryLabel": "Custom",
+      "cpDelta": 10,
+      "description": "",
+      "universe": "Universal",
+      "category": "World & Reality Modifiers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxxyvw7b-iuyyy",
+      "section": "setting",
+      "title": "Paranormal Perverts",
+      "categoryLabel": "Custom",
+      "cpDelta": 5,
+      "description": "",
+      "universe": "Universal",
+      "category": "World & Reality Modifiers",
+      "requires": [
+        "Paranormal Happenings"
+      ],
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxxywbaf-hov8p",
+      "section": "setting",
+      "title": "Ghosts Everywhere",
+      "categoryLabel": "Custom",
+      "cpDelta": 8,
+      "description": "",
+      "universe": "Universal",
+      "category": "World & Reality Modifiers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxxywjlt-ll8gh",
+      "section": "setting",
+      "title": "Demons On Earth",
+      "categoryLabel": "Custom",
+      "cpDelta": 16,
+      "description": "",
+      "universe": "Universal",
+      "category": "World & Reality Modifiers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxxywshw-155pr",
+      "section": "setting",
+      "title": "Gods Walk the Earth",
+      "categoryLabel": "Custom",
+      "cpDelta": 20,
+      "description": "",
+      "universe": "Universal",
+      "category": "World & Reality Modifiers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxxyx4qp-jpcru",
+      "section": "setting",
+      "title": "Pantheon Wars",
+      "categoryLabel": "Custom",
+      "cpDelta": 20,
+      "description": "",
+      "universe": "Universal",
+      "category": "World & Reality Modifiers",
+      "requires": [
+        "Gods Walk the Earth"
+      ],
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxxyxp7g-huiak",
+      "section": "setting",
+      "title": "Fae Courts Active",
+      "categoryLabel": "Custom",
+      "cpDelta": 12,
+      "description": "",
+      "universe": "Universal",
+      "category": "World & Reality Modifiers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxxyyh8i-3d0bm",
+      "section": "setting",
+      "title": "Goblin Hordes Everywhere",
+      "categoryLabel": "Custom",
+      "cpDelta": 15,
+      "description": "",
+      "universe": "Universal",
+      "category": "Character & Organization",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxxyymjq-m4j0t",
+      "section": "setting",
+      "title": "Dark Elf Underdark",
+      "categoryLabel": "Custom",
+      "cpDelta": 12,
+      "description": "",
+      "universe": "Universal",
+      "category": "Character & Organization",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxxyyr92-qrnp3",
+      "section": "setting",
+      "title": "Beastman Tribes",
+      "categoryLabel": "Custom",
+      "cpDelta": 8,
+      "description": "",
+      "universe": "Universal",
+      "category": "Character & Organization",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxy0atmp-jqqih",
+      "section": "setting",
+      "title": "Ero Witch Cult",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Character & Organization",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxy0iuux-6s9rd",
+      "section": "powers",
+      "title": "Portal Fleshlight",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Magical Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxy16jwg-s496d",
+      "section": "powers",
+      "title": "Pseudo-Servant",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Spiritual and Divine Powers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxy16qcq-9rjhe",
+      "section": "powers",
+      "title": "Demi-Servant",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "Spiritual and Divine Powers",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxy1effr-wa6w7",
+      "section": "powers",
+      "title": "Bridle",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "custom-oop-sec-mxy1dzho-w9ls",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxy1eldw-c1261",
+      "section": "powers",
+      "title": "Blinders",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "custom-oop-sec-mxy1dzho-w9ls",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxy1enqx-fcs75",
+      "section": "powers",
+      "title": "Plume",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "custom-oop-sec-mxy1dzho-w9ls",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxy1exz5-8o7h9",
+      "section": "powers",
+      "title": "Pony Mask",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "custom-oop-sec-mxy1dzho-w9ls",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxy1fzmq-3xvkx",
+      "section": "powers",
+      "title": "Ball Gag",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "custom-oop-sec-mxy1fqhy-nzv7",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxy1g4bg-mnd5c",
+      "section": "powers",
+      "title": "Bit Gag",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "custom-oop-sec-mxy1fqhy-nzv7",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxy1g6hn-i825u",
+      "section": "powers",
+      "title": "Dildo Gag",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "custom-oop-sec-mxy1fqhy-nzv7",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxy1gf2b-dpp6s",
+      "section": "powers",
+      "title": "Ring Gag",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "custom-oop-sec-mxy1fqhy-nzv7",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxy1gjuz-iq0l5",
+      "section": "powers",
+      "title": "Inflatable Gag",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "custom-oop-sec-mxy1fqhy-nzv7",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxy1gm6c-rfz9d",
+      "section": "powers",
+      "title": "Spider Gag",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "custom-oop-sec-mxy1fqhy-nzv7",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxy1h2tu-d08ux",
+      "section": "powers",
+      "title": "Spider Gag",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "custom-oop-sec-mxy1fqhy-nzv7",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxy1h4lp-jma4u",
+      "section": "powers",
+      "title": "Panel Gag",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "custom-oop-sec-mxy1fqhy-nzv7",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxy1i6lg-rejpw",
+      "section": "powers",
+      "title": "Wanton Whip",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "An ethereal whip that can only be seen by spiritually-sensitive creatures. If the whip strikes a person, it conjures one magical garment and forcibly equips it to the target's body. These garments are primarily bondage gear and fetishwear, and taking repeated hits from the whip will quickly result in being restrained and exposed in a humiliating costume. Any obstructing clothing disappears when an item is summoned. \nThe summoned equipment includes, but is not limited to, gags, shackles, fetters, arm/leg binders, spreader bars, corsets, piercings, blindfolds, anal/vaginal plugs, harnesses, collars, and leashes. The clothing summoned by this spell cannot be removed by mundane means and must be magically dispelled or destroyed. When an item is removed, any clothing that disappeared during its summoning will reappear.",
+      "universe": "Universal",
+      "category": "Weapon Objects of Power",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxy1nql2-jm4li",
+      "section": "powers",
+      "title": "Rein Attachments",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "custom-oop-sec-mxy1dzho-w9ls",
+      "isCustom": true
+    },
+    {
+      "id": "custom-sec-mxy1nz2n-ea1ck",
+      "section": "powers",
+      "title": "Carts & Carriages",
+      "categoryLabel": "Custom",
+      "cpDelta": 0,
+      "description": "",
+      "universe": "Universal",
+      "category": "custom-oop-sec-mxy1dzho-w9ls",
       "isCustom": true
     }
   ],
