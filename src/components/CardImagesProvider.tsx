@@ -93,6 +93,7 @@ export const CardImagesProvider: React.FC<CardImagesProviderProps> = ({ children
   const [storagePersistent, setStoragePersistent] = useState(true);
   const [editorTarget, setEditorTarget] = useState<EditorTarget | null>(null);
   const objectUrlsRef = useRef<Map<string, string>>(new Map());
+  const sessionMutatedIdsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     let cancelled = false;
@@ -109,7 +110,21 @@ export const CardImagesProvider: React.FC<CardImagesProviderProps> = ({ children
         }
         const merged = mergeFolderAndIndexedDbImages(folderMap, idbMap);
         setStoragePersistent(devFolder !== null || idbResult.persistent);
-        setImages(merged);
+        setImages((prev) => {
+          if (sessionMutatedIdsRef.current.size === 0) {
+            return merged;
+          }
+          const next = new Map<string, ResolvedCardImage>(merged);
+          for (const entryId of sessionMutatedIdsRef.current) {
+            const current = prev.get(entryId);
+            if (current) {
+              next.set(entryId, current);
+            } else {
+              next.delete(entryId);
+            }
+          }
+          return next;
+        });
       }
     );
 
@@ -142,6 +157,7 @@ export const CardImagesProvider: React.FC<CardImagesProviderProps> = ({ children
 
   const saveBlobImage = useCallback(
     async (entryId: string, blob: Blob, focalX: number, focalY: number) => {
+      sessionMutatedIdsRef.current.add(entryId);
       const folderResult = await saveBlobToDevFolder(entryId, blob, focalX, focalY);
       if (folderResult.saved && folderResult.src) {
         const updatedAt = folderResult.updatedAt ?? new Date().toISOString();
@@ -222,6 +238,7 @@ export const CardImagesProvider: React.FC<CardImagesProviderProps> = ({ children
 
   const saveUrlImage = useCallback(
     async (entryId: string, url: string, focalX: number, focalY: number) => {
+      sessionMutatedIdsRef.current.add(entryId);
       const folderResult = await saveUrlToDevFolder(entryId, url, focalX, focalY);
       if (folderResult.saved) {
         const updatedAt = folderResult.updatedAt ?? new Date().toISOString();
@@ -300,6 +317,7 @@ export const CardImagesProvider: React.FC<CardImagesProviderProps> = ({ children
 
   const removeImage = useCallback(
     async (entryId: string) => {
+      sessionMutatedIdsRef.current.add(entryId);
       const [folderResult] = await Promise.all([
         deleteFromDevFolder(entryId),
         deleteCardImage(entryId),

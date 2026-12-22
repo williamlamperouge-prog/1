@@ -142,20 +142,38 @@ export function resolveBundledFolderImages(
   return map;
 }
 
+let folderEndpointUnavailable = false;
+
+export function resetFolderEndpointAvailability(): void {
+  folderEndpointUnavailable = false;
+}
+
+export function isFolderEndpointEnabled(deps: { isDev?: boolean } = {}): boolean {
+  if (deps.isDev !== undefined) return deps.isDev;
+  if (import.meta.env?.DEV) return true;
+  if (typeof window === 'undefined' || !window.location) return false;
+  return window.location.protocol === 'http:' || window.location.protocol === 'https:';
+}
+
+function shouldAttemptFolderEndpoint(deps: { isDev?: boolean } = {}): boolean {
+  if (!isFolderEndpointEnabled(deps)) return false;
+  if (deps.isDev === undefined && folderEndpointUnavailable) return false;
+  return true;
+}
+
 export function buildDevImageFileUrl(filename: string, updatedAt: string): string {
   const versionParam = encodeURIComponent(updatedAt || '1');
   return `${CODEX_IMAGES_ENDPOINT}/file/${encodeURIComponent(filename)}?v=${versionParam}`;
 }
 
 /**
- * Fetches the live manifest from the Vite dev server (returns null outside dev
- * or when the endpoint is unavailable).
+ * Fetches the live manifest from the Vite dev server or local Windows launcher
+ * (returns null on file:// builds or hosts where /__codex-images is absent).
  */
 export async function fetchDevFolderImages(
   deps: { isDev?: boolean; fetcher?: typeof fetch } = {}
 ): Promise<Map<string, FolderCardImage> | null> {
-  const isDev = deps.isDev ?? Boolean(import.meta.env?.DEV);
-  if (!isDev) return null;
+  if (!isFolderEndpointEnabled(deps)) return null;
   const fetcher = deps.fetcher ?? (typeof fetch === 'function' ? fetch : undefined);
   if (!fetcher) return null;
 
@@ -165,12 +183,19 @@ export async function fetchDevFolderImages(
       credentials: 'same-origin',
       cache: 'no-store',
     });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      if (deps.isDev === undefined) folderEndpointUnavailable = true;
+      return null;
+    }
     const payload = (await response.json()) as {
       ok?: boolean;
       manifest?: CardImagesManifestShape;
     };
-    if (!payload?.ok || !payload.manifest?.entries) return null;
+    if (!payload?.ok || !payload.manifest?.entries) {
+      if (deps.isDev === undefined) folderEndpointUnavailable = true;
+      return null;
+    }
+    if (deps.isDev === undefined) folderEndpointUnavailable = false;
 
     const map = new Map<string, FolderCardImage>();
     for (const [entryId, raw] of Object.entries(payload.manifest.entries)) {
@@ -202,6 +227,7 @@ export async function fetchDevFolderImages(
     }
     return map;
   } catch {
+    if (deps.isDev === undefined) folderEndpointUnavailable = true;
     return null;
   }
 }
@@ -256,8 +282,7 @@ export async function saveBlobToDevFolder(
   focalY: number,
   deps: { isDev?: boolean; fetcher?: typeof fetch } = {}
 ): Promise<FolderWriteResult> {
-  const isDev = deps.isDev ?? Boolean(import.meta.env?.DEV);
-  if (!isDev) return { saved: false, reason: 'disabled' };
+  if (!shouldAttemptFolderEndpoint(deps)) return { saved: false, reason: 'disabled' };
   const fetcher = deps.fetcher ?? (typeof fetch === 'function' ? fetch : undefined);
   if (!fetcher) return { saved: false, reason: 'disabled' };
 
@@ -319,8 +344,7 @@ export async function saveUrlToDevFolder(
   focalY: number,
   deps: { isDev?: boolean; fetcher?: typeof fetch } = {}
 ): Promise<FolderWriteResult> {
-  const isDev = deps.isDev ?? Boolean(import.meta.env?.DEV);
-  if (!isDev) return { saved: false, reason: 'disabled' };
+  if (!shouldAttemptFolderEndpoint(deps)) return { saved: false, reason: 'disabled' };
   const fetcher = deps.fetcher ?? (typeof fetch === 'function' ? fetch : undefined);
   if (!fetcher) return { saved: false, reason: 'disabled' };
 
@@ -372,8 +396,7 @@ export async function deleteFromDevFolder(
   entryId: string,
   deps: { isDev?: boolean; fetcher?: typeof fetch } = {}
 ): Promise<FolderDeleteResult> {
-  const isDev = deps.isDev ?? Boolean(import.meta.env?.DEV);
-  if (!isDev) return { deleted: false, reason: 'disabled' };
+  if (!shouldAttemptFolderEndpoint(deps)) return { deleted: false, reason: 'disabled' };
   const fetcher = deps.fetcher ?? (typeof fetch === 'function' ? fetch : undefined);
   if (!fetcher) return { deleted: false, reason: 'disabled' };
 

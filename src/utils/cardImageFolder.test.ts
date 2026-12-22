@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import path from 'path';
 import {
   isSafeHttpUrl,
@@ -10,7 +10,9 @@ import {
 } from '../../scripts/card-images-schema';
 import {
   fetchDevFolderImages,
+  isFolderEndpointEnabled,
   mergeFolderAndIndexedDbImages,
+  resetFolderEndpointAvailability,
   resolveBundledFolderImages,
   saveBlobToDevFolder,
   saveUrlToDevFolder,
@@ -116,6 +118,10 @@ describe('card-images-schema helpers', () => {
 });
 
 describe('cardImageFolder client helpers', () => {
+  beforeEach(() => {
+    resetFolderEndpointAvailability();
+  });
+
   it('resolves bundled manifest files and safe external URLs only', () => {
     const map = resolveBundledFolderImages(
       {
@@ -228,5 +234,88 @@ describe('cardImageFolder client helpers', () => {
       reason: 'network',
       error: 'offline',
     });
+  });
+
+  it('enables the folder endpoint on http/https origins and disables on file://', () => {
+    expect(isFolderEndpointEnabled({ isDev: true })).toBe(true);
+    expect(isFolderEndpointEnabled({ isDev: false })).toBe(false);
+
+    const originalLocation = window.location;
+    vi.stubEnv('DEV', false);
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { protocol: 'http:', host: 'localhost:48213' },
+    });
+    try {
+      expect(isFolderEndpointEnabled()).toBe(true);
+    } finally {
+      vi.unstubAllEnvs();
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: originalLocation,
+      });
+    }
+
+    vi.stubEnv('DEV', false);
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { protocol: 'file:', host: '' },
+    });
+    try {
+      expect(isFolderEndpointEnabled()).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: originalLocation,
+      });
+    }
+  });
+
+  it('marks folder endpoint unavailable on 404 or invalid payload so subsequent writes fall back cleanly', async () => {
+    const fetcher = vi.fn();
+
+    fetcher.mockResolvedValueOnce({
+      ok: false,
+      status: 404,
+      json: async () => ({ ok: false, error: 'no checkout found' }),
+    });
+    expect(await fetchDevFolderImages({ fetcher })).toBeNull();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+
+    expect(await saveUrlToDevFolder('card1', 'https://example.com/a.jpg', 50, 50, { fetcher })).toEqual({
+      saved: false,
+      reason: 'disabled',
+    });
+    const tinyBlob = new Blob(['fake'], { type: 'image/webp' });
+    expect(await saveBlobToDevFolder('card1', tinyBlob, 50, 50, { fetcher })).toEqual({
+      saved: false,
+      reason: 'disabled',
+    });
+    expect(await deleteFromDevFolder('card1', { fetcher })).toEqual({
+      deleted: false,
+      reason: 'disabled',
+    });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+
+    // A later successful manifest response re-enables the endpoint.
+    fetcher.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ ok: true, manifest: { version: 1, entries: {} } }),
+    });
+    expect(await fetchDevFolderImages({ fetcher })).toEqual(new Map());
+    expect(fetcher).toHaveBeenCalledTimes(2);
+
+    // Malformed payload disables again.
+    fetcher.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ unexpected: true }),
+    });
+    expect(await fetchDevFolderImages({ fetcher })).toBeNull();
+    expect(await saveUrlToDevFolder('card1', 'https://example.com/a.jpg', 50, 50, { fetcher })).toEqual({
+      saved: false,
+      reason: 'disabled',
+    });
+    expect(fetcher).toHaveBeenCalledTimes(3);
   });
 });
