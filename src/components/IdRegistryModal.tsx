@@ -197,6 +197,82 @@ export const IdRegistryModal: React.FC<IdRegistryModalProps> = ({
     URL.revokeObjectURL(url);
   };
 
+  const handleExportListWithDescriptions = () => {
+    const overrides = state.entryOverrides ?? {};
+    const effectiveGroups = applyOverridesToGroups(
+      combineGroups(groups, state.customGroups),
+      overrides
+    );
+    const perks = effectiveGroups.flatMap((g) =>
+      g.options
+        .filter((o) => o.cpDelta < 0)
+        .flatMap((o) => [
+          formatEntryLine(o.title, o.universe, o.requires),
+          ...(o.description?.trim() ? [o.description.trim()] : []),
+          '',
+        ])
+    );
+    const drawbacks = effectiveGroups.flatMap((g) =>
+      g.options
+        .filter((o) => o.cpDelta > 0)
+        .flatMap((o) => [
+          formatEntryLine(o.title, o.universe, o.requires),
+          ...(o.description?.trim() ? [o.description.trim()] : []),
+          '',
+        ])
+    );
+    const powers = [
+      ...POWER_OPTIONS.map((p) => applyPowerOverride(p, overrides)).flatMap((p) => [
+        formatEntryLine(p.title, p.universe, p.requires),
+        ...(p.description?.trim() ? [p.description.trim()] : []),
+        '',
+      ]),
+      ...state.customSectionEntries
+        .filter((e) => e.section === 'powers')
+        .flatMap((e) => [
+          formatEntryLine(e.title, e.universe, e.requires),
+          ...(e.description?.trim() ? [e.description.trim()] : []),
+          '',
+        ]),
+    ];
+    const items = [
+      ...SECTION_ENTRIES.filter((e) => e.section === 'items')
+        .map((e) => applySectionEntryOverride(e, overrides))
+        .flatMap((e) => [
+          formatEntryLine(e.title, e.universe, e.requires),
+          ...(e.description?.trim() ? [e.description.trim()] : []),
+          '',
+        ]),
+      ...state.customSectionEntries
+        .filter((e) => e.section === 'items')
+        .flatMap((e) => [
+          formatEntryLine(e.title, e.universe, e.requires),
+          ...(e.description?.trim() ? [e.description.trim()] : []),
+          '',
+        ]),
+    ];
+    const text = [
+      'Perks',
+      ...perks,
+      'Drawbacks',
+      ...drawbacks,
+      'Powers',
+      ...powers,
+      'Items',
+      ...items,
+    ].join('\n');
+
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'codex-entries-with-descriptions.txt';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  };
+
   const commit = (row: IdRow) => {
     const nextId = (drafts[row.originalId] ?? '').trim();
     setError(null);
@@ -286,14 +362,24 @@ export const IdRegistryModal: React.FC<IdRegistryModalProps> = ({
               {filteredRows.length} {filteredRows.length === 1 ? 'entry' : 'entries'}
             </p>
             {mode === 'list' && (
-              <button
-                type="button"
-                onClick={handleExportList}
-                className="inline-flex items-center gap-1.5 rounded border border-[#CA8A04] px-2.5 py-1 text-[11px] font-medium text-[#FACC15] hover:border-[#FACC15] hover:bg-[#1B2B5C]"
-              >
-                <Download className="h-3 w-3" aria-hidden="true" />
-                <span>Export List</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleExportList}
+                  className="inline-flex items-center gap-1.5 rounded border border-[#CA8A04] px-2.5 py-1 text-[11px] font-medium text-[#FACC15] hover:border-[#FACC15] hover:bg-[#1B2B5C]"
+                >
+                  <Download className="h-3 w-3" aria-hidden="true" />
+                  <span>Export List</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportListWithDescriptions}
+                  className="inline-flex items-center gap-1.5 rounded border border-[#CA8A04] px-2.5 py-1 text-[11px] font-medium text-[#FACC15] hover:border-[#FACC15] hover:bg-[#1B2B5C]"
+                >
+                  <Download className="h-3 w-3" aria-hidden="true" />
+                  <span>Export with Descriptions</span>
+                </button>
+              </div>
             )}
           </div>
           <ul className="space-y-1.5">
