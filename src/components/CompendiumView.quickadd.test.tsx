@@ -5,6 +5,7 @@ import React from 'react';
 import { CompendiumView } from './CompendiumView';
 import type { CyoaGroup } from '../types/cyoa';
 import type { CompendiumFilters } from '../utils/cyoaEngine';
+import { StorageKeys } from '../utils/storage';
 
 const GROUPS: CyoaGroup[] = [
   {
@@ -103,5 +104,68 @@ describe('CompendiumView quick-add', () => {
     expect(groupId).toBe('group-1');
     expect(option.title).toBe('Quick Choice');
     expect(option.isCustom).toBe(true);
+  });
+
+  it('toggles a chapter closed on first click, persists state, and reopens it in list view', () => {
+    render(
+      <CompendiumView
+        groups={GROUPS}
+        franchises={[]}
+        state={STATE}
+        filters={FILTERS}
+        onUpdateFilters={vi.fn()}
+        onToggleOption={vi.fn()}
+        onChangeRank={vi.fn()}
+        onChangeCustomInput={vi.fn()}
+        onUpdateOverride={vi.fn()}
+        onClearOverride={vi.fn()}
+      />
+    );
+
+    const toggleBtn = screen.getByTestId('toggle-chapter-group-1');
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('true');
+    expect(document.getElementById('chapter-body-group-1')).not.toBeNull();
+
+    fireEvent.click(toggleBtn);
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('false');
+    expect(document.getElementById('chapter-body-group-1')).toBeNull();
+
+    const saved = JSON.parse(localStorage.getItem(StorageKeys.FOLDER_STATE) ?? '{}');
+    expect(saved['list-chapter:group-1']).toBe(false);
+
+    fireEvent.click(toggleBtn);
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('true');
+    expect(document.getElementById('chapter-body-group-1')).not.toBeNull();
+
+    const savedAfterReopen = JSON.parse(localStorage.getItem(StorageKeys.FOLDER_STATE) ?? '{}');
+    expect(savedAfterReopen['list-chapter:group-1']).toBe(true);
+  });
+
+  it('collapses a default-open chapter folder on the first click in folder view', () => {
+    localStorage.setItem(StorageKeys.COMPENDIUM_LAYOUT, 'folders');
+    render(
+      <CompendiumView
+        groups={GROUPS}
+        franchises={[]}
+        state={STATE}
+        filters={FILTERS}
+        onUpdateFilters={vi.fn()}
+        onToggleOption={vi.fn()}
+        onChangeRank={vi.fn()}
+        onChangeCustomInput={vi.fn()}
+        onUpdateOverride={vi.fn()}
+        onClearOverride={vi.fn()}
+      />
+    );
+
+    const folderSection = screen.getByLabelText('Mind & Psyche folder');
+    const folderToggle = folderSection.querySelector('[role="button"]');
+    expect(folderToggle).not.toBeNull();
+    expect(folderToggle!.getAttribute('aria-expanded')).toBe('true');
+
+    fireEvent.click(folderToggle!);
+    expect(folderToggle!.getAttribute('aria-expanded')).toBe('false');
+    const saved = JSON.parse(localStorage.getItem(StorageKeys.FOLDER_STATE) ?? '{}');
+    expect(saved['chapter:Mind & Psyche']).toBe(false);
   });
 });

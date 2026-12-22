@@ -62,7 +62,7 @@ interface CompendiumFolderLayoutProps {
   groups: CyoaGroup[];
   entryOverrides?: Record<string, EntryOverride>;
   isFolderOpen: (key: string, defaultOpen: boolean) => boolean;
-  onToggleFolder: (key: string) => void;
+  onToggleFolder: (key: string, defaultOpen?: boolean) => void;
   onUpdateOverride: (entryId: string, patch: Partial<EntryOverride>) => void;
   onInsertSection?: (chapter: CyoaGroup['chapter'], afterGroupId?: string) => void;
   renderGroupBody: (group: CyoaGroup) => React.ReactNode;
@@ -118,13 +118,13 @@ export const CompendiumFolderLayout: React.FC<CompendiumFolderLayoutProps> = ({
               tabIndex={0}
               onClick={(e) => {
                 if (isInteractiveChild(e.target)) return;
-                onToggleFolder(chapterKey);
+                onToggleFolder(chapterKey, true);
               }}
               onKeyDown={(e) => {
                 if (isInteractiveChild(e.target)) return;
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
-                  onToggleFolder(chapterKey);
+                  onToggleFolder(chapterKey, true);
                 }
               }}
               aria-expanded={chapterOpen}

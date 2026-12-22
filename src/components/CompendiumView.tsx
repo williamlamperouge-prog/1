@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import type {
   BuildState,
   CyoaGroup,
@@ -175,9 +176,10 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
     writeRaw(StorageKeys.COMPENDIUM_LAYOUT, layout);
   }, [layout]);
 
-  const toggleFolder = (key: string) => {
+  const toggleFolder = (key: string, defaultOpen = false) => {
     setFolderState((prev) => {
-      const next = { ...prev, [key]: !prev[key] };
+      const current = prev[key] ?? defaultOpen;
+      const next = { ...prev, [key]: !current };
       saveFolderState(next);
       return next;
     });
@@ -563,10 +565,96 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
     const { grpKey, grpResolved } = getGroupDisplay(group);
     const movedPowers = movedPowersByGroupId.get(group.id) ?? [];
     const totalCount = group.options.length + movedPowers.length;
+    const chapterToggleKey = `list-chapter:${group.id}`;
+    const isChapterOpen = hideHeader ? true : isFolderOpen(chapterToggleKey, true);
+    const bodyContent = (
+      <ReorderableCardGrid
+        orderKey={formatCompendiumToken(group.id)}
+        dragScope={CATALOG_DRAG_SCOPE}
+        onCrossGridDrop={handleCrossGridDrop}
+        emptyDropLabel="Drop traits or powers here to move them into this chapter"
+        items={[
+          ...group.options.map((option) => {
+            const isSelected = state.selectedOptionIds.includes(option.id);
+            const reqCheck = areRequirementsMet(
+              option,
+              state.selectedOptionIds,
+              optionIndex,
+              activeOrigin,
+              state.selectedPowerIds,
+              entryIds,
+              state.entryOverrides,
+              state.selectedSettingModifierIds,
+              state.selectedScenarioId,
+              state.customSectionEntries
+            );
+            return {
+              id: option.id,
+              node: (
+                <OptionCard
+                  option={option}
+                  isSelected={isSelected}
+                  rank={state.optionRanks[option.id] ?? 1}
+                  customValue={state.customInputs[option.id] ?? ''}
+                  requirementsMet={reqCheck.met}
+                  missingRequirements={reqCheck.missing}
+                  forbiddenRequirements={reqCheck.forbidden}
+                  requirementSummary={reqCheck.summary}
+                  hasOverride={Boolean(state.entryOverrides?.[option.id])}
+                  onToggle={onToggleOption}
+                  onChangeRank={onChangeRank}
+                  onChangeCustomInput={onChangeCustomInput}
+                  onUpdateOverride={onUpdateOverride}
+                  onClearOverride={onClearOverride}
+                />
+              ),
+            };
+          }),
+          ...movedPowers.map((power) => {
+            const isSelected = state.selectedPowerIds.includes(power.id);
+            const reqCheck = areRequirementsMet(
+              power,
+              state.selectedOptionIds,
+              optionIndex,
+              activeOrigin,
+              state.selectedPowerIds,
+              entryIds,
+              state.entryOverrides,
+              state.selectedSettingModifierIds,
+              state.selectedScenarioId,
+              state.customSectionEntries
+            );
+            return {
+              id: power.id,
+              node: (
+                <PowerOptionCard
+                  power={power}
+                  isSelected={isSelected}
+                  requirementsMet={reqCheck.met}
+                  missingRequirements={reqCheck.missing}
+                  forbiddenRequirements={reqCheck.forbidden}
+                  requirementSummary={reqCheck.summary}
+                  hasOverride={Boolean(state.entryOverrides?.[power.id])}
+                  onToggle={onTogglePower ?? (() => {})}
+                  onUpdateOverride={onUpdateOverride}
+                  onClearOverride={onClearOverride}
+                />
+              ),
+            };
+          }),
+        ]}
+        onQuickAdd={
+          onAddCustomOption
+            ? (index) => setQuickAdd({ groupId: group.id, groupTitle: grpResolved.title, index })
+            : undefined
+        }
+      />
+    );
+
     return (
       <>
         {!hideHeader && (
-          <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-[#856414]/60 pb-3">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#856414]/60 pb-3">
             <div className="min-w-0 flex-1">
               <p className="text-xs font-medium uppercase tracking-widest text-[#CA8A04]">
                 <InlineEditField
@@ -607,93 +695,42 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
                 />
               </div>
             </div>
-            <span className="font-mono text-xs text-[#CA8A04]">
-              {totalCount} {totalCount === 1 ? 'entry' : 'entries'}
-            </span>
+            <div className="flex shrink-0 items-center gap-3 self-center">
+              <span className="font-mono text-xs text-[#CA8A04]">
+                {totalCount} {totalCount === 1 ? 'entry' : 'entries'}
+              </span>
+              <button
+                type="button"
+                data-testid={`toggle-chapter-${group.id}`}
+                aria-expanded={isChapterOpen}
+                aria-controls={`chapter-body-${group.id}`}
+                aria-label={`${isChapterOpen ? 'Collapse' : 'Expand'} chapter ${group.number}. ${grpResolved.title}`}
+                onClick={() => toggleFolder(chapterToggleKey, true)}
+                className="inline-flex items-center gap-1.5 rounded border border-[#856414] bg-black px-2.5 py-1 text-xs font-medium text-[#EAB308] transition-colors hover:border-[#FACC15] hover:bg-[#1B2B5C] hover:text-[#FACC15] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
+              >
+                {isChapterOpen ? (
+                  <>
+                    <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Hide</span>
+                  </>
+                ) : (
+                  <>
+                    <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Open</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         )}
 
-        <ReorderableCardGrid
-          orderKey={formatCompendiumToken(group.id)}
-          dragScope={CATALOG_DRAG_SCOPE}
-          onCrossGridDrop={handleCrossGridDrop}
-          emptyDropLabel="Drop traits or powers here to move them into this chapter"
-          items={[
-            ...group.options.map((option) => {
-              const isSelected = state.selectedOptionIds.includes(option.id);
-              const reqCheck = areRequirementsMet(
-                option,
-                state.selectedOptionIds,
-                optionIndex,
-                activeOrigin,
-                state.selectedPowerIds,
-                entryIds,
-                state.entryOverrides,
-                state.selectedSettingModifierIds,
-                state.selectedScenarioId,
-                state.customSectionEntries
-              );
-              return {
-                id: option.id,
-                node: (
-                  <OptionCard
-                    option={option}
-                    isSelected={isSelected}
-                    rank={state.optionRanks[option.id] ?? 1}
-                    customValue={state.customInputs[option.id] ?? ''}
-                    requirementsMet={reqCheck.met}
-                    missingRequirements={reqCheck.missing}
-                    forbiddenRequirements={reqCheck.forbidden}
-                    requirementSummary={reqCheck.summary}
-                    hasOverride={Boolean(state.entryOverrides?.[option.id])}
-                    onToggle={onToggleOption}
-                    onChangeRank={onChangeRank}
-                    onChangeCustomInput={onChangeCustomInput}
-                    onUpdateOverride={onUpdateOverride}
-                    onClearOverride={onClearOverride}
-                  />
-                ),
-              };
-            }),
-            ...movedPowers.map((power) => {
-              const isSelected = state.selectedPowerIds.includes(power.id);
-              const reqCheck = areRequirementsMet(
-                power,
-                state.selectedOptionIds,
-                optionIndex,
-                activeOrigin,
-                state.selectedPowerIds,
-                entryIds,
-                state.entryOverrides,
-                state.selectedSettingModifierIds,
-                state.selectedScenarioId,
-                state.customSectionEntries
-              );
-              return {
-                id: power.id,
-                node: (
-                  <PowerOptionCard
-                    power={power}
-                    isSelected={isSelected}
-                    requirementsMet={reqCheck.met}
-                    missingRequirements={reqCheck.missing}
-                    forbiddenRequirements={reqCheck.forbidden}
-                    requirementSummary={reqCheck.summary}
-                    hasOverride={Boolean(state.entryOverrides?.[power.id])}
-                    onToggle={onTogglePower ?? (() => {})}
-                    onUpdateOverride={onUpdateOverride}
-                    onClearOverride={onClearOverride}
-                  />
-                ),
-              };
-            }),
-          ]}
-          onQuickAdd={
-            onAddCustomOption
-              ? (index) => setQuickAdd({ groupId: group.id, groupTitle: grpResolved.title, index })
-              : undefined
-          }
-        />
+        {hideHeader ? (
+          bodyContent
+        ) : isChapterOpen ? (
+          <div id={`chapter-body-${group.id}`}>
+            <LazyMount>{bodyContent}</LazyMount>
+          </div>
+        ) : null}
       </>
     );
   };
@@ -929,7 +966,7 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
                   aria-labelledby={`heading-${group.id}`}
                   className="space-y-5"
                 >
-                  <LazyMount>{renderGroupBody(group)}</LazyMount>
+                  {renderGroupBody(group)}
                 </section>
                 {onAddCustomGroup && (
                   <InsertSectionStrip
