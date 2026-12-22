@@ -24,7 +24,7 @@ describe('shapeEntryOverride', () => {
 });
 
 describe('shapeCyoaGroup', () => {
-  it('rejects unknown chapters and invalid options', () => {
+  it('rejects unknown chapters and drops malformed options', () => {
     expect(
       shapeCyoaGroup({
         id: 'g', number: '1', title: 'T', subtitle: 'S', chapter: 'Not A Chapter', options: [],
@@ -35,7 +35,14 @@ describe('shapeCyoaGroup', () => {
         id: 'g', number: '1', title: 'T', subtitle: 'S', chapter: 'Fate & Systems',
         options: [{ id: 'o', title: 'O' }],
       })
-    ).toBeNull();
+    ).toEqual({
+      id: 'g',
+      number: '1',
+      title: 'T',
+      subtitle: 'S',
+      chapter: 'Fate & Systems',
+      options: [],
+    });
   });
 
   it('keeps valid groups and drops only invalid options', () => {

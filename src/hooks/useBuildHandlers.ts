@@ -58,6 +58,8 @@ interface UseBuildHandlersOptions {
   buildState: BuildState;
   setBuildState: Dispatch<SetStateAction<BuildState>>;
   setTransientNotice: (message: string) => void;
+  onDeleteImage?: (entryId: string) => void | Promise<void>;
+  onRekeyImage?: (oldEntryId: string, newEntryId: string) => void | Promise<void>;
 }
 
 /**
@@ -69,6 +71,8 @@ export function useBuildHandlers({
   buildState,
   setBuildState,
   setTransientNotice,
+  onDeleteImage,
+  onRekeyImage,
 }: UseBuildHandlersOptions) {
   const liveGroups = useMemo(
     () => applyTombstonesToGroups(CYOA_GROUPS, buildState.deletedIds),
@@ -186,15 +190,45 @@ export function useBuildHandlers({
   };
 
   const handleToggleSettingModifier = (modifierId: string) => {
-    setBuildState((prev) =>
-      toggleSettingModifierSelection(prev, modifierId, liveGroups, FRANCHISE_ORIGINS)
+    const next = toggleSettingModifierSelection(
+      buildState,
+      modifierId,
+      liveGroups,
+      FRANCHISE_ORIGINS
     );
+    if (next === buildState) {
+      const mod = SETTING_MODIFIER_OPTIONS.find((m) => m.id === modifierId);
+      const label = mod ? applySettingOverride(mod, buildState.entryOverrides).title : modifierId;
+      setTransientNotice(`Cannot select "${label}": requirements are not met.`);
+      return;
+    }
+    const removedIds = [
+      ...buildState.selectedOptionIds.filter((id) => !next.selectedOptionIds.includes(id)),
+      ...buildState.selectedPowerIds.filter((id) => !next.selectedPowerIds.includes(id)),
+      ...buildState.selectedSettingModifierIds.filter(
+        (id) => id !== modifierId && !next.selectedSettingModifierIds.includes(id)
+      ),
+      ...(buildState.selectedScenarioId && buildState.selectedScenarioId !== next.selectedScenarioId
+        ? [buildState.selectedScenarioId]
+        : []),
+    ];
+    if (removedIds.length > 0) {
+      setTransientNotice(
+        `Dependent selection removed: ${removedIds.map(getTitleById).join(', ')}`
+      );
+    }
+    setBuildState(next);
   };
 
   const handleSelectScenario = (scenarioId: string | null) => {
-    setBuildState((prev) =>
-      selectScenario(prev, scenarioId, liveGroups, FRANCHISE_ORIGINS)
-    );
+    const next = selectScenario(buildState, scenarioId, liveGroups, FRANCHISE_ORIGINS);
+    if (next === buildState && scenarioId !== null) {
+      const scen = SCENARIO_OPTIONS.find((s) => s.id === scenarioId);
+      const label = scen ? applyScenarioOverride(scen, buildState.entryOverrides).title : scenarioId;
+      setTransientNotice(`Cannot select "${label}": requirements are not met.`);
+      return;
+    }
+    setBuildState(next);
   };
 
   const handleChangeRank = (optionId: string, rank: number) => {
@@ -270,8 +304,11 @@ export function useBuildHandlers({
     setBuildState((prev) => ({
       ...DEFAULT_BUILD_STATE,
       customGroups: prev.customGroups,
+      customSectionEntries: prev.customSectionEntries,
+      entryOverrides: prev.entryOverrides,
+      deletedIds: prev.deletedIds,
     }));
-    setTransientNotice('Character build reset to Standard 50 CP baseline.');
+    setTransientNotice('Character build reset to Standard 50 CP baseline. Forged entries and edits were kept.');
   };
 
   const handleAddCustomOption = (targetGroupId: string, option: CyoaOption) => {
@@ -333,11 +370,17 @@ export function useBuildHandlers({
   };
 
   const handleRemoveCustomGroup = (groupId: string) => {
+    const removedGroup = buildState.customGroups.find((g) => g.id === groupId);
     const result = removeCustomGroup(buildState, groupId, liveGroups, FRANCHISE_ORIGINS);
     if (result.cascadedIds.length > 0) {
       setTransientNotice(`Dependent selection removed: ${result.cascadedIds.map(getTitleById).join(', ')}`);
     }
     setBuildState(withTombstones(result.nextState, [groupId]));
+    if (removedGroup && onDeleteImage) {
+      for (const option of removedGroup.options) {
+        void onDeleteImage(option.id);
+      }
+    }
   };
 
   const handleUpdateCustomOption = (groupId: string, option: CyoaOption) => {
@@ -386,6 +429,7 @@ export function useBuildHandlers({
       setTransientNotice(`Dependent selection removed: ${result.cascadedIds.map(getTitleById).join(', ')}`);
     }
     setBuildState(withTombstones(result.nextState, [entryId]));
+    void onDeleteImage?.(entryId);
   };
 
   const handleMoveCustomOption = (groupId: string, optionId: string, offset: -1 | 1) => {
@@ -397,13 +441,21 @@ export function useBuildHandlers({
   };
 
   const handleRenameCustomSectionEntry = (entryId: string, newId: string) => {
+    const trimmed = newId.trim();
     setBuildState((prev) => renameCustomSectionEntry(prev, entryId, newId));
-    setTransientNotice(`Renamed entry ID to "${newId.trim()}".`);
+    if (trimmed && trimmed !== entryId) {
+      void onRekeyImage?.(entryId, trimmed);
+    }
+    setTransientNotice(`Renamed entry ID to "${trimmed}".`);
   };
 
   const handleRenameCustomOption = (optionId: string, newId: string) => {
+    const trimmed = newId.trim();
     setBuildState((prev) => renameCustomOption(prev, optionId, newId));
-    setTransientNotice(`Renamed entry ID to "${newId.trim()}".`);
+    if (trimmed && trimmed !== optionId) {
+      void onRekeyImage?.(optionId, trimmed);
+    }
+    setTransientNotice(`Renamed entry ID to "${trimmed}".`);
   };
 
   const handleDeleteCustomOption = (groupId: string, optionId: string) => {
@@ -418,13 +470,14 @@ export function useBuildHandlers({
       setTransientNotice(`Dependent selection removed: ${result.cascadedIds.map(getTitleById).join(', ')}`);
     }
     setBuildState(withTombstones(result.nextState, [optionId]));
+    void onDeleteImage?.(optionId);
   };
 
   const handleImportBuildState = (imported: BuildState) => {
     setBuildState(
       pruneOrphanedStateKeys(
         applyStateTombstones(imported),
-        applyTombstonesToGroups(liveGroups, imported.deletedIds)
+        applyTombstonesToGroups(CYOA_GROUPS, imported.deletedIds)
       )
     );
     setTransientNotice('Imported character build from JSON.');
@@ -434,7 +487,7 @@ export function useBuildHandlers({
     setBuildState((prev) =>
       pruneOrphanedStateKeys(
         applyStateTombstones(applyEditsSlice(prev, slice)),
-        applyTombstonesToGroups(liveGroups, slice.deletedIds)
+        applyTombstonesToGroups(CYOA_GROUPS, slice.deletedIds)
       )
     );
     setTransientNotice('Imported persisted edits from backup file.');

@@ -87,17 +87,21 @@ export const CustomSectionEntryCard: React.FC<CustomSectionEntryCardProps> = ({
             ) : (
               <span>{entry.universe ?? 'Universal'}</span>
             )}
-            <span aria-hidden="true">·</span>
-            <span>{entry.categoryLabel}</span>
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <span aria-hidden="true">·</span>
+              <span>{entry.categoryLabel}</span>
+            </span>
             {entry.category && (
-              <>
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
                 <span aria-hidden="true">·</span>
                 <span className="text-[#94A3B8]">{entry.category}</span>
-              </>
+              </span>
             )}
-            <span aria-hidden="true">·</span>
-            <span className="rounded border border-[#856414]/60 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-[#CA8A04]">
-              Forged
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <span aria-hidden="true">·</span>
+              <span className="rounded border border-[#856414]/60 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-[#CA8A04]">
+                Forged
+              </span>
             </span>
           </div>
           <span

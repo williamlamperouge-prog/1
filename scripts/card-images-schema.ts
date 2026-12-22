@@ -73,6 +73,46 @@ export function isSafeImageFilename(filename: unknown): filename is string {
   return typeof filename === 'string' && SAFE_FILENAME_RE.test(filename);
 }
 
+function firstHeaderValue(raw: string | string[] | undefined): string | null {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (typeof value !== 'string') return null;
+  const first = value.split(',')[0]?.trim().toLowerCase() ?? '';
+  return first || null;
+}
+
+/**
+ * Validates that a mutating browser request originates from the same host
+ * serving the app. Accepts either `Host` or the first `X-Forwarded-Host` entry
+ * so reverse-proxied preview servers work while cross-origin CSRF requests are
+ * still rejected.
+ */
+export function isSameOriginRequest(headers: {
+  origin?: string | string[];
+  host?: string | string[];
+  'x-forwarded-host'?: string | string[];
+}): boolean {
+  const originHeader = Array.isArray(headers.origin) ? headers.origin[0] : headers.origin;
+  if (typeof originHeader !== 'string' || !originHeader.trim()) {
+    return false;
+  }
+  let parsedOrigin: URL;
+  try {
+    parsedOrigin = new URL(originHeader.trim());
+  } catch {
+    return false;
+  }
+  if (parsedOrigin.protocol !== 'http:' && parsedOrigin.protocol !== 'https:') {
+    return false;
+  }
+  const originHost = parsedOrigin.host.toLowerCase();
+  const hostCandidate = firstHeaderValue(headers.host);
+  const forwardedHostCandidate = firstHeaderValue(headers['x-forwarded-host']);
+  return (
+    (hostCandidate !== null && originHost === hostCandidate) ||
+    (forwardedHostCandidate !== null && originHost === forwardedHostCandidate)
+  );
+}
+
 /**
  * Derives a deterministic, collision-safe, path-safe filename inside
  * src/data/images/ for any card entryId and verified extension.

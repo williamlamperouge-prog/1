@@ -10,7 +10,7 @@
     "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/utils/cyoaEngine.test.ts",
+    "test": "tsx --test src/utils/cyoaEngine.test.ts src/utils/exportDataFiles.test.ts src/utils/multiOrigin.test.ts src/utils/offlineBundle.test.ts",
     "test:ui": "vitest run"
   },
   "dependencies": {

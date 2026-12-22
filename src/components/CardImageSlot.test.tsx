@@ -12,7 +12,7 @@ describe('CardImageSlot & Show Card Images toggle', () => {
     localStorage.clear();
   });
 
-  it('shows empty 5:3 slot in edit mode and hides it when Show Card Images is toggled off', () => {
+  it('shows empty 5:3 slot in edit mode and hides it when Show Card Images is toggled off', async () => {
     render(
       <UiPreferencesProvider>
         <CardImagesProvider>
@@ -22,7 +22,9 @@ describe('CardImageSlot & Show Card Images toggle', () => {
       </UiPreferencesProvider>
     );
 
-    expect(screen.getByTestId('card-image-empty-test-slot-1')).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.getByTestId('card-image-empty-test-slot-1')).toBeTruthy();
+    });
 
     fireEvent.click(screen.getByLabelText('Open settings menu'));
     const toggle = screen.getByLabelText('Show Card Images') as HTMLInputElement;
@@ -32,7 +34,7 @@ describe('CardImageSlot & Show Card Images toggle', () => {
     expect(screen.queryByTestId('card-image-empty-test-slot-1')).toBeNull();
   });
 
-  it('hides empty slot when Lock Card Editing is active', () => {
+  it('hides empty slot when Lock Card Editing is active', async () => {
     render(
       <UiPreferencesProvider>
         <CardImagesProvider>
@@ -42,7 +44,9 @@ describe('CardImageSlot & Show Card Images toggle', () => {
       </UiPreferencesProvider>
     );
 
-    expect(screen.getByTestId('card-image-empty-test-slot-2')).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.getByTestId('card-image-empty-test-slot-2')).toBeTruthy();
+    });
     fireEvent.click(screen.getByLabelText('Open settings menu'));
     fireEvent.click(screen.getByLabelText('Lock Card Editing'));
     expect(screen.queryByTestId('card-image-empty-test-slot-2')).toBeNull();

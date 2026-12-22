@@ -192,17 +192,47 @@ export async function blobToBase64Data(blob: Blob): Promise<string> {
   });
 }
 
+export type FolderErrorReason = 'disabled' | 'http' | 'network';
+
+export interface FolderWriteResult {
+  saved: boolean;
+  src?: string;
+  updatedAt?: string;
+  reason?: FolderErrorReason;
+  status?: number;
+  error?: string;
+}
+
+export interface FolderDeleteResult {
+  deleted: boolean;
+  reason?: FolderErrorReason;
+  status?: number;
+  error?: string;
+}
+
+async function extractServerError(response: Response): Promise<string> {
+  try {
+    const data = (await response.json()) as { error?: unknown };
+    if (data && typeof data.error === 'string' && data.error.trim()) {
+      return data.error.trim();
+    }
+  } catch {
+    // Non-JSON response body; fall back to HTTP status.
+  }
+  return response.status ? `HTTP ${response.status}` : 'request failed';
+}
+
 export async function saveBlobToDevFolder(
   entryId: string,
   blob: Blob,
   focalX: number,
   focalY: number,
   deps: { isDev?: boolean; fetcher?: typeof fetch } = {}
-): Promise<{ saved: boolean; src?: string; updatedAt?: string }> {
+): Promise<FolderWriteResult> {
   const isDev = deps.isDev ?? Boolean(import.meta.env?.DEV);
-  if (!isDev) return { saved: false };
+  if (!isDev) return { saved: false, reason: 'disabled' };
   const fetcher = deps.fetcher ?? (typeof fetch === 'function' ? fetch : undefined);
-  if (!fetcher) return { saved: false };
+  if (!fetcher) return { saved: false, reason: 'disabled' };
 
   try {
     const dataBase64 = await blobToBase64Data(blob);
@@ -219,20 +249,39 @@ export async function saveBlobToDevFolder(
         focalY,
       }),
     });
-    if (!response.ok) return { saved: false };
+    if (!response.ok) {
+      return {
+        saved: false,
+        reason: 'http',
+        status: response.status,
+        error: await extractServerError(response),
+      };
+    }
     const payload = (await response.json()) as {
       ok?: boolean;
+      error?: string;
       entry?: ManifestCardImageEntry;
     };
-    if (!payload?.ok || !payload.entry?.filename) return { saved: false };
+    if (!payload?.ok || !payload.entry?.filename) {
+      return {
+        saved: false,
+        reason: 'http',
+        status: response.status,
+        error: payload?.error || 'Server did not return a saved filename',
+      };
+    }
     const updatedAt = payload.entry.updatedAt || new Date().toISOString();
     return {
       saved: true,
       src: buildDevImageFileUrl(payload.entry.filename, updatedAt),
       updatedAt,
     };
-  } catch {
-    return { saved: false };
+  } catch (err) {
+    return {
+      saved: false,
+      reason: 'network',
+      error: err instanceof Error && err.message ? err.message : 'network error',
+    };
   }
 }
 
@@ -242,11 +291,11 @@ export async function saveUrlToDevFolder(
   focalX: number,
   focalY: number,
   deps: { isDev?: boolean; fetcher?: typeof fetch } = {}
-): Promise<{ saved: boolean; updatedAt?: string }> {
+): Promise<FolderWriteResult> {
   const isDev = deps.isDev ?? Boolean(import.meta.env?.DEV);
-  if (!isDev) return { saved: false };
+  if (!isDev) return { saved: false, reason: 'disabled' };
   const fetcher = deps.fetcher ?? (typeof fetch === 'function' ? fetch : undefined);
-  if (!fetcher) return { saved: false };
+  if (!fetcher) return { saved: false, reason: 'disabled' };
 
   try {
     const response = await fetcher(CODEX_IMAGES_ENDPOINT, {
@@ -261,26 +310,45 @@ export async function saveUrlToDevFolder(
         focalY,
       }),
     });
-    if (!response.ok) return { saved: false };
+    if (!response.ok) {
+      return {
+        saved: false,
+        reason: 'http',
+        status: response.status,
+        error: await extractServerError(response),
+      };
+    }
     const payload = (await response.json()) as {
       ok?: boolean;
+      error?: string;
       entry?: ManifestCardImageEntry;
     };
-    if (!payload?.ok) return { saved: false };
+    if (!payload?.ok) {
+      return {
+        saved: false,
+        reason: 'http',
+        status: response.status,
+        error: payload?.error || 'Server rejected image URL',
+      };
+    }
     return { saved: true, updatedAt: payload.entry?.updatedAt || new Date().toISOString() };
-  } catch {
-    return { saved: false };
+  } catch (err) {
+    return {
+      saved: false,
+      reason: 'network',
+      error: err instanceof Error && err.message ? err.message : 'network error',
+    };
   }
 }
 
 export async function deleteFromDevFolder(
   entryId: string,
   deps: { isDev?: boolean; fetcher?: typeof fetch } = {}
-): Promise<{ deleted: boolean }> {
+): Promise<FolderDeleteResult> {
   const isDev = deps.isDev ?? Boolean(import.meta.env?.DEV);
-  if (!isDev) return { deleted: false };
+  if (!isDev) return { deleted: false, reason: 'disabled' };
   const fetcher = deps.fetcher ?? (typeof fetch === 'function' ? fetch : undefined);
-  if (!fetcher) return { deleted: false };
+  if (!fetcher) return { deleted: false, reason: 'disabled' };
 
   try {
     const response = await fetcher(
@@ -290,9 +358,21 @@ export async function deleteFromDevFolder(
         credentials: 'same-origin',
       }
     );
-    return { deleted: response.ok };
-  } catch {
-    return { deleted: false };
+    if (!response.ok) {
+      return {
+        deleted: false,
+        reason: 'http',
+        status: response.status,
+        error: await extractServerError(response),
+      };
+    }
+    return { deleted: true };
+  } catch (err) {
+    return {
+      deleted: false,
+      reason: 'network',
+      error: err instanceof Error && err.message ? err.message : 'network error',
+    };
   }
 }
 

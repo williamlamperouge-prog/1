@@ -21,6 +21,7 @@ import {
   clampFocal,
   isSafeHttpUrl,
   isSafeImageFilename,
+  isSameOriginRequest,
   isValidEntryId,
   readImageManifest,
   removeConfinedFileIfExists,
@@ -53,36 +54,32 @@ export default defineConfig(() => {
               res.end();
               return;
             }
-            // Same-origin enforcement: browsers always attach an Origin header
-            // to POST requests, and the app page is served by this same
-            // server, so a matching origin proves the write came from the
-            // app. A mismatching or missing origin (CSRF from another page,
-            // a non-browser client) is rejected before touching the data
-            // files. The offline exe launcher should mirror this check.
-            const originHeader = req.headers.origin;
-            const hostHeader = req.headers.host;
-            let originHost: string | null = null;
-            if (typeof originHeader === 'string' && typeof hostHeader === 'string') {
-              try {
-                originHost = new URL(originHeader).host;
-              } catch {
-                originHost = null;
-              }
-            }
-            if (originHost === null || originHost !== hostHeader) {
+            // Same-origin enforcement supporting both direct Host and proxied
+            // X-Forwarded-Host headers so preview proxies work while CSRF
+            // requests from other origins are rejected.
+            if (!isSameOriginRequest(req.headers)) {
               res.statusCode = 403;
               res.setHeader('Content-Type', 'application/json');
               res.end('{"ok":false,"error":"cross-origin request rejected"}');
               return;
             }
             let body = '';
+            let bodyBytes = 0;
             let overflow = false;
             req.on('data', (chunk) => {
-              body += typeof chunk === 'string' ? chunk : chunk.toString('utf-8');
-              if (body.length > MAX_SAVE_BODY_BYTES) {
+              if (overflow) return;
+              const chunkBytes =
+                typeof chunk === 'string' ? Buffer.byteLength(chunk, 'utf-8') : chunk.byteLength;
+              bodyBytes += chunkBytes;
+              if (bodyBytes > MAX_SAVE_BODY_BYTES) {
                 overflow = true;
-                req.destroy();
+                body = '';
+                res.statusCode = 413;
+                res.setHeader('Content-Type', 'application/json');
+                res.end('{"ok":false,"error":"Edits payload exceeds size limit"}');
+                return;
               }
+              body += typeof chunk === 'string' ? chunk : chunk.toString('utf-8');
             });
             req.on('end', () => {
               if (overflow) return;
@@ -96,7 +93,8 @@ export default defineConfig(() => {
                 ].some((key) => key in parsed);
                 if (!hasKnownKey) {
                   res.statusCode = 400;
-                  res.end('{"ok":false}');
+                  res.setHeader('Content-Type', 'application/json');
+                  res.end('{"ok":false,"error":"Missing edits payload"}');
                   return;
                 }
                 const edits = {
@@ -115,7 +113,8 @@ export default defineConfig(() => {
                 res.end('{"ok":true}');
               } catch {
                 res.statusCode = 400;
-                res.end('{"ok":false}');
+                res.setHeader('Content-Type', 'application/json');
+                res.end('{"ok":false,"error":"Failed to save edits"}');
               }
             });
           });
@@ -165,18 +164,7 @@ export default defineConfig(() => {
               res.end(JSON.stringify(body));
             };
 
-            const isSameOrigin = (): boolean => {
-              const originHeader = req.headers.origin;
-              const hostHeader = req.headers.host;
-              if (typeof originHeader !== 'string' || typeof hostHeader !== 'string') {
-                return false;
-              }
-              try {
-                return new URL(originHeader).host === hostHeader;
-              } catch {
-                return false;
-              }
-            };
+            const isSameOrigin = (): boolean => isSameOriginRequest(req.headers);
 
             const rawUrl = typeof req.url === 'string' ? req.url : '/';
             const parsedUrl = new URL(rawUrl, 'http://localhost');
@@ -232,14 +220,18 @@ export default defineConfig(() => {
                 sendJson(400, { ok: false, error: 'Invalid entryId' });
                 return;
               }
-              const manifest = readImageManifest(CARD_IMAGES_DIR);
-              const existing = manifest.entries[entryId];
-              if (existing?.mode === 'file' && existing.filename) {
-                removeConfinedFileIfExists(existing.filename, CARD_IMAGES_DIR);
+              try {
+                const manifest = readImageManifest(CARD_IMAGES_DIR);
+                const existing = manifest.entries[entryId];
+                if (existing?.mode === 'file' && existing.filename) {
+                  removeConfinedFileIfExists(existing.filename, CARD_IMAGES_DIR);
+                }
+                delete manifest.entries[entryId];
+                writeImageManifest(manifest, CARD_IMAGES_DIR);
+                sendJson(200, { ok: true, deleted: Boolean(existing) });
+              } catch {
+                sendJson(500, { ok: false, error: 'Failed to remove image from src/data/images' });
               }
-              delete manifest.entries[entryId];
-              writeImageManifest(manifest, CARD_IMAGES_DIR);
-              sendJson(200, { ok: true, deleted: Boolean(existing) });
               return;
             }
 
@@ -250,18 +242,31 @@ export default defineConfig(() => {
                 return;
               }
               let body = '';
+              let bodyBytes = 0;
               let overflow = false;
               req.on('data', (chunk) => {
-                body += typeof chunk === 'string' ? chunk : chunk.toString('utf-8');
-                if (body.length > MAX_IMAGE_BODY_BYTES) {
+                if (overflow) return;
+                const chunkBytes =
+                  typeof chunk === 'string' ? Buffer.byteLength(chunk, 'utf-8') : chunk.byteLength;
+                bodyBytes += chunkBytes;
+                if (bodyBytes > MAX_IMAGE_BODY_BYTES) {
                   overflow = true;
-                  req.destroy();
+                  body = '';
+                  sendJson(413, { ok: false, error: 'Image request exceeds 8 MB limit' });
+                  return;
                 }
+                body += typeof chunk === 'string' ? chunk : chunk.toString('utf-8');
               });
               req.on('end', () => {
                 if (overflow) return;
+                let parsed: Record<string, unknown>;
                 try {
-                  const parsed = JSON.parse(body) as Record<string, unknown>;
+                  parsed = JSON.parse(body) as Record<string, unknown>;
+                } catch {
+                  sendJson(400, { ok: false, error: 'Malformed request body' });
+                  return;
+                }
+                try {
                   const entryId = parsed.entryId;
                   if (!isValidEntryId(entryId)) {
                     sendJson(400, { ok: false, error: 'Invalid entryId' });
@@ -343,7 +348,7 @@ export default defineConfig(() => {
 
                   sendJson(400, { ok: false, error: 'Invalid mode' });
                 } catch {
-                  sendJson(400, { ok: false, error: 'Malformed request' });
+                  sendJson(500, { ok: false, error: 'Failed to save image to src/data/images' });
                 }
               });
               return;

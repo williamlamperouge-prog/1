@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import path from 'path';
 import {
   isSafeHttpUrl,
+  isSameOriginRequest,
   resolveConfinedImagePath,
   sanitizeImageEntryFilename,
   shapeManifest,
@@ -11,6 +12,7 @@ import {
   fetchDevFolderImages,
   mergeFolderAndIndexedDbImages,
   resolveBundledFolderImages,
+  saveBlobToDevFolder,
   saveUrlToDevFolder,
   deleteFromDevFolder,
   type FolderCardImage,
@@ -77,6 +79,40 @@ describe('card-images-schema helpers', () => {
     expect(shaped.entries.goodFile.focalY).toBe(0);
     expect(shaped.entries.badUrl).toBeUndefined();
   });
+
+  it('allows same-origin Host and proxied X-Forwarded-Host while rejecting cross-origin or missing Origin', () => {
+    expect(
+      isSameOriginRequest({
+        origin: 'http://localhost:3000',
+        host: 'localhost:3000',
+      })
+    ).toBe(true);
+    expect(
+      isSameOriginRequest({
+        origin: 'https://ais-dev-example.europe-west2.run.app',
+        host: 'localhost:3000',
+        'x-forwarded-host': 'ais-dev-example.europe-west2.run.app, proxy.internal',
+      })
+    ).toBe(true);
+    expect(
+      isSameOriginRequest({
+        origin: 'https://evil.example.com',
+        host: 'localhost:3000',
+        'x-forwarded-host': 'ais-dev-example.europe-west2.run.app',
+      })
+    ).toBe(false);
+    expect(
+      isSameOriginRequest({
+        host: 'localhost:3000',
+      })
+    ).toBe(false);
+    expect(
+      isSameOriginRequest({
+        origin: 'javascript://localhost:3000',
+        host: 'localhost:3000',
+      })
+    ).toBe(false);
+  });
 });
 
 describe('cardImageFolder client helpers', () => {
@@ -117,8 +153,14 @@ describe('cardImageFolder client helpers', () => {
   it('gracefully skips dev endpoint outside dev mode and handles mocked dev responses', async () => {
     const fetcher = vi.fn();
     expect(await fetchDevFolderImages({ isDev: false, fetcher })).toBeNull();
-    expect(await saveUrlToDevFolder('x', 'https://example.com/a.jpg', 50, 50, { isDev: false, fetcher })).toEqual({ saved: false });
-    expect(await deleteFromDevFolder('x', { isDev: false, fetcher })).toEqual({ deleted: false });
+    expect(await saveUrlToDevFolder('x', 'https://example.com/a.jpg', 50, 50, { isDev: false, fetcher })).toEqual({
+      saved: false,
+      reason: 'disabled',
+    });
+    expect(await deleteFromDevFolder('x', { isDev: false, fetcher })).toEqual({
+      deleted: false,
+      reason: 'disabled',
+    });
     expect(fetcher).not.toHaveBeenCalled();
 
     fetcher.mockResolvedValueOnce({
@@ -142,5 +184,40 @@ describe('cardImageFolder client helpers', () => {
     });
     const loaded = await fetchDevFolderImages({ isDev: true, fetcher });
     expect(loaded?.get('card1')?.src).toContain('/__codex-images/file/card1.webp');
+  });
+
+  it('surfaces HTTP error messages and network failures from folder save and delete helpers', async () => {
+    const fetcher = vi.fn();
+    fetcher.mockResolvedValueOnce({
+      ok: false,
+      status: 403,
+      json: async () => ({ ok: false, error: 'cross-origin request rejected' }),
+    });
+    expect(await saveUrlToDevFolder('card1', 'https://example.com/a.jpg', 50, 50, { isDev: true, fetcher })).toEqual({
+      saved: false,
+      reason: 'http',
+      status: 403,
+      error: 'cross-origin request rejected',
+    });
+
+    fetcher.mockResolvedValueOnce({
+      ok: false,
+      status: 413,
+      json: async () => ({ ok: false, error: 'Image exceeds 5 MB limit' }),
+    });
+    const tinyBlob = new Blob(['fake'], { type: 'image/webp' });
+    expect(await saveBlobToDevFolder('card1', tinyBlob, 50, 50, { isDev: true, fetcher })).toEqual({
+      saved: false,
+      reason: 'http',
+      status: 413,
+      error: 'Image exceeds 5 MB limit',
+    });
+
+    fetcher.mockRejectedValueOnce(new Error('offline'));
+    expect(await deleteFromDevFolder('card1', { isDev: true, fetcher })).toEqual({
+      deleted: false,
+      reason: 'network',
+      error: 'offline',
+    });
   });
 });

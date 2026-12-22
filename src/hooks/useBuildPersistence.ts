@@ -329,7 +329,7 @@ export function useBuildPersistence({
         customSectionEntries: state.customSectionEntries,
         deletedIds: state.deletedIds ?? [],
       });
-      fetch('__codex-save', {
+      fetch('/__codex-save', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: payload,
@@ -398,17 +398,22 @@ export function useBuildPersistence({
   }, []);
 
   useEffect(() => {
+    const flushedOnCloseRef = { current: false };
+    const resetCloseFlush = () => {
+      flushedOnCloseRef.current = false;
+    };
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         saveEndpointUnavailable.current = false;
+        flushedOnCloseRef.current = false;
       }
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
-    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
-  }, []);
+    window.addEventListener('pageshow', resetCloseFlush);
 
-  useEffect(() => {
     const flushOnClose = () => {
+      if (flushedOnCloseRef.current) return;
+      flushedOnCloseRef.current = true;
       const state = buildStateRef.current;
       writeRaw(StorageKeys.UNSAVED_CHANGES, '1');
       const saved = writeJson(STORAGE_KEY, {
@@ -416,6 +421,7 @@ export function useBuildPersistence({
         ...state,
       });
       if (saved) removeKey(StorageKeys.UNSAVED_CHANGES);
+      if (saveEndpointUnavailable.current) return;
       const payload = JSON.stringify({
         entryOverrides: state.entryOverrides ?? {},
         customGroups: state.customGroups,
@@ -425,13 +431,13 @@ export function useBuildPersistence({
       try {
         const blob = new Blob([payload], { type: 'application/json' });
         if (typeof navigator.sendBeacon === 'function') {
-          navigator.sendBeacon('__codex-save', blob);
+          navigator.sendBeacon('/__codex-save', blob);
           if (!import.meta.env.DEV) {
-            navigator.sendBeacon('__codex-shutdown');
+            navigator.sendBeacon('/__codex-shutdown');
           }
           return;
         }
-        fetch('__codex-save', {
+        fetch('/__codex-save', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: payload,
@@ -440,7 +446,7 @@ export function useBuildPersistence({
           // Best effort only; localStorage already holds the edits.
         });
         if (!import.meta.env.DEV) {
-          fetch('__codex-shutdown', { method: 'POST', keepalive: true }).catch(() => {
+          fetch('/__codex-shutdown', { method: 'POST', keepalive: true }).catch(() => {
             // Best effort only; the launcher also exits on its quiet-period timeout.
           });
         }
@@ -451,6 +457,8 @@ export function useBuildPersistence({
     window.addEventListener('pagehide', flushOnClose);
     window.addEventListener('beforeunload', flushOnClose);
     return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pageshow', resetCloseFlush);
       window.removeEventListener('pagehide', flushOnClose);
       window.removeEventListener('beforeunload', flushOnClose);
     };
@@ -459,7 +467,7 @@ export function useBuildPersistence({
   useEffect(() => {
     if (import.meta.env.DEV) return;
     const timer = setInterval(() => {
-      fetch('__codex-ping')
+      fetch('/__codex-ping')
         .then((res) => {
           if (res.ok) saveEndpointUnavailable.current = false;
         })

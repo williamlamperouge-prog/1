@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { FRANCHISE_ORIGINS } from './data/franchiseOrigins';
 import type { SectionId } from './types/cyoa';
 import type { CompendiumFilters } from './utils/cyoaEngine';
 import { UiPreferencesProvider, useUiPreferences } from './components/UiPreferences';
-import { CardImagesProvider } from './components/CardImagesProvider';
+import { CardImagesProvider, useCardImages } from './components/CardImagesProvider';
 import { IdRegistryModal } from './components/IdRegistryModal';
 import { Header, type WorkspaceTab } from './components/Header';
 import { HeroSection } from './components/HeroSection';
@@ -22,7 +22,7 @@ import { BuildSummaryView } from './components/BuildSummaryView';
 import { BuildLedgerSidebar } from './components/BuildLedgerSidebar';
 import { ExportSheetModal } from './components/ExportSheetModal';
 import { EditsBackupModal } from './components/EditsBackupModal';
-import { useCodexNotices } from './hooks/useCodexNotices';
+import { useCodexNotices, type NoticeState } from './hooks/useCodexNotices';
 import {
   mergeLegacySidecarEdits,
   useBuildPersistence,
@@ -34,9 +34,21 @@ import { useBuildHandlers } from './hooks/useBuildHandlers';
 export { mergeLegacySidecarEdits };
 export type { SidecarMergeReport };
 
-function AppShell() {
+interface AppShellProps {
+  notice: NoticeState | null;
+  setTransientNotice: (message: string) => void;
+  setStickyNotice: (message: string) => void;
+  dismissNotice: () => void;
+}
+
+function AppShell({
+  notice,
+  setTransientNotice,
+  setStickyNotice,
+  dismissNotice,
+}: AppShellProps) {
   const { showLedger, hideHeroBanner } = useUiPreferences();
-  const { notice, setTransientNotice, setStickyNotice, dismissNotice } = useCodexNotices();
+  const { removeImage, rekeyImage } = useCardImages();
   const { buildState, setBuildState, buildStateRef } = useBuildPersistence({
     setTransientNotice,
     setStickyNotice,
@@ -51,6 +63,8 @@ function AppShell() {
     buildState,
     setBuildState,
     setTransientNotice,
+    onDeleteImage: removeImage,
+    onRekeyImage: rekeyImage,
   });
 
   const [activeWorkspace, setActiveWorkspace] = useState<WorkspaceTab>('deck');
@@ -564,10 +578,24 @@ function AppShell() {
 }
 
 export default function App() {
+  const { notice, setTransientNotice, setStickyNotice, dismissNotice } = useCodexNotices();
+  const handleImageNotice = useCallback(
+    (message: string, sticky = false) => {
+      if (sticky) setStickyNotice(message);
+      else setTransientNotice(message);
+    },
+    [setStickyNotice, setTransientNotice]
+  );
+
   return (
     <UiPreferencesProvider>
-      <CardImagesProvider>
-        <AppShell />
+      <CardImagesProvider onNotice={handleImageNotice}>
+        <AppShell
+          notice={notice}
+          setTransientNotice={setTransientNotice}
+          setStickyNotice={setStickyNotice}
+          dismissNotice={dismissNotice}
+        />
       </CardImagesProvider>
     </UiPreferencesProvider>
   );

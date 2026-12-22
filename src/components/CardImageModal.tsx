@@ -43,6 +43,7 @@ export const CardImageModal: React.FC<CardImageModalProps> = ({
   const [tab, setTab] = useState<'upload' | 'url'>('upload');
   const [selectedFileUrl, setSelectedFileUrl] = useState<string | null>(null);
   const [selectedFileName, setSelectedFileName] = useState<string>('');
+  const [selectedFileIsGif, setSelectedFileIsGif] = useState(false);
   const [naturalSize, setNaturalSize] = useState<{ w: number; h: number } | null>(null);
   const [zoom, setZoom] = useState(1);
   const [focalX, setFocalX] = useState(50);
@@ -77,6 +78,7 @@ export const CardImageModal: React.FC<CardImageModalProps> = ({
     setZoom(1);
     setSelectedFileUrl(null);
     setSelectedFileName('');
+    setSelectedFileIsGif(false);
     setNaturalSize(null);
     revokeTempUrl();
 
@@ -135,6 +137,7 @@ export const CardImageModal: React.FC<CardImageModalProps> = ({
     tempFileUrlRef.current = objectUrl;
     setSelectedFileUrl(objectUrl);
     setSelectedFileName(file.name);
+    setSelectedFileIsGif(file.type === 'image/gif');
     setZoom(1);
     setFocalX(50);
     setFocalY(50);
@@ -349,6 +352,11 @@ export const CardImageModal: React.FC<CardImageModalProps> = ({
                 {selectedFileName || (existingImage?.mode === 'blob' ? 'Current saved crop' : 'Max 600 × 360 · 5:3')}
               </span>
             </div>
+            {selectedFileIsGif && (
+              <p className="text-xs text-[#FB923C]">
+                GIF animation is not preserved — cropping saves a static 5:3 image.
+              </p>
+            )}
 
             <div
               ref={cropBoxRef}

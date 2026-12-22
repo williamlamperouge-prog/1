@@ -5,7 +5,13 @@ export default defineConfig({
   plugins: [react() as any],
   test: {
     environment: 'jsdom',
-    include: ['src/**/*.test.tsx'],
+    include: ['src/**/*.test.{ts,tsx}'],
+    exclude: [
+      'src/utils/cyoaEngine.test.ts',
+      'src/utils/exportDataFiles.test.ts',
+      'src/utils/multiOrigin.test.ts',
+      'src/utils/offlineBundle.test.ts',
+    ],
     globals: true,
     testTimeout: 15000,
   },

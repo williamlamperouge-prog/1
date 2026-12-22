@@ -35,6 +35,7 @@ interface CardImagesContextValue {
   getImage: (entryId: string) => ResolvedCardImage | null;
   openImageEditor: (entryId: string, title: string) => void;
   removeImage: (entryId: string) => Promise<void>;
+  rekeyImage: (oldEntryId: string, newEntryId: string) => Promise<void>;
   storagePersistent: boolean;
 }
 
@@ -42,6 +43,7 @@ const CardImagesContext = createContext<CardImagesContextValue>({
   getImage: () => null,
   openImageEditor: () => {},
   removeImage: async () => {},
+  rekeyImage: async () => {},
   storagePersistent: true,
 });
 
@@ -79,7 +81,12 @@ function resolveRecord(
   return null;
 }
 
-export const CardImagesProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export interface CardImagesProviderProps {
+  children: React.ReactNode;
+  onNotice?: (message: string, sticky?: boolean) => void;
+}
+
+export const CardImagesProvider: React.FC<CardImagesProviderProps> = ({ children, onNotice }) => {
   const [images, setImages] = useState<Map<string, ResolvedCardImage>>(
     () => resolveBundledFolderImages()
   );
@@ -154,6 +161,7 @@ export const CardImagesProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           });
           return next;
         });
+        onNotice?.('Saved image to src/data/images.', false);
         return;
       }
 
@@ -185,8 +193,24 @@ export const CardImagesProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         });
         return next;
       });
+
+      const folderFailed = folderResult.reason === 'http' || folderResult.reason === 'network';
+      if (folderFailed) {
+        const detail = folderResult.error || 'server error';
+        onNotice?.(
+          persisted
+            ? `Could not save image to src/data/images (${detail}); kept in this browser only.`
+            : `Could not save image to src/data/images (${detail}) or browser storage; it will only remain for this session.`,
+          true
+        );
+      } else if (!persisted) {
+        onNotice?.(
+          'Browser storage is unavailable; this image will only remain for this session.',
+          true
+        );
+      }
     },
-    []
+    [onNotice]
   );
 
   const saveUrlImage = useCallback(
@@ -210,6 +234,7 @@ export const CardImagesProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           });
           return next;
         });
+        onNotice?.('Saved image URL to src/data/images.', false);
         return;
       }
 
@@ -239,29 +264,84 @@ export const CardImagesProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         });
         return next;
       });
+
+      const folderFailed = folderResult.reason === 'http' || folderResult.reason === 'network';
+      if (folderFailed) {
+        const detail = folderResult.error || 'server error';
+        onNotice?.(
+          persisted
+            ? `Could not save image URL to src/data/images (${detail}); kept in this browser only.`
+            : `Could not save image URL to src/data/images (${detail}) or browser storage; it will only remain for this session.`,
+          true
+        );
+      } else if (!persisted) {
+        onNotice?.(
+          'Browser storage is unavailable; this image URL will only remain for this session.',
+          true
+        );
+      }
     },
-    []
+    [onNotice]
   );
 
-  const removeImage = useCallback(async (entryId: string) => {
-    await Promise.all([deleteFromDevFolder(entryId), deleteCardImage(entryId)]);
-    revokeObjectUrl(entryId);
-    setImages((prev) => {
-      if (!prev.has(entryId)) return prev;
-      const next = new Map(prev);
-      next.delete(entryId);
-      return next;
-    });
-  }, []);
+  const removeImage = useCallback(
+    async (entryId: string) => {
+      const [folderResult] = await Promise.all([
+        deleteFromDevFolder(entryId),
+        deleteCardImage(entryId),
+      ]);
+      revokeObjectUrl(entryId);
+      setImages((prev) => {
+        if (!prev.has(entryId)) return prev;
+        const next = new Map(prev);
+        next.delete(entryId);
+        return next;
+      });
+      if (folderResult.reason === 'http' || folderResult.reason === 'network') {
+        const detail = folderResult.error || 'server error';
+        onNotice?.(`Could not remove image from src/data/images (${detail}).`, true);
+      }
+    },
+    [onNotice]
+  );
+
+  const rekeyImage = useCallback(
+    async (oldEntryId: string, newEntryId: string) => {
+      if (!oldEntryId || !newEntryId || oldEntryId === newEntryId) return;
+      const existing = images.get(oldEntryId);
+      if (!existing) return;
+      try {
+        if (existing.mode === 'url') {
+          await saveUrlImage(newEntryId, existing.src, existing.focalX, existing.focalY);
+          await removeImage(oldEntryId);
+          return;
+        }
+        const response = await fetch(existing.src);
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const blob = await response.blob();
+        await saveBlobImage(newEntryId, blob, existing.focalX, existing.focalY);
+        await removeImage(oldEntryId);
+      } catch {
+        onNotice?.(
+          `Could not move the image from "${oldEntryId}" to "${newEntryId}". You may need to re-attach it.`,
+          true
+        );
+      }
+    },
+    [images, onNotice, removeImage, saveBlobImage, saveUrlImage]
+  );
 
   const value = useMemo<CardImagesContextValue>(
     () => ({
       getImage,
       openImageEditor,
       removeImage,
+      rekeyImage,
       storagePersistent,
     }),
-    [getImage, openImageEditor, removeImage, storagePersistent]
+    [getImage, openImageEditor, removeImage, rekeyImage, storagePersistent]
   );
 
   return (
