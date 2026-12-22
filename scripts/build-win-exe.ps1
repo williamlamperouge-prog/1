@@ -105,8 +105,8 @@ using System.Web.Script.Serialization;
 //   POST   /__codex-images                 -> saves a card image file or URL into src/data/images/
 //   DELETE /__codex-images?entryId=<id>    -> removes a card image entry and local file
 //   GET    /__codex-ping                   -> app heartbeat (open tab)
-//   POST   /__codex-shutdown               -> app close beacon; the server exits once no
-//                                             heartbeat has been seen for 5 seconds
+//   POST   /__codex-shutdown               -> app close beacon; the server exits after a
+//                                             5s grace period unless another request arrives
 // With Edge installed the app opens in an Edge --app window; otherwise it
 // opens in the default browser (e.g. Firefox) over the loopback server —
 // never file://, which would leave the app without its save endpoint.
@@ -189,9 +189,18 @@ internal static class Program
         File.WriteAllBytes(targetHtml, htmlBytes);
 
         string appUrl = null;
+        bool startedServer = false;
         foreach (int port in PreferredPorts)
         {
             string candidateUrl = "http://localhost:" + port + "/";
+            if (TryStartServer(port))
+            {
+                startedServer = true;
+                ResetStartupTimer();
+                Log("started Codex server on port " + port);
+                appUrl = candidateUrl;
+                break;
+            }
             int probe = ProbePort(port);
             if (probe == 1)
             {
@@ -199,17 +208,11 @@ internal static class Program
                 appUrl = candidateUrl;
                 break;
             }
-            if (probe == 2)
-            {
-                Log("port " + port + " is busy with an older or unrelated server; trying next port");
-                continue;
-            }
-            if (TryStartServer(port))
-            {
-                Log("started Codex server on port " + port);
-                appUrl = candidateUrl;
-                break;
-            }
+            Log("port " + port + " is busy (probe=" + probe + "); trying next port");
+        }
+        if (appUrl == null)
+        {
+            Log("WARNING: could not bind or reuse any preferred port; falling back to file://");
         }
 
         string fileUri = new Uri(targetHtml).AbsoluteUri;
@@ -244,10 +247,13 @@ internal static class Program
             }
             if (edge != null)
             {
-                // Keep this process (and its loopback server) alive while the
-                // app window is open: exit when the Edge process exits, or on
-                // the 5s request quiet period if Edge lingers in the
-                // background after the window closes.
+                if (!startedServer)
+                {
+                    Log("launched Edge app window without local server ownership; launcher exiting");
+                    return;
+                }
+                ResetStartupTimer();
+                Log("launched Edge app window; waiting for app lifecycle");
                 WaitForAppExit(edge);
                 return;
             }
@@ -272,79 +278,124 @@ internal static class Program
             browser = null;
         }
 
-        if (browser != null && !browser.WaitForExit(3000))
+        if (!startedServer)
         {
-            // The handle may be the real browser process or an already-running
-            // browser that outlives the app tab: exit when it exits, or on the
-            // 5s request quiet period, whichever comes first.
-            WaitForAppExit(browser);
+            Log("launched default browser without local server ownership; launcher exiting");
             return;
         }
-
-        // The launch handed off to an already-running browser instance (the
-        // stub process exited) or the launch failed: keep serving until the
-        // app goes quiet (heartbeats from any still-open tab cancel the
-        // exit), or 24h.
-        WaitForAppClose();
+        ResetStartupTimer();
+        Log("launched default browser; waiting for app lifecycle");
+        WaitForAppExit(browser);
     }
 
+    private const double StartupTimeoutSeconds = 60.0;
+    private const double ShutdownGraceSeconds = 5.0;
+    private const double PostBrowserExitQuietSeconds = 75.0;
+    private const double OpenBrowserQuietSeconds = 180.0;
     private static readonly object ImagesLock = new object();
     private static readonly object SaveLock = new object();
     private static readonly object LogLock = new object();
     private static long lastRequestTicks = DateTime.UtcNow.Ticks;
+    private static long shutdownRequestedTicks = 0;
+    private static int hasSeenRequest = 0;
+    private static int hasLoggedFirstRequest = 0;
 
-    private static void TouchLastRequest()
+    private static void ResetStartupTimer()
     {
         Interlocked.Exchange(ref lastRequestTicks, DateTime.UtcNow.Ticks);
+        Interlocked.Exchange(ref shutdownRequestedTicks, 0);
+    }
+
+    private static void TouchLastRequest(string method, string path)
+    {
+        Interlocked.Exchange(ref lastRequestTicks, DateTime.UtcNow.Ticks);
+        Interlocked.Exchange(ref shutdownRequestedTicks, 0);
+        Interlocked.Exchange(ref hasSeenRequest, 1);
+        if (Interlocked.CompareExchange(ref hasLoggedFirstRequest, 1, 0) == 0)
+        {
+            Log("first request received: " + method + " " + path);
+        }
+    }
+
+    private static void MarkShutdownRequested()
+    {
+        long now = DateTime.UtcNow.Ticks;
+        Interlocked.Exchange(ref lastRequestTicks, now);
+        Interlocked.Exchange(ref shutdownRequestedTicks, now);
+    }
+
+    private static double GetSecondsSinceTicks(long ticks)
+    {
+        return (DateTime.UtcNow - new DateTime(ticks, DateTimeKind.Utc)).TotalSeconds;
     }
 
     private static double GetSecondsSinceLastRequest()
     {
-        long ticks = Interlocked.Read(ref lastRequestTicks);
-        return (DateTime.UtcNow - new DateTime(ticks, DateTimeKind.Utc)).TotalSeconds;
+        return GetSecondsSinceTicks(Interlocked.Read(ref lastRequestTicks));
     }
 
-    private static void WaitForAppClose()
-    {
-        DateTime deadline = DateTime.UtcNow.AddHours(24);
-        while (DateTime.UtcNow < deadline)
-        {
-            if (GetSecondsSinceLastRequest() >= 5)
-            {
-                return;
-            }
-            Thread.Sleep(250);
-        }
-    }
-
-    // Returns once the launched browser process has exited, or once no request
-    // (heartbeat, save, or shutdown beacon) has arrived for 5 seconds —
-    // whichever comes first. A browser process can outlive the app window
-    // (background Edge processes, a launch handed off to an already-running
-    // browser), and heartbeats stop as soon as every app tab is closed, so
-    // either condition means the app is gone.
+    // Keeps the loopback server alive across Edge single-instance handoffs,
+    // native file-picker dialogs, and background-tab timer throttling, while
+    // still shutting down promptly after a real close beacon (/__codex-shutdown)
+    // unless a refresh or second tab cancels it with a follow-up request.
     private static void WaitForAppExit(Process browserProcess)
     {
+        bool browserExited = (browserProcess == null);
         DateTime deadline = DateTime.UtcNow.AddHours(24);
         while (DateTime.UtcNow < deadline)
         {
-            try
+            if (!browserExited)
             {
-                if (browserProcess != null && browserProcess.HasExited)
+                try
                 {
+                    if (browserProcess.HasExited)
+                    {
+                        browserExited = true;
+                        Log("browser process exited; keeping server alive for heartbeats");
+                    }
+                }
+                catch
+                {
+                    browserExited = true;
+                    Log("browser process status unavailable; keeping server alive for heartbeats");
+                }
+            }
+
+            long shutdownTicks = Interlocked.Read(ref shutdownRequestedTicks);
+            if (shutdownTicks > 0 && GetSecondsSinceTicks(shutdownTicks) >= ShutdownGraceSeconds)
+            {
+                Log("server exiting: shutdown beacon grace period elapsed");
+                return;
+            }
+
+            if (Interlocked.CompareExchange(ref hasSeenRequest, 0, 0) == 0)
+            {
+                if (GetSecondsSinceLastRequest() >= StartupTimeoutSeconds)
+                {
+                    Log("server exiting: no request received within " + StartupTimeoutSeconds + "s startup timeout");
                     return;
                 }
             }
-            catch
+            else if (browserExited)
             {
-                return;
+                if (GetSecondsSinceLastRequest() >= PostBrowserExitQuietSeconds)
+                {
+                    Log("server exiting: quiet period elapsed after browser exit");
+                    return;
+                }
             }
-            if (GetSecondsSinceLastRequest() >= 5)
+            else
             {
-                return;
+                if (GetSecondsSinceLastRequest() >= OpenBrowserQuietSeconds)
+                {
+                    Log("server exiting: quiet period elapsed while browser remained open");
+                    return;
+                }
             }
+
             Thread.Sleep(250);
         }
+        Log("server exiting: 24h max lifetime reached");
     }
 
     // Returns 0 if the port is unused, 1 if an image-capable Codex launcher is
@@ -464,8 +515,9 @@ internal static class Program
         using (NetworkStream stream = client.GetStream())
         {
             stream.ReadTimeout = 10000;
-            string header = ReadHeader(stream);
-            if (header.Length == 0)
+            bool headerComplete;
+            string header = ReadHeader(stream, out headerComplete);
+            if (!headerComplete || header.Length == 0)
             {
                 return;
             }
@@ -481,35 +533,44 @@ internal static class Program
                 path = rawTarget.Substring(0, query);
                 queryString = rawTarget.Substring(query + 1);
             }
-            TouchLastRequest();
+            bool bodyConsumed = false;
 
             if (method == "GET" && (path == "/" || path == "/index.html"))
             {
+                TouchLastRequest(method, path);
                 WriteResponse(stream, 200, "text/html; charset=utf-8", htmlBytes);
             }
             else if (method == "GET" && path == "/codex-edits.json")
             {
+                TouchLastRequest(method, path);
                 WriteResponse(stream, 200, "application/json", ReadEditsFile());
             }
             else if (method == "POST" && path == "/__codex-shutdown")
             {
                 if (!IsSameOriginRequest(headerLines))
                 {
+                    DrainRequestBody(stream, header, ref bodyConsumed);
                     WriteResponse(stream, 403, "application/json", Encoding.UTF8.GetBytes("{\"ok\":false,\"error\":\"cross-origin request rejected\"}"));
                 }
                 else
                 {
+                    DrainRequestBody(stream, header, ref bodyConsumed);
+                    MarkShutdownRequested();
+                    Log("shutdown beacon received");
                     WriteResponse(stream, 200, "application/json", Encoding.UTF8.GetBytes("{\"ok\":true}"));
                 }
             }
             else if (method == "GET" && path == "/__codex-ping")
             {
+                TouchLastRequest(method, path);
                 WriteResponse(stream, 200, "application/json", Encoding.UTF8.GetBytes("{\"ok\":true}"));
             }
             else if (path.StartsWith(ImagesFilePrefix, StringComparison.Ordinal))
             {
+                TouchLastRequest(method, path);
                 if (method != "GET")
                 {
+                    DrainRequestBody(stream, header, ref bodyConsumed);
                     SendJsonError(stream, 405, "Method not allowed");
                 }
                 else
@@ -519,28 +580,33 @@ internal static class Program
             }
             else if (path == ImagesEndpoint)
             {
+                TouchLastRequest(method, path);
                 if (method == "GET")
                 {
                     HandleGetImagesManifest(stream);
                 }
                 else if (method == "POST")
                 {
-                    HandlePostImage(stream, headerLines, header);
+                    HandlePostImage(stream, headerLines, header, ref bodyConsumed);
                 }
                 else if (method == "DELETE")
                 {
+                    DrainRequestBody(stream, header, ref bodyConsumed);
                     HandleDeleteImage(stream, headerLines, queryString);
                 }
                 else
                 {
+                    DrainRequestBody(stream, header, ref bodyConsumed);
                     SendJsonError(stream, 405, "Method not allowed");
                 }
             }
             else if (method == "POST" && path == "/__codex-save")
             {
+                TouchLastRequest(method, path);
                 if (!IsSameOriginRequest(headerLines))
                 {
                     Log("save rejected: cross-origin request");
+                    DrainRequestBody(stream, header, ref bodyConsumed);
                     WriteResponse(stream, 403, "application/json", Encoding.UTF8.GetBytes("{\"ok\":false,\"error\":\"cross-origin request rejected\"}"));
                 }
                 else
@@ -548,11 +614,14 @@ internal static class Program
                     long length = GetContentLength(header);
                     if (length > MaxBodyBytes)
                     {
+                        DrainRequestBody(stream, header, ref bodyConsumed);
                         SendJsonError(stream, 413, "Request body exceeds 8 MB limit");
                     }
                     else
                     {
+                        SendContinueIfExpected(stream, headerLines);
                         byte[] body = ReadBody(stream, (int)length);
+                        bodyConsumed = true;
                         string error;
                         lock (SaveLock)
                         {
@@ -577,6 +646,7 @@ internal static class Program
             }
             else
             {
+                DrainRequestBody(stream, header, ref bodyConsumed);
                 WriteResponse(stream, 404, "application/json", Encoding.UTF8.GetBytes("{\"ok\":false}"));
             }
 
@@ -592,8 +662,9 @@ internal static class Program
         }
     }
 
-    private static string ReadHeader(NetworkStream stream)
+    private static string ReadHeader(NetworkStream stream, out bool complete)
     {
+        complete = false;
         byte[] buffer = new byte[64 * 1024];
         int length = 0;
         while (length < buffer.Length)
@@ -608,10 +679,72 @@ internal static class Program
                 && buffer[length - 4] == 13 && buffer[length - 3] == 10
                 && buffer[length - 2] == 13 && buffer[length - 1] == 10)
             {
+                complete = true;
                 break;
             }
         }
         return Encoding.ASCII.GetString(buffer, 0, length);
+    }
+
+    private static void SendContinueIfExpected(NetworkStream stream, string[] headerLines)
+    {
+        string expectHeader = GetHeaderValue(headerLines, "Expect");
+        if (!string.IsNullOrEmpty(expectHeader)
+            && expectHeader.IndexOf("100-continue", StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            byte[] cont = Encoding.ASCII.GetBytes("HTTP/1.1 100 Continue\r\n\r\n");
+            stream.Write(cont, 0, cont.Length);
+            stream.Flush();
+        }
+    }
+
+    // Drains unread request bytes (bounded to MaxBodyBytes with a short timeout)
+    // before closing error responses so Windows loopback TCP does not send RST.
+    private static void DrainRequestBody(NetworkStream stream, string header, ref bool bodyConsumed)
+    {
+        if (bodyConsumed)
+        {
+            return;
+        }
+        bodyConsumed = true;
+        long remaining = GetContentLength(header);
+        if (remaining <= 0)
+        {
+            return;
+        }
+        if (remaining > MaxBodyBytes)
+        {
+            remaining = MaxBodyBytes;
+        }
+        int originalTimeout = stream.ReadTimeout;
+        try
+        {
+            stream.ReadTimeout = 1000;
+            byte[] discard = new byte[8192];
+            while (remaining > 0)
+            {
+                int toRead = remaining < discard.Length ? (int)remaining : discard.Length;
+                int read = stream.Read(discard, 0, toRead);
+                if (read <= 0)
+                {
+                    break;
+                }
+                remaining -= read;
+            }
+        }
+        catch
+        {
+        }
+        finally
+        {
+            try
+            {
+                stream.ReadTimeout = originalTimeout;
+            }
+            catch
+            {
+            }
+        }
     }
 
     private static string GetHeaderValue(string[] lines, string headerName)
@@ -1785,27 +1918,33 @@ internal static class Program
         WriteResponse(stream, 200, ExtToMime(Path.GetExtension(filename)), bytes, true);
     }
 
-    private static void HandlePostImage(NetworkStream stream, string[] headerLines, string header)
+    private static void HandlePostImage(NetworkStream stream, string[] headerLines, string header, ref bool bodyConsumed)
     {
         if (!IsSameOriginRequest(headerLines))
         {
             Log("image save rejected: cross-origin request");
+            DrainRequestBody(stream, header, ref bodyConsumed);
             SendJsonError(stream, 403, "cross-origin request rejected");
             return;
         }
         string imagesDir = GetImagesDir();
         if (imagesDir == null)
         {
+            Log("image save unavailable: no checkout found");
+            DrainRequestBody(stream, header, ref bodyConsumed);
             SendJsonError(stream, 500, "no checkout found: src/data/cyoaGroups.ts does not exist in any folder above the exe");
             return;
         }
         long length = GetContentLength(header);
         if (length > MaxBodyBytes)
         {
+            DrainRequestBody(stream, header, ref bodyConsumed);
             SendJsonError(stream, 413, "Request body exceeds 8 MB limit");
             return;
         }
+        SendContinueIfExpected(stream, headerLines);
         byte[] body = ReadBody(stream, (int)length);
+        bodyConsumed = true;
         if (body == null || body.Length == 0)
         {
             SendJsonError(stream, 400, "Request body missing");
@@ -2013,6 +2152,7 @@ internal static class Program
         string imagesDir = GetImagesDir();
         if (imagesDir == null)
         {
+            Log("image delete unavailable: no checkout found");
             SendJsonError(stream, 500, "no checkout found: src/data/cyoaGroups.ts does not exist in any folder above the exe");
             return;
         }

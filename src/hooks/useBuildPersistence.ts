@@ -296,6 +296,8 @@ export function useBuildPersistence({
   const buildStateRef = useRef(buildState);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveEndpointUnavailable = useRef(false);
+  const needsEndpointFlushRef = useRef(false);
+  const saveEditsToEndpointRef = useRef<((state: BuildState) => void) | null>(null);
   const lastSavedEditsRef = useRef<string>(
     JSON.stringify(extractEditsSlice(initialLoad.nextState))
   );
@@ -321,8 +323,18 @@ export function useBuildPersistence({
   );
 
   useEffect(() => {
+    const isSaveEndpointOrigin = () => {
+      if (import.meta.env.DEV) return true;
+      if (typeof window === 'undefined' || !window.location) return false;
+      return window.location.protocol === 'http:' || window.location.protocol === 'https:';
+    };
+
     const saveEditsToEndpoint = (state: BuildState) => {
-      if (saveEndpointUnavailable.current) return;
+      if (!isSaveEndpointOrigin()) return;
+      if (saveEndpointUnavailable.current) {
+        needsEndpointFlushRef.current = true;
+        return;
+      }
       const payload = JSON.stringify({
         entryOverrides: state.entryOverrides ?? {},
         customGroups: state.customGroups,
@@ -335,8 +347,12 @@ export function useBuildPersistence({
         body: payload,
       })
         .then(async (res) => {
-          if (res.ok) return;
+          if (res.ok) {
+            needsEndpointFlushRef.current = false;
+            return;
+          }
           saveEndpointUnavailable.current = true;
+          needsEndpointFlushRef.current = true;
           let detail = '';
           try {
             const data = await res.json();
@@ -349,10 +365,19 @@ export function useBuildPersistence({
               detail
           );
         })
-        .catch(() => {
+        .catch((err) => {
           saveEndpointUnavailable.current = true;
+          needsEndpointFlushRef.current = true;
+          const detail =
+            err instanceof Error && err.message ? ' (' + err.message + ')' : ' (network error)';
+          setStickyNotice(
+            'Edits could not be saved to the data files' +
+              detail +
+              '; they remain in this browser only. Use "Edits Backup" to export them.'
+          );
         });
     };
+    saveEditsToEndpointRef.current = saveEditsToEndpoint;
 
     const runSave = () => {
       const state = buildStateRef.current;
@@ -466,13 +491,27 @@ export function useBuildPersistence({
 
   useEffect(() => {
     if (import.meta.env.DEV) return;
+    if (
+      typeof window !== 'undefined' &&
+      window.location &&
+      window.location.protocol !== 'http:' &&
+      window.location.protocol !== 'https:'
+    ) {
+      return;
+    }
     const timer = setInterval(() => {
       fetch('/__codex-ping')
         .then((res) => {
-          if (res.ok) saveEndpointUnavailable.current = false;
+          if (res.ok) {
+            saveEndpointUnavailable.current = false;
+            if (needsEndpointFlushRef.current) {
+              needsEndpointFlushRef.current = false;
+              saveEditsToEndpointRef.current?.(buildStateRef.current);
+            }
+          }
         })
         .catch(() => {
-          // Server not running (file:// fallback): nothing to keep alive.
+          // Server not running or temporarily unreachable.
         });
     }, 2000);
     return () => clearInterval(timer);
