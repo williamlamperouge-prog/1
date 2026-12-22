@@ -192,14 +192,21 @@ internal static class Program
         foreach (int port in PreferredPorts)
         {
             string candidateUrl = "http://localhost:" + port + "/";
-            if (IsServerAlive(port))
+            int probe = ProbePort(port);
+            if (probe == 1)
             {
-                // Another MultiverseCodex instance is already serving.
+                Log("reusing running Codex server on port " + port);
                 appUrl = candidateUrl;
                 break;
             }
+            if (probe == 2)
+            {
+                Log("port " + port + " is busy with an older or unrelated server; trying next port");
+                continue;
+            }
             if (TryStartServer(port))
             {
+                Log("started Codex server on port " + port);
                 appUrl = candidateUrl;
                 break;
             }
@@ -281,14 +288,28 @@ internal static class Program
         WaitForAppClose();
     }
 
-    private static DateTime lastRequestUtc = DateTime.UtcNow;
+    private static readonly object ImagesLock = new object();
+    private static readonly object SaveLock = new object();
+    private static readonly object LogLock = new object();
+    private static long lastRequestTicks = DateTime.UtcNow.Ticks;
+
+    private static void TouchLastRequest()
+    {
+        Interlocked.Exchange(ref lastRequestTicks, DateTime.UtcNow.Ticks);
+    }
+
+    private static double GetSecondsSinceLastRequest()
+    {
+        long ticks = Interlocked.Read(ref lastRequestTicks);
+        return (DateTime.UtcNow - new DateTime(ticks, DateTimeKind.Utc)).TotalSeconds;
+    }
 
     private static void WaitForAppClose()
     {
         DateTime deadline = DateTime.UtcNow.AddHours(24);
         while (DateTime.UtcNow < deadline)
         {
-            if ((DateTime.UtcNow - lastRequestUtc).TotalSeconds >= 5)
+            if (GetSecondsSinceLastRequest() >= 5)
             {
                 return;
             }
@@ -318,7 +339,7 @@ internal static class Program
             {
                 return;
             }
-            if ((DateTime.UtcNow - lastRequestUtc).TotalSeconds >= 5)
+            if (GetSecondsSinceLastRequest() >= 5)
             {
                 return;
             }
@@ -326,19 +347,55 @@ internal static class Program
         }
     }
 
-    private static bool IsServerAlive(int port)
+    // Returns 0 if the port is unused, 1 if an image-capable Codex launcher is
+    // listening, or 2 if an older or unrelated process occupies the port.
+    private static int ProbePort(int port)
     {
         try
         {
             using (TcpClient client = new TcpClient())
             {
+                client.ReceiveTimeout = 1500;
+                client.SendTimeout = 1500;
                 client.Connect(IPAddress.Loopback, port);
-                return true;
+                using (NetworkStream stream = client.GetStream())
+                {
+                    byte[] req = Encoding.ASCII.GetBytes(
+                        "GET " + ImagesEndpoint + " HTTP/1.1\r\n"
+                        + "Host: localhost:" + port + "\r\n"
+                        + "Connection: close\r\n"
+                        + "\r\n");
+                    stream.Write(req, 0, req.Length);
+                    stream.Flush();
+                    byte[] buf = new byte[4096];
+                    int total = 0;
+                    while (total < buf.Length)
+                    {
+                        int n = stream.Read(buf, total, buf.Length - total);
+                        if (n <= 0)
+                        {
+                            break;
+                        }
+                        total += n;
+                    }
+                    string resp = Encoding.UTF8.GetString(buf, 0, total);
+                    if (resp.IndexOf("application/json", StringComparison.OrdinalIgnoreCase) >= 0
+                        && (resp.IndexOf("\"manifest\"", StringComparison.Ordinal) >= 0
+                            || resp.IndexOf("\"no checkout found\"", StringComparison.Ordinal) >= 0))
+                    {
+                        return 1;
+                    }
+                    return 2;
+                }
             }
+        }
+        catch (SocketException)
+        {
+            return 0;
         }
         catch
         {
-            return false;
+            return 2;
         }
     }
 
@@ -375,12 +432,29 @@ internal static class Program
             }
             try
             {
-                HandleClient(client);
+                // Dispatch each connection on a worker thread so idle browser
+                // preconnect sockets never stall /__codex-images or other API calls.
+                ThreadPool.QueueUserWorkItem(HandleClientWorker, client);
             }
-            catch
+            catch (Exception ex)
             {
-                // Keep serving whatever happened inside one request.
+                Log("queue request failed: " + ex.GetType().Name + ": " + ex.Message);
+                try { client.Close(); } catch { }
             }
+        }
+    }
+
+    private static void HandleClientWorker(object state)
+    {
+        TcpClient client = (TcpClient)state;
+        try
+        {
+            HandleClient(client);
+        }
+        catch (Exception ex)
+        {
+            Log("request error: " + ex.GetType().Name + ": " + ex.Message);
+            try { client.Close(); } catch { }
         }
     }
 
@@ -407,7 +481,7 @@ internal static class Program
                 path = rawTarget.Substring(0, query);
                 queryString = rawTarget.Substring(query + 1);
             }
-            lastRequestUtc = DateTime.UtcNow;
+            TouchLastRequest();
 
             if (method == "GET" && (path == "/" || path == "/index.html"))
             {
@@ -422,9 +496,11 @@ internal static class Program
                 if (!IsSameOriginRequest(headerLines))
                 {
                     WriteResponse(stream, 403, "application/json", Encoding.UTF8.GetBytes("{\"ok\":false,\"error\":\"cross-origin request rejected\"}"));
-                    return;
                 }
-                WriteResponse(stream, 200, "application/json", Encoding.UTF8.GetBytes("{\"ok\":true}"));
+                else
+                {
+                    WriteResponse(stream, 200, "application/json", Encoding.UTF8.GetBytes("{\"ok\":true}"));
+                }
             }
             else if (method == "GET" && path == "/__codex-ping")
             {
@@ -435,9 +511,11 @@ internal static class Program
                 if (method != "GET")
                 {
                     SendJsonError(stream, 405, "Method not allowed");
-                    return;
                 }
-                HandleGetImageFile(stream, path.Substring(ImagesFilePrefix.Length));
+                else
+                {
+                    HandleGetImageFile(stream, path.Substring(ImagesFilePrefix.Length));
+                }
             }
             else if (path == ImagesEndpoint)
             {
@@ -464,34 +542,52 @@ internal static class Program
                 {
                     Log("save rejected: cross-origin request");
                     WriteResponse(stream, 403, "application/json", Encoding.UTF8.GetBytes("{\"ok\":false,\"error\":\"cross-origin request rejected\"}"));
-                    return;
-                }
-                long length = GetContentLength(header);
-                if (length > MaxBodyBytes)
-                {
-                    SendJsonError(stream, 413, "Request body exceeds 8 MB limit");
-                    return;
-                }
-                byte[] body = ReadBody(stream, (int)length);
-                string error = body == null ? "request body missing" : WriteSourceEdits(body);
-                if (error == null)
-                {
-                    Log("save ok (" + length + " bytes)");
-                    WriteResponse(stream, 200, "application/json", Encoding.UTF8.GetBytes("{\"ok\":true}"));
                 }
                 else
                 {
-                    Log("save refused: " + error);
-                    WriteResponse(
-                        stream,
-                        500,
-                        "application/json",
-                        Encoding.UTF8.GetBytes("{\"ok\":false,\"error\":" + JsonString(error) + "}"));
+                    long length = GetContentLength(header);
+                    if (length > MaxBodyBytes)
+                    {
+                        SendJsonError(stream, 413, "Request body exceeds 8 MB limit");
+                    }
+                    else
+                    {
+                        byte[] body = ReadBody(stream, (int)length);
+                        string error;
+                        lock (SaveLock)
+                        {
+                            error = body == null ? "request body missing" : WriteSourceEdits(body);
+                        }
+                        if (error == null)
+                        {
+                            Log("save ok (" + length + " bytes)");
+                            WriteResponse(stream, 200, "application/json", Encoding.UTF8.GetBytes("{\"ok\":true}"));
+                        }
+                        else
+                        {
+                            Log("save refused: " + error);
+                            WriteResponse(
+                                stream,
+                                500,
+                                "application/json",
+                                Encoding.UTF8.GetBytes("{\"ok\":false,\"error\":" + JsonString(error) + "}"));
+                        }
+                    }
                 }
             }
             else
             {
                 WriteResponse(stream, 404, "application/json", Encoding.UTF8.GetBytes("{\"ok\":false}"));
+            }
+
+            // Half-close the send side after flushing so Edge/Chromium reads the
+            // full JSON or image body before receiving TCP close on loopback.
+            try
+            {
+                client.Client.Shutdown(SocketShutdown.Send);
+            }
+            catch
+            {
             }
         }
     }
@@ -631,9 +727,11 @@ internal static class Program
         {
             string exePath = Assembly.GetExecutingAssembly().Location;
             string logPath = Path.Combine(Path.GetDirectoryName(exePath), "MultiverseCodex.log");
-            File.AppendAllText(
-                logPath,
-                DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss") + " " + message + Environment.NewLine);
+            string line = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + " " + message + Environment.NewLine;
+            lock (LogLock)
+            {
+                File.AppendAllText(logPath, line);
+            }
         }
         catch
         {
@@ -1613,21 +1711,27 @@ internal static class Program
             SendJsonError(stream, 404, "no checkout found");
             return;
         }
+        byte[] jsonBytes;
         try
         {
-            var manifest = ReadImageManifest(imagesDir);
-            var payload = new Dictionary<string, object>
+            lock (ImagesLock)
             {
-                { "ok", true },
-                { "manifest", manifest }
-            };
-            SendJson(stream, 200, payload);
+                var manifest = ReadImageManifest(imagesDir);
+                var payload = new Dictionary<string, object>
+                {
+                    { "ok", true },
+                    { "manifest", manifest }
+                };
+                jsonBytes = Encoding.UTF8.GetBytes(FormatJson(payload, 0) + "\n");
+            }
         }
         catch (Exception ex)
         {
             Log("images manifest read failed: " + ex.GetType().Name + ": " + ex.Message);
             SendJsonError(stream, 500, "Failed to read image manifest");
+            return;
         }
+        WriteResponse(stream, 200, "application/json", jsonBytes);
     }
 
     private static void HandleGetImageFile(NetworkStream stream, string rawFilename)
@@ -1654,21 +1758,31 @@ internal static class Program
             return;
         }
         string target = ResolveConfinedImagePath(imagesDir, filename);
-        if (target == null || !File.Exists(target))
+        if (target == null)
         {
             SendJsonError(stream, 404, "Image not found");
             return;
         }
+        byte[] bytes;
         try
         {
-            byte[] bytes = File.ReadAllBytes(target);
-            WriteResponse(stream, 200, ExtToMime(Path.GetExtension(filename)), bytes, true);
+            lock (ImagesLock)
+            {
+                if (!File.Exists(target))
+                {
+                    SendJsonError(stream, 404, "Image not found");
+                    return;
+                }
+                bytes = File.ReadAllBytes(target);
+            }
         }
         catch (Exception ex)
         {
             Log("image read failed (" + filename + "): " + ex.GetType().Name + ": " + ex.Message);
             SendJsonError(stream, 500, "Failed to read image file");
+            return;
         }
+        WriteResponse(stream, 200, ExtToMime(Path.GetExtension(filename)), bytes, true);
     }
 
     private static void HandlePostImage(NetworkStream stream, string[] headerLines, string header)
@@ -1726,20 +1840,6 @@ internal static class Program
             double focalY = ClampFocal(payload.ContainsKey("focalY") ? payload["focalY"] : null);
             string updatedAt = FormatUtcIso(DateTime.UtcNow);
 
-            var manifest = ReadImageManifest(imagesDir);
-            var entries = (Dictionary<string, object>)manifest["entries"];
-            string previousFilename = null;
-            if (entries.ContainsKey(entryId))
-            {
-                var existing = AsDict(entries[entryId]);
-                if (existing != null
-                    && existing.ContainsKey("mode") && (existing["mode"] as string) == "file"
-                    && existing.ContainsKey("filename") && existing["filename"] is string)
-                {
-                    previousFilename = (string)existing["filename"];
-                }
-            }
-
             if (mode == "url")
             {
                 if (!payload.ContainsKey("url") || !IsSafeHttpUrl(payload["url"]))
@@ -1748,24 +1848,42 @@ internal static class Program
                     return;
                 }
                 string cleanUrl = ((string)payload["url"]).Trim();
-                var entry = new Dictionary<string, object>
+                byte[] urlRespBytes;
+                lock (ImagesLock)
                 {
-                    { "entryId", entryId },
-                    { "mode", "url" },
-                    { "url", cleanUrl },
-                    { "focalX", focalX },
-                    { "focalY", focalY },
-                    { "updatedAt", updatedAt }
-                };
-                entries[entryId] = entry;
-                WriteImageManifest(manifest, imagesDir);
-                RemoveConfinedFileIfExists(previousFilename, imagesDir);
+                    var manifest = ReadImageManifest(imagesDir);
+                    var entries = (Dictionary<string, object>)manifest["entries"];
+                    string previousFilename = null;
+                    if (entries.ContainsKey(entryId))
+                    {
+                        var existing = AsDict(entries[entryId]);
+                        if (existing != null
+                            && existing.ContainsKey("mode") && (existing["mode"] as string) == "file"
+                            && existing.ContainsKey("filename") && existing["filename"] is string)
+                        {
+                            previousFilename = (string)existing["filename"];
+                        }
+                    }
+                    var entry = new Dictionary<string, object>
+                    {
+                        { "entryId", entryId },
+                        { "mode", "url" },
+                        { "url", cleanUrl },
+                        { "focalX", focalX },
+                        { "focalY", focalY },
+                        { "updatedAt", updatedAt }
+                    };
+                    entries[entryId] = entry;
+                    WriteImageManifest(manifest, imagesDir);
+                    RemoveConfinedFileIfExists(previousFilename, imagesDir);
+                    urlRespBytes = Encoding.UTF8.GetBytes(FormatJson(new Dictionary<string, object>
+                    {
+                        { "ok", true },
+                        { "entry", entry }
+                    }, 0) + "\n");
+                }
                 Log("image url saved: " + entryId);
-                SendJson(stream, 200, new Dictionary<string, object>
-                {
-                    { "ok", true },
-                    { "entry", entry }
-                });
+                WriteResponse(stream, 200, "application/json", urlRespBytes);
                 return;
             }
 
@@ -1810,7 +1928,6 @@ internal static class Program
                     return;
                 }
 
-                Directory.CreateDirectory(imagesDir);
                 string filename = SanitizeImageEntryFilename(entryId, ext);
                 string target = ResolveConfinedImagePath(imagesDir, filename);
                 if (target == null)
@@ -1818,30 +1935,51 @@ internal static class Program
                     SendJsonError(stream, 400, "Invalid target image filename");
                     return;
                 }
-                WriteBinaryFileAtomic(target, imageBytes);
 
-                var entry = new Dictionary<string, object>
+                byte[] blobRespBytes;
+                lock (ImagesLock)
                 {
-                    { "entryId", entryId },
-                    { "mode", "file" },
-                    { "filename", filename },
-                    { "focalX", focalX },
-                    { "focalY", focalY },
-                    { "updatedAt", updatedAt }
-                };
-                entries[entryId] = entry;
-                WriteImageManifest(manifest, imagesDir);
-                if (!string.IsNullOrEmpty(previousFilename)
-                    && !string.Equals(previousFilename, filename, StringComparison.OrdinalIgnoreCase))
-                {
-                    RemoveConfinedFileIfExists(previousFilename, imagesDir);
+                    Directory.CreateDirectory(imagesDir);
+                    var manifest = ReadImageManifest(imagesDir);
+                    var entries = (Dictionary<string, object>)manifest["entries"];
+                    string previousFilename = null;
+                    if (entries.ContainsKey(entryId))
+                    {
+                        var existing = AsDict(entries[entryId]);
+                        if (existing != null
+                            && existing.ContainsKey("mode") && (existing["mode"] as string) == "file"
+                            && existing.ContainsKey("filename") && existing["filename"] is string)
+                        {
+                            previousFilename = (string)existing["filename"];
+                        }
+                    }
+
+                    WriteBinaryFileAtomic(target, imageBytes);
+
+                    var entry = new Dictionary<string, object>
+                    {
+                        { "entryId", entryId },
+                        { "mode", "file" },
+                        { "filename", filename },
+                        { "focalX", focalX },
+                        { "focalY", focalY },
+                        { "updatedAt", updatedAt }
+                    };
+                    entries[entryId] = entry;
+                    WriteImageManifest(manifest, imagesDir);
+                    if (!string.IsNullOrEmpty(previousFilename)
+                        && !string.Equals(previousFilename, filename, StringComparison.OrdinalIgnoreCase))
+                    {
+                        RemoveConfinedFileIfExists(previousFilename, imagesDir);
+                    }
+                    blobRespBytes = Encoding.UTF8.GetBytes(FormatJson(new Dictionary<string, object>
+                    {
+                        { "ok", true },
+                        { "entry", entry }
+                    }, 0) + "\n");
                 }
                 Log("image saved: " + filename + " (" + imageBytes.Length + " bytes)");
-                SendJson(stream, 200, new Dictionary<string, object>
-                {
-                    { "ok", true },
-                    { "entry", entry }
-                });
+                WriteResponse(stream, 200, "application/json", blobRespBytes);
                 return;
             }
 
@@ -1895,30 +2033,35 @@ internal static class Program
         }
         try
         {
-            var manifest = ReadImageManifest(imagesDir);
-            var entries = (Dictionary<string, object>)manifest["entries"];
             bool deleted = false;
-            string previousFilename = null;
-            if (entries.ContainsKey(entryId))
+            byte[] delRespBytes;
+            lock (ImagesLock)
             {
-                var existing = AsDict(entries[entryId]);
-                if (existing != null
-                    && existing.ContainsKey("mode") && (existing["mode"] as string) == "file"
-                    && existing.ContainsKey("filename") && existing["filename"] is string)
+                var manifest = ReadImageManifest(imagesDir);
+                var entries = (Dictionary<string, object>)manifest["entries"];
+                string previousFilename = null;
+                if (entries.ContainsKey(entryId))
                 {
-                    previousFilename = (string)existing["filename"];
+                    var existing = AsDict(entries[entryId]);
+                    if (existing != null
+                        && existing.ContainsKey("mode") && (existing["mode"] as string) == "file"
+                        && existing.ContainsKey("filename") && existing["filename"] is string)
+                    {
+                        previousFilename = (string)existing["filename"];
+                    }
+                    entries.Remove(entryId);
+                    deleted = true;
                 }
-                entries.Remove(entryId);
-                deleted = true;
+                WriteImageManifest(manifest, imagesDir);
+                RemoveConfinedFileIfExists(previousFilename, imagesDir);
+                delRespBytes = Encoding.UTF8.GetBytes(FormatJson(new Dictionary<string, object>
+                {
+                    { "ok", true },
+                    { "deleted", deleted }
+                }, 0) + "\n");
             }
-            WriteImageManifest(manifest, imagesDir);
-            RemoveConfinedFileIfExists(previousFilename, imagesDir);
             Log("image deleted: " + entryId + " (existed=" + deleted + ")");
-            SendJson(stream, 200, new Dictionary<string, object>
-            {
-                { "ok", true },
-                { "deleted", deleted }
-            });
+            WriteResponse(stream, 200, "application/json", delRespBytes);
         }
         catch (UnauthorizedAccessException ex)
         {

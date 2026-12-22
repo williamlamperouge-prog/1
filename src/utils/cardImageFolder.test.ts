@@ -322,4 +322,55 @@ describe('cardImageFolder client helpers', () => {
     });
     expect(fetcher).toHaveBeenCalledTimes(3);
   });
+
+  it('retries explicit saves after a transient startup network error and distinguishes HTML vs invalid JSON', async () => {
+    const fetcher = vi.fn();
+
+    // Transient network error records detail but does NOT lock out explicit saves.
+    fetcher.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    expect(await fetchDevFolderImages({ fetcher })).toBeNull();
+    expect(getFolderEndpointUnavailableReason()).toContain('Failed to fetch');
+
+    fetcher.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        ok: true,
+        entry: {
+          entryId: 'card1',
+          mode: 'url',
+          url: 'https://example.com/a.jpg',
+          focalX: 50,
+          focalY: 50,
+          updatedAt: '2026-12-22T00:00:00.000Z',
+        },
+      }),
+    });
+    expect(await saveUrlToDevFolder('card1', 'https://example.com/a.jpg', 50, 50, { fetcher })).toEqual({
+      saved: true,
+      updatedAt: '2026-12-22T00:00:00.000Z',
+    });
+    expect(getFolderEndpointUnavailableReason()).toBeNull();
+    expect(fetcher).toHaveBeenCalledTimes(2);
+
+    // HTML response marks unavailable with clear content-type detail.
+    fetcher.mockResolvedValueOnce({
+      ok: true,
+      headers: new Headers({ 'content-type': 'text/html; charset=utf-8' }),
+      json: async () => ({}),
+    });
+    expect(await fetchDevFolderImages({ fetcher })).toBeNull();
+    expect(getFolderEndpointUnavailableReason()).toContain('received text/html instead of JSON');
+
+    // Invalid JSON parse error includes the real message.
+    resetFolderEndpointAvailability();
+    fetcher.mockResolvedValueOnce({
+      ok: true,
+      headers: new Headers({ 'content-type': 'application/json' }),
+      json: async () => {
+        throw new SyntaxError('Unexpected end of JSON input');
+      },
+    });
+    expect(await fetchDevFolderImages({ fetcher })).toBeNull();
+    expect(getFolderEndpointUnavailableReason()).toContain('Unexpected end of JSON input');
+  });
 });

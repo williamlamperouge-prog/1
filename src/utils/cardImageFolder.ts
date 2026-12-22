@@ -154,6 +154,13 @@ export function getFolderEndpointUnavailableReason(): string | null {
   return folderEndpointUnavailableReason;
 }
 
+function clearFolderEndpointUnavailable(deps: { isDev?: boolean } = {}): void {
+  if (deps.isDev === undefined) {
+    folderEndpointUnavailable = false;
+    folderEndpointUnavailableReason = null;
+  }
+}
+
 export function isFolderEndpointEnabled(deps: { isDev?: boolean } = {}): boolean {
   if (deps.isDev !== undefined) return deps.isDev;
   if (import.meta.env?.DEV) return true;
@@ -183,76 +190,101 @@ export async function fetchDevFolderImages(
   const fetcher = deps.fetcher ?? (typeof fetch === 'function' ? fetch : undefined);
   if (!fetcher) return null;
 
+  let response: Response;
   try {
-    const response = await fetcher(CODEX_IMAGES_ENDPOINT, {
+    response = await fetcher(CODEX_IMAGES_ENDPOINT, {
       method: 'GET',
       credentials: 'same-origin',
       cache: 'no-store',
     });
-    if (!response.ok) {
-      if (deps.isDev === undefined) {
-        folderEndpointUnavailable = true;
-        const serverError = await extractServerError(response);
-        folderEndpointUnavailableReason =
-          response.status === 404
-            ? `folder endpoint returned ${serverError} (run from repo checkout and rebuild dist\\MultiverseCodex.exe if using the EXE)`
-            : `folder endpoint returned ${serverError}`;
-      }
-      return null;
-    }
-    const payload = (await response.json()) as {
-      ok?: boolean;
-      manifest?: CardImagesManifestShape;
-    };
-    if (!payload?.ok || !payload.manifest?.entries) {
-      if (deps.isDev === undefined) {
-        folderEndpointUnavailable = true;
-        folderEndpointUnavailableReason = 'folder endpoint is unavailable on this host';
-      }
-      return null;
-    }
+  } catch (err) {
+    // Do not permanently lock out explicit Save/Delete clicks on transient
+    // startup network errors or timeouts; record the detail for visibility.
     if (deps.isDev === undefined) {
-      folderEndpointUnavailable = false;
-      folderEndpointUnavailableReason = null;
-    }
-
-    const map = new Map<string, FolderCardImage>();
-    for (const [entryId, raw] of Object.entries(payload.manifest.entries)) {
-      if (!raw || typeof raw !== 'object') continue;
-      const focalX = clampFocal(raw.focalX);
-      const focalY = clampFocal(raw.focalY);
-      const updatedAt = raw.updatedAt || new Date(0).toISOString();
-      if (raw.mode === 'file' && typeof raw.filename === 'string') {
-        map.set(entryId, {
-          entryId,
-          mode: 'blob',
-          src: buildDevImageFileUrl(raw.filename, updatedAt),
-          focalX,
-          focalY,
-          updatedAt,
-          source: 'folder',
-        });
-      } else if (raw.mode === 'url' && isSafeHttpUrlClient(raw.url)) {
-        map.set(entryId, {
-          entryId,
-          mode: 'url',
-          src: raw.url.trim(),
-          focalX,
-          focalY,
-          updatedAt,
-          source: 'folder',
-        });
-      }
-    }
-    return map;
-  } catch {
-    if (deps.isDev === undefined) {
-      folderEndpointUnavailable = true;
-      folderEndpointUnavailableReason =
-        'folder endpoint did not respond with JSON (not running on the dev server or rebuilt EXE)';
+      const detail = err instanceof Error && err.message ? err.message : 'network error';
+      folderEndpointUnavailableReason = `could not reach folder endpoint (${detail})`;
     }
     return null;
   }
+
+  if (!response.ok) {
+    if (deps.isDev === undefined) {
+      folderEndpointUnavailable = true;
+      const serverError = await extractServerError(response);
+      folderEndpointUnavailableReason =
+        response.status === 404
+          ? `folder endpoint returned ${serverError} (run from repo checkout and rebuild dist\\MultiverseCodex.exe if using the EXE)`
+          : `folder endpoint returned ${serverError}`;
+    }
+    return null;
+  }
+
+  const contentType = response.headers?.get?.('content-type')?.toLowerCase() ?? '';
+  if (contentType && !contentType.includes('json')) {
+    if (deps.isDev === undefined) {
+      folderEndpointUnavailable = true;
+      const shortType = contentType.split(';')[0]?.trim() || contentType;
+      folderEndpointUnavailableReason = `received ${shortType} instead of JSON (not running on the dev server or rebuilt EXE)`;
+    }
+    return null;
+  }
+
+  let payload: {
+    ok?: boolean;
+    manifest?: CardImagesManifestShape;
+  };
+  try {
+    payload = (await response.json()) as {
+      ok?: boolean;
+      manifest?: CardImagesManifestShape;
+    };
+  } catch (err) {
+    if (deps.isDev === undefined) {
+      folderEndpointUnavailable = true;
+      const detail = err instanceof Error && err.message ? err.message : 'invalid JSON';
+      folderEndpointUnavailableReason = `folder endpoint returned invalid JSON (${detail})`;
+    }
+    return null;
+  }
+
+  if (!payload?.ok || !payload.manifest?.entries) {
+    if (deps.isDev === undefined) {
+      folderEndpointUnavailable = true;
+      folderEndpointUnavailableReason = 'folder endpoint is unavailable on this host';
+    }
+    return null;
+  }
+  clearFolderEndpointUnavailable(deps);
+
+  const map = new Map<string, FolderCardImage>();
+  for (const [entryId, raw] of Object.entries(payload.manifest.entries)) {
+    if (!raw || typeof raw !== 'object') continue;
+    const focalX = clampFocal(raw.focalX);
+    const focalY = clampFocal(raw.focalY);
+    const updatedAt = raw.updatedAt || new Date(0).toISOString();
+    if (raw.mode === 'file' && typeof raw.filename === 'string') {
+      map.set(entryId, {
+        entryId,
+        mode: 'blob',
+        src: buildDevImageFileUrl(raw.filename, updatedAt),
+        focalX,
+        focalY,
+        updatedAt,
+        source: 'folder',
+      });
+    } else if (raw.mode === 'url' && isSafeHttpUrlClient(raw.url)) {
+      map.set(entryId, {
+        entryId,
+        mode: 'url',
+        src: raw.url.trim(),
+        focalX,
+        focalY,
+        updatedAt,
+        source: 'folder',
+      });
+    }
+  }
+  return map;
 }
 
 export async function blobToBase64Data(blob: Blob): Promise<string> {
@@ -345,6 +377,7 @@ export async function saveBlobToDevFolder(
         error: payload?.error || 'Server did not return a saved filename',
       };
     }
+    clearFolderEndpointUnavailable(deps);
     const updatedAt = payload.entry.updatedAt || new Date().toISOString();
     return {
       saved: true,
@@ -405,6 +438,7 @@ export async function saveUrlToDevFolder(
         error: payload?.error || 'Server rejected image URL',
       };
     }
+    clearFolderEndpointUnavailable(deps);
     return { saved: true, updatedAt: payload.entry?.updatedAt || new Date().toISOString() };
   } catch (err) {
     return {
@@ -439,6 +473,7 @@ export async function deleteFromDevFolder(
         error: await extractServerError(response),
       };
     }
+    clearFolderEndpointUnavailable(deps);
     return { deleted: true };
   } catch (err) {
     return {
