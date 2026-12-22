@@ -10,6 +10,7 @@ import {
   renderCroppedImageBlob,
 } from '../utils/cardImageCrop';
 import type { ResolvedCardImage } from './CardImagesProvider';
+import { ModalShell } from './ModalShell';
 
 interface CardImageModalProps {
   isOpen: boolean;
@@ -102,18 +103,6 @@ export const CardImageModal: React.FC<CardImageModalProps> = ({
       setFocalY(50);
     }
   }, [isOpen, entryId, existingImage]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
 
   useEffect(() => {
     return () => revokeTempUrl();
@@ -254,18 +243,14 @@ export const CardImageModal: React.FC<CardImageModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="card-image-modal-title"
-      data-testid="card-image-modal"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      ariaLabelledBy="card-image-modal-title"
+      dataTestId="card-image-modal"
+      panelClassName="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-md border border-[#CA8A04] bg-[#060910] p-6 shadow-2xl"
     >
-      <div className="w-full max-w-xl rounded-md border border-[#CA8A04] bg-[#060910] p-6 shadow-2xl">
-        <div className="flex items-start justify-between gap-4 border-b border-[#856414]/50 pb-3">
+      <div className="flex items-start justify-between gap-4 border-b border-[#856414]/50 pb-3">
           <div className="min-w-0">
             <h2
               id="card-image-modal-title"
@@ -592,7 +577,6 @@ export const CardImageModal: React.FC<CardImageModalProps> = ({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 };

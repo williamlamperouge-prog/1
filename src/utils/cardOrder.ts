@@ -212,6 +212,27 @@ function saveAllContainers(map: ScopedContainerMap): void {
   writeJson(StorageKeys.CARD_CONTAINERS, map);
 }
 
+type ContainerListener = (scope: string) => void;
+const containerListeners = new Set<ContainerListener>();
+
+/** Subscribe to updates for any card container scope (syncs cross-catalog drops live). */
+export function subscribeCardContainers(listener: ContainerListener): () => void {
+  containerListeners.add(listener);
+  return () => {
+    containerListeners.delete(listener);
+  };
+}
+
+function notifyContainersChange(scope: string): void {
+  for (const listener of containerListeners) {
+    try {
+      listener(scope);
+    } catch {
+      // A failing listener must never break drag reordering.
+    }
+  }
+}
+
 /** Loads the persisted cross-grid placement map (cardId -> containerId) for a scope. */
 export function loadCardContainers(scope: string): Record<string, string> {
   return loadAllContainers()[scope] ?? {};
@@ -242,6 +263,34 @@ export function setCardContainers(
     all[scope] = nextScope;
   }
   saveAllContainers(all);
+  notifyContainersChange(scope);
+  return nextScope;
+}
+
+/** Deletes specific `cardIds` from a scope's persisted placement map and notifies listeners. */
+export function deleteCardContainerKeys(
+  scope: string,
+  cardIds: string[],
+): Record<string, string> {
+  const all = loadAllContainers();
+  const current = all[scope];
+  if (!current || cardIds.length === 0) return current ?? {};
+  const nextScope: Record<string, string> = { ...current };
+  let changed = false;
+  for (const id of cardIds) {
+    if (id in nextScope) {
+      delete nextScope[id];
+      changed = true;
+    }
+  }
+  if (!changed) return nextScope;
+  if (Object.keys(nextScope).length === 0) {
+    delete all[scope];
+  } else {
+    all[scope] = nextScope;
+  }
+  saveAllContainers(all);
+  notifyContainersChange(scope);
   return nextScope;
 }
 
@@ -251,5 +300,6 @@ export function clearCardContainers(scope: string): void {
   if (!(scope in all)) return;
   delete all[scope];
   saveAllContainers(all);
+  notifyContainersChange(scope);
 }
 

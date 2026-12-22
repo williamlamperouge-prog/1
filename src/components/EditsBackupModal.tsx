@@ -11,6 +11,7 @@ import { loadOfflineBundleHtml, OFFLINE_BUNDLE_FILENAME } from '../utils/offline
 import { generateDataFilesWithEdits } from '../utils/dataFileTemplates';
 import type { ExportedDataFile } from '../utils/exportDataFiles';
 import { createZipBytes } from '../utils/zipArchive';
+import { ModalShell } from './ModalShell';
 
 interface EditsBackupModalProps {
   isOpen: boolean;
@@ -175,14 +176,13 @@ export const EditsBackupModal: React.FC<EditsBackupModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Persisted edits backup"
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      ariaLabel="Persisted edits backup"
+      panelClassName="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-md border border-[#856414] bg-[#060910] p-6"
     >
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-md border border-[#856414] bg-[#060910] p-6">
-        <div className="flex items-start justify-between gap-4">
+      <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="font-display text-xl font-semibold text-[#FACC15]">
               Persisted Edits Backup
@@ -343,7 +343,6 @@ export const EditsBackupModal: React.FC<EditsBackupModalProps> = ({
             </ul>
           </section>
         )}
-      </div>
-    </div>
+    </ModalShell>
   );
 };

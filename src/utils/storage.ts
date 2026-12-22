@@ -20,6 +20,7 @@ export const StorageKeys = {
   COMPENDIUM_LAYOUT: 'multiverse_codex_compendium_layout_v1',
   FOLDER_STATE: 'multiverse_codex_folder_state_v1',
   CUSTOM_SECTIONS: 'multiverse_codex_custom_sections_v1',
+  OPEN_SECTIONS: 'multiverse_codex_open_sections_v1',
 } as const;
 
 export type StorageErrorListener = (key: string, error: unknown) => void;

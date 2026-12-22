@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { CYOA_CHAPTER_VALUES } from '../data/constants';
 import type { CyoaGroup } from '../types/cyoa';
+import { ModalShell } from './ModalShell';
 
 export interface QuickAddSectionDraft {
   title: string;
@@ -38,6 +39,7 @@ export const QuickAddSectionModal: React.FC<QuickAddSectionModalProps> = ({
   const [subtitle, setSubtitle] = useState('');
   const [chapter, setChapter] = useState<CyoaGroup['chapter']>(defaultChapter);
   const [error, setError] = useState<string | null>(null);
+  const titleInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -64,18 +66,14 @@ export const QuickAddSectionModal: React.FC<QuickAddSectionModalProps> = ({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="quick-add-section-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
-      onClick={onClose}
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      ariaLabelledBy="quick-add-section-title"
+      initialFocusRef={titleInputRef}
+      panelClassName="flex max-h-[85vh] w-full max-w-lg flex-col rounded-md border border-[#CA8A04] bg-[#060910] shadow-2xl"
     >
-      <div
-        className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-md border border-[#CA8A04] bg-[#060910] shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-4 border-b border-[#856414]/50 p-5">
+      <div className="flex items-start justify-between gap-4 border-b border-[#856414]/50 p-5">
           <div>
             <h2
               id="quick-add-section-title"
@@ -104,6 +102,7 @@ export const QuickAddSectionModal: React.FC<QuickAddSectionModalProps> = ({
               Title
             </label>
             <input
+              ref={titleInputRef}
               id="quick-add-section-title-input"
               type="text"
               value={title}
@@ -112,13 +111,9 @@ export const QuickAddSectionModal: React.FC<QuickAddSectionModalProps> = ({
                 if (e.key === 'Enter') {
                   e.preventDefault();
                   handleCreate();
-                } else if (e.key === 'Escape') {
-                  e.preventDefault();
-                  onClose();
                 }
               }}
               placeholder={titlePlaceholder}
-              autoFocus
               className="mt-1.5 w-full rounded border border-[#856414] bg-[#0B0F19] px-3 py-2 text-sm text-[#F3F4F6] placeholder:text-[#64748B] focus:border-[#FACC15] focus:outline-none"
             />
           </div>
@@ -186,7 +181,6 @@ export const QuickAddSectionModal: React.FC<QuickAddSectionModalProps> = ({
             {submitLabel}
           </button>
         </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 };

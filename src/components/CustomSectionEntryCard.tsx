@@ -1,13 +1,14 @@
 import React from 'react';
 import { Check, Lock, Trash2 } from 'lucide-react';
 import type { SectionEntryOption } from '../types/cyoa';
+import { formatCpDelta } from '../utils/cyoaEngine';
 import {
-  formatCpDelta,
-  parseCpInput,
-  parsePrerequisitesInput,
-} from '../utils/cyoaEngine';
-import { InlineEditField } from './InlineEditField';
-import { CardDescription } from './CardDescription';
+  CardCpField,
+  CardDescriptionField,
+  CardPrerequisitesField,
+  CardTitleField,
+  CardUniverseField,
+} from './EditableCardFields';
 import { CardImageSlot } from './CardImageSlot';
 import { useUiPreferences } from './UiPreferences';
 import { formatRequirementFailure } from '../utils/prereqLogic';
@@ -48,7 +49,6 @@ export const CustomSectionEntryCard: React.FC<CustomSectionEntryCardProps> = ({
   const cpLabel = isDifficulty
     ? `${entry.cpDelta} Start CP`
     : formatCpDelta(entry.cpDelta);
-  const requiresValue = (entry.requires ?? []).join(', ');
   const editable = Boolean(onUpdate);
 
   const update = (patch: Partial<SectionEntryOption>) => {
@@ -75,18 +75,13 @@ export const CustomSectionEntryCard: React.FC<CustomSectionEntryCardProps> = ({
         />
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#CBD5E1]">
           <div className="flex flex-wrap items-center gap-1.5">
-            {editable ? (
-              <InlineEditField
-                testId={`edit-custom-universe-${entry.id}`}
-                value={entry.universe ?? 'Universal'}
-                fieldLabel="Universe / Setting"
-                mode="text"
-                placeholder="e.g., Universal"
-                onCommit={(nextVal) => update({ universe: nextVal })}
-              />
-            ) : (
-              <span>{entry.universe ?? 'Universal'}</span>
-            )}
+            <CardUniverseField
+              testId={`edit-custom-universe-${entry.id}`}
+              value={entry.universe ?? 'Universal'}
+              editable={editable}
+              placeholder="e.g., Universal"
+              onCommit={(nextVal) => update({ universe: nextVal })}
+            />
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               <span aria-hidden="true">·</span>
               <span>{entry.categoryLabel}</span>
@@ -109,109 +104,47 @@ export const CustomSectionEntryCard: React.FC<CustomSectionEntryCardProps> = ({
               entry.cpDelta < 0 ? 'text-[#93C5FD]' : entry.cpDelta > 0 ? 'text-[#FBBF24]' : 'text-[#CBD5E1]'
             }`}
           >
-            {editable ? (
-              <InlineEditField
-                testId={`edit-custom-cp-${entry.id}`}
-                value={String(entry.cpDelta)}
-                fieldLabel="Choice Points"
-                mode="text"
-                placeholder="-10 cost or 10 gain"
-                inputClassName="w-24 font-mono text-xs text-[#FACC15]"
-                renderDisplay={() => cpLabel}
-                onCommit={(nextVal) => {
-                  const parsed = parseCpInput(nextVal);
-                  if (parsed !== null) {
-                    update({ cpDelta: parsed });
-                  }
-                }}
-              />
-            ) : (
-              cpLabel
-            )}
+            <CardCpField
+              testId={`edit-custom-cp-${entry.id}`}
+              cpDelta={entry.cpDelta}
+              displayLabel={cpLabel}
+              editable={editable}
+              onCommit={(parsed) => update({ cpDelta: parsed })}
+            />
           </span>
         </div>
 
         <h3 className="font-display mt-1.5 text-2xl font-semibold text-[#FACC15]">
-          {editable ? (
-            <InlineEditField
-              testId={`edit-custom-title-${entry.id}`}
-              value={entry.title}
-              fieldLabel="Title"
-              mode="text"
-              displayClassName="block"
-              inputClassName="font-display text-lg font-semibold text-[#FACC15]"
-              onCommit={(nextVal) => update({ title: nextVal })}
-            />
-          ) : (
-            entry.title
-          )}
+          <CardTitleField
+            testId={`edit-custom-title-${entry.id}`}
+            value={entry.title}
+            editable={editable}
+            onCommit={(nextVal) => update({ title: nextVal })}
+          />
         </h3>
 
         {showPrerequisites && (
           <div className="mt-1 text-xs">
-            {editable ? (
-              <InlineEditField
-                testId={`edit-custom-prereq-${entry.id}`}
-                value={requiresValue}
-                fieldLabel="Prerequisites"
-                mode="text"
-                allowEmpty
-                placeholder="Comma-separated (empty = none)"
-                displayClassName={
-                  requiresValue ? 'font-medium text-[#FB923C]' : 'text-[#94A3B8]'
-                }
-                renderDisplay={() =>
-                  requiresValue ? (
-                    <>
-                      Requires: {requiresValue}
-                      {locked && failureReason ? ` (Locked — ${failureReason})` : ''}
-                    </>
-                  ) : (
-                    'Prerequisites: None'
-                  )
-                }
-                onCommit={(nextVal) =>
-                  update({ requires: parsePrerequisitesInput(nextVal) })
-                }
-              />
-            ) : (
-              <p
-                className={`${
-                  requiresValue ? 'font-medium text-[#FB923C]' : 'text-[#94A3B8]'
-                }`}
-              >
-                {requiresValue
-                  ? `Requires: ${requiresValue}${
-                      locked && failureReason ? ` (Locked — ${failureReason})` : ''
-                    }`
-                  : 'Prerequisites: None'}
-              </p>
-            )}
+            <CardPrerequisitesField
+              testId={`edit-custom-prereq-${entry.id}`}
+              requires={entry.requires}
+              editable={editable}
+              locked={locked}
+              failureReason={failureReason}
+              showWhenEmptyReadOnly
+              onCommit={(parsed) => update({ requires: parsed })}
+            />
           </div>
         )}
 
         <div className="mt-2 text-sm leading-relaxed text-[#E5E7EB]">
-          {editable ? (
-            <InlineEditField
-              testId={`edit-custom-description-${entry.id}`}
-              value={entry.description}
-              fieldLabel="Description"
-              mode="textarea"
-              block
-              renderDisplay={() =>
-                entry.description ? (
-                  <CardDescription text={entry.description} />
-                ) : canEditCard ? (
-                  <p className="italic text-[#64748B]">
-                    Double-click to add a description
-                  </p>
-                ) : null
-              }
-              onCommit={(nextVal) => update({ description: nextVal })}
-            />
-          ) : (
-            <CardDescription text={entry.description} />
-          )}
+          <CardDescriptionField
+            testId={`edit-custom-description-${entry.id}`}
+            value={entry.description}
+            editable={editable}
+            canEditCard={canEditCard}
+            onCommit={(nextVal) => update({ description: nextVal })}
+          />
         </div>
       </div>
 

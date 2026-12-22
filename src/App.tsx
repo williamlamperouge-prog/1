@@ -1,10 +1,11 @@
-import { useCallback, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { FRANCHISE_ORIGINS } from './data/franchiseOrigins';
+import { CYOA_SECTIONS } from './data/sectionsCatalog';
 import type { SectionId } from './types/cyoa';
 import type { CompendiumFilters } from './utils/cyoaEngine';
+import { readJson, StorageKeys, writeJson } from './utils/storage';
 import { UiPreferencesProvider, useUiPreferences } from './components/UiPreferences';
 import { CardImagesProvider, useCardImages } from './components/CardImagesProvider';
-import { IdRegistryModal } from './components/IdRegistryModal';
 import { Header, type WorkspaceTab } from './components/Header';
 import { HeroSection } from './components/HeroSection';
 import { SectionsHub } from './components/SectionsHub';
@@ -13,15 +14,53 @@ import {
   EntrySectionPanel,
 } from './components/SectionPanelView';
 import { CompendiumView } from './components/CompendiumView';
-import { PowersView } from './components/PowersView';
 import { ScenarioPanel } from './components/ScenarioView';
-import { SettingPanel } from './components/SettingView';
-import { FranchiseOriginsView } from './components/FranchiseOriginsView';
-import { CustomForgeView } from './components/CustomForgeView';
 import { BuildSummaryView } from './components/BuildSummaryView';
 import { BuildLedgerSidebar } from './components/BuildLedgerSidebar';
-import { ExportSheetModal } from './components/ExportSheetModal';
-import { EditsBackupModal } from './components/EditsBackupModal';
+
+const PowersView = lazy(() =>
+  import('./components/PowersView').then((m) => ({ default: m.PowersView }))
+);
+const SettingPanel = lazy(() =>
+  import('./components/SettingView').then((m) => ({ default: m.SettingPanel }))
+);
+const FranchiseOriginsView = lazy(() =>
+  import('./components/FranchiseOriginsView').then((m) => ({
+    default: m.FranchiseOriginsView,
+  }))
+);
+const CustomForgeView = lazy(() =>
+  import('./components/CustomForgeView').then((m) => ({
+    default: m.CustomForgeView,
+  }))
+);
+const ExportSheetModal = lazy(() =>
+  import('./components/ExportSheetModal').then((m) => ({
+    default: m.ExportSheetModal,
+  }))
+);
+const EditsBackupModal = lazy(() =>
+  import('./components/EditsBackupModal').then((m) => ({
+    default: m.EditsBackupModal,
+  }))
+);
+const IdRegistryModal = lazy(() =>
+  import('./components/IdRegistryModal').then((m) => ({
+    default: m.IdRegistryModal,
+  }))
+);
+
+function LazyPanelFallback({ label }: { label: string }) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="rounded-md border border-[#856414]/60 bg-[#060910] px-6 py-10 text-center text-xs font-medium text-[#CA8A04]"
+    >
+      Loading {label}…
+    </div>
+  );
+}
 import { useCodexNotices, type NoticeState } from './hooks/useCodexNotices';
 import {
   mergeLegacySidecarEdits,
@@ -67,44 +106,138 @@ function AppShell({
     onRekeyImage: rekeyImage,
   });
 
+  type BuiltInSectionId = Exclude<SectionId, 'all'>;
+  const ALL_BUILTIN_SECTIONS = CYOA_SECTIONS.map((s) => s.id);
+  const VALID_BUILTIN_SET = new Set<string>(ALL_BUILTIN_SECTIONS);
+
+  interface PersistedOpenSections {
+    openSections: BuiltInSectionId[];
+    openCustomSectionIds: string[];
+  }
+
+  function loadPersistedOpenSections(): PersistedOpenSections {
+    const fallback: PersistedOpenSections = {
+      openSections: ['drawbacks'],
+      openCustomSectionIds: [],
+    };
+    const raw = readJson(StorageKeys.OPEN_SECTIONS);
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fallback;
+    const obj = raw as Record<string, unknown>;
+    const openSections = Array.isArray(obj.openSections)
+      ? Array.from(
+          new Set(
+            obj.openSections.filter(
+              (id): id is BuiltInSectionId => typeof id === 'string' && VALID_BUILTIN_SET.has(id)
+            )
+          )
+        )
+      : fallback.openSections;
+    const openCustomSectionIds = Array.isArray(obj.openCustomSectionIds)
+      ? Array.from(
+          new Set(obj.openCustomSectionIds.filter((id): id is string => typeof id === 'string'))
+        )
+      : [];
+    return { openSections, openCustomSectionIds };
+  }
+
   const [activeWorkspace, setActiveWorkspace] = useState<WorkspaceTab>('deck');
-  const [activeSection, setActiveSection] = useState<SectionId>('drawbacks');
-  const [activeCustomSectionId, setActiveCustomSectionId] = useState<string | null>(null);
+  const [openState, setOpenState] = useState<PersistedOpenSections>(loadPersistedOpenSections);
   const [expandOriginsInAll, setExpandOriginsInAll] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [backupOpen, setBackupOpen] = useState(false);
   const [idModalMode, setIdModalMode] = useState<'list' | 'editor' | null>(null);
-  const [filters, setFilters] = useState<CompendiumFilters>({
-    searchQuery: '',
-    selectedTag: 'All',
-    selectionFilter: 'all',
-    chapterFilter: 'All',
-    polarityFilter: 'drawbacks',
+  const [filters, setFilters] = useState<CompendiumFilters>(() => {
+    const initial = loadPersistedOpenSections().openSections;
+    const hasPerks = initial.includes('perks');
+    const hasDrawbacks = initial.includes('drawbacks');
+    return {
+      searchQuery: '',
+      selectedTag: 'All',
+      selectionFilter: 'all',
+      chapterFilter: 'All',
+      polarityFilter:
+        hasPerks && hasDrawbacks ? 'all' : hasPerks ? 'perks' : hasDrawbacks ? 'drawbacks' : 'all',
+    };
   });
 
-  const handleSelectSection = (section: SectionId) => {
-    setActiveWorkspace('deck');
-    setActiveCustomSectionId(null);
-    setActiveSection(section);
-    if (section === 'perks') {
-      setFilters((prev) => ({
-        ...prev,
-        polarityFilter: 'perks',
-        chapterFilter: 'All',
-      }));
-    } else if (section === 'drawbacks') {
-      setFilters((prev) => ({
-        ...prev,
-        polarityFilter: 'drawbacks',
-        chapterFilter: 'All',
-      }));
-    } else if (section === 'all') {
-      setFilters((prev) => ({
-        ...prev,
-        polarityFilter: 'all',
-        chapterFilter: 'All',
-      }));
+  useEffect(() => {
+    writeJson(StorageKeys.OPEN_SECTIONS, openState);
+  }, [openState]);
+
+  const { openSections, openCustomSectionIds } = openState;
+  const openSectionSet = new Set(openSections);
+  const isAllOpen = ALL_BUILTIN_SECTIONS.every((id) => openSectionSet.has(id));
+  const perksOpen = openSectionSet.has('perks');
+  const drawbacksOpen = openSectionSet.has('drawbacks');
+  const compendiumOpen = perksOpen || drawbacksOpen;
+
+  const syncPolarityForOpenPair = (nextOpen: BuiltInSectionId[]) => {
+    const hasPerks = nextOpen.includes('perks');
+    const hasDrawbacks = nextOpen.includes('drawbacks');
+    if (hasPerks && hasDrawbacks) {
+      setFilters((prev) => ({ ...prev, polarityFilter: 'all', chapterFilter: 'All' }));
+    } else if (hasPerks) {
+      setFilters((prev) => ({ ...prev, polarityFilter: 'perks', chapterFilter: 'All' }));
+    } else if (hasDrawbacks) {
+      setFilters((prev) => ({ ...prev, polarityFilter: 'drawbacks', chapterFilter: 'All' }));
     }
+  };
+
+  const handleToggleSection = (section: BuiltInSectionId) => {
+    setActiveWorkspace('deck');
+    const exists = openState.openSections.includes(section);
+    const nextSections = exists
+      ? openState.openSections.filter((id) => id !== section)
+      : [...openState.openSections, section];
+    setOpenState((prev) => ({ ...prev, openSections: nextSections }));
+    if (section === 'perks' || section === 'drawbacks') {
+      syncPolarityForOpenPair(nextSections);
+    }
+  };
+
+  const handleToggleAllSections = () => {
+    setActiveWorkspace('deck');
+    const allCurrentlyOpen = ALL_BUILTIN_SECTIONS.every((id) =>
+      openState.openSections.includes(id)
+    );
+    const nextSections: BuiltInSectionId[] = allCurrentlyOpen
+      ? ['drawbacks']
+      : [...ALL_BUILTIN_SECTIONS];
+    setOpenState((prev) => ({ ...prev, openSections: nextSections }));
+    syncPolarityForOpenPair(nextSections);
+  };
+
+  const handleToggleCustomSection = (groupId: string) => {
+    setActiveWorkspace('deck');
+    setOpenState((prev) => {
+      const exists = prev.openCustomSectionIds.includes(groupId);
+      const nextCustom = exists
+        ? prev.openCustomSectionIds.filter((id) => id !== groupId)
+        : [...prev.openCustomSectionIds, groupId];
+      return { ...prev, openCustomSectionIds: nextCustom };
+    });
+  };
+
+  const ensureSectionOpen = (section: SectionId) => {
+    setActiveWorkspace('deck');
+    if (section === 'all') {
+      setOpenState((prev) => ({ ...prev, openSections: [...ALL_BUILTIN_SECTIONS] }));
+      syncPolarityForOpenPair([...ALL_BUILTIN_SECTIONS]);
+      return;
+    }
+    const nextSections = openState.openSections.includes(section)
+      ? openState.openSections
+      : [...openState.openSections, section];
+    setOpenState((prev) => ({ ...prev, openSections: nextSections }));
+    if (section === 'perks' || section === 'drawbacks') {
+      syncPolarityForOpenPair(nextSections);
+    }
+    window.requestAnimationFrame(() => {
+      const el = document.getElementById(`section-anchor-${section}`);
+      if (el && typeof el.scrollIntoView === 'function') {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
   };
 
   const {
@@ -116,10 +249,9 @@ function AppShell({
     activeDifficulty,
   } = handlers;
 
-  const isAll = activeSection === 'all' && !activeCustomSectionId;
-  const activeCustomHubGroup = activeCustomSectionId
-    ? buildState.customGroups.find((g) => g.id === activeCustomSectionId) ?? null
-    : null;
+  const openCustomHubGroups = buildState.customGroups.filter(
+    (g) => g.isCustom && g.id.startsWith('custom-hub-') && openCustomSectionIds.includes(g.id)
+  );
   const commonEntryProps = {
     state: buildState,
     groups: liveGroups,
@@ -162,7 +294,7 @@ function AppShell({
           }
           onChangeCharacterName={handlers.handleChangeCharacterName}
           onChangeBudget={handlers.handleChangeBudget}
-          onNavigateCharacter={() => handleSelectSection('character')}
+          onNavigateCharacter={() => ensureSectionOpen('character')}
         />
       )}
 
@@ -196,84 +328,99 @@ function AppShell({
             {activeWorkspace === 'deck' && (
               <>
                 <SectionsHub
-                  activeSection={activeSection}
-                  activeCustomSectionId={activeCustomSectionId}
+                  openSections={openSections}
+                  openCustomSectionIds={openCustomSectionIds}
                   state={buildState}
-                  onSelectSection={handleSelectSection}
-                  onSelectCustomSection={(groupId) => {
-                    setActiveWorkspace('deck');
-                    setActiveCustomSectionId(groupId);
-                  }}
+                  onToggleSection={handleToggleSection}
+                  onToggleAllSections={handleToggleAllSections}
+                  onToggleCustomSection={handleToggleCustomSection}
                   onUpdateOverride={handlers.handleUpdateEntryOverride}
                   onAddCustomGroup={handlers.handleAddCustomGroup}
                 />
 
-                {activeCustomHubGroup && (
-                  <CompendiumView
-                    groups={[activeCustomHubGroup]}
-                    franchises={FRANCHISE_ORIGINS}
-                    state={buildState}
-                    filters={{
-                      searchQuery: '',
-                      selectedTag: 'All',
-                      selectionFilter: 'all',
-                      chapterFilter: 'All',
-                      polarityFilter: 'all',
-                    }}
-                    onUpdateFilters={() => {}}
-                    onToggleOption={handlers.handleToggleOption}
-                    onChangeRank={handlers.handleChangeRank}
-                    onChangeCustomInput={handlers.handleChangeCustomInput}
-                    onUpdateOverride={handlers.handleUpdateEntryOverride}
-                    onClearOverride={handlers.handleClearEntryOverride}
-                    onAddCustomOption={handlers.handleAddCustomOption}
-                    onAddCustomGroup={handlers.handleAddCustomGroup}
-                    onMoveCustomOptionsToGroup={handlers.handleMoveCustomOptionsToGroup}
-                  />
+                {openCustomHubGroups.map((customGroup) => (
+                  <div
+                    key={customGroup.id}
+                    id={`section-anchor-${customGroup.id}`}
+                    className="scroll-mt-20"
+                  >
+                    <CompendiumView
+                      groups={[customGroup]}
+                      franchises={FRANCHISE_ORIGINS}
+                      state={buildState}
+                      filters={{
+                        searchQuery: '',
+                        selectedTag: 'All',
+                        selectionFilter: 'all',
+                        chapterFilter: 'All',
+                        polarityFilter: 'all',
+                      }}
+                      onUpdateFilters={() => {}}
+                      onToggleOption={handlers.handleToggleOption}
+                      onTogglePower={handlers.handleTogglePower}
+                      onChangeRank={handlers.handleChangeRank}
+                      onChangeCustomInput={handlers.handleChangeCustomInput}
+                      onUpdateOverride={handlers.handleUpdateEntryOverride}
+                      onClearOverride={handlers.handleClearEntryOverride}
+                      onAddCustomOption={handlers.handleAddCustomOption}
+                      onAddCustomGroup={handlers.handleAddCustomGroup}
+                      onMoveCustomOptionsToGroup={handlers.handleMoveCustomOptionsToGroup}
+                      onMoveCustomOptionsToPowers={handlers.handleMoveCustomOptionsToPowers}
+                      onMoveCustomPowersToCompendium={handlers.handleMoveCustomPowersToCompendium}
+                      onMoveCustomPowersToCategory={handlers.handleMoveCustomPowersToCategory}
+                      onNotice={setTransientNotice}
+                    />
+                  </div>
+                ))}
+
+                {openSectionSet.has('meta') && (
+                  <div id="section-anchor-meta" className="scroll-mt-20">
+                    <EntrySectionPanel
+                      section="meta"
+                      eyebrow="Meta · Continuity & Knowledge"
+                      title="Meta"
+                      subtitle="Who will be affected by the choices and their knowledge about it?"
+                      {...commonEntryProps}
+                    />
+                  </div>
                 )}
 
-                {!activeCustomSectionId && (isAll || activeSection === 'meta') && (
-                  <EntrySectionPanel
-                    section="meta"
-                    eyebrow="Meta · Continuity & Knowledge"
-                    title="Meta"
-                    subtitle="Who will be affected by the choices and their knowledge about it?"
-                    {...commonEntryProps}
-                  />
+                {openSectionSet.has('difficulty') && (
+                  <div id="section-anchor-difficulty" className="scroll-mt-20">
+                    <DifficultySectionPanel
+                      state={buildState}
+                      groups={liveGroups}
+                      franchises={FRANCHISE_ORIGINS}
+                      onSelectDifficulty={handlers.handleSelectDifficulty}
+                      onToggleCustomEntry={handlers.handleToggleSectionEntry}
+                      onDeleteCustomEntry={handlers.handleDeleteCustomSectionEntry}
+                      onUpdateOverride={handlers.handleUpdateEntryOverride}
+                      onClearOverride={handlers.handleClearEntryOverride}
+                      onAddCustomSectionEntry={handlers.handleCreateCustomSectionEntry}
+                      onUpdateCustomSectionEntry={handlers.handleUpdateCustomSectionEntry}
+                    />
+                  </div>
                 )}
 
-                {!activeCustomSectionId && (isAll || activeSection === 'difficulty') && (
-                  <DifficultySectionPanel
-                    state={buildState}
-                    groups={liveGroups}
-                    franchises={FRANCHISE_ORIGINS}
-                    onSelectDifficulty={handlers.handleSelectDifficulty}
-                    onToggleCustomEntry={handlers.handleToggleSectionEntry}
-                    onDeleteCustomEntry={handlers.handleDeleteCustomSectionEntry}
-                    onUpdateOverride={handlers.handleUpdateEntryOverride}
-                    onClearOverride={handlers.handleClearEntryOverride}
-                    onAddCustomSectionEntry={handlers.handleCreateCustomSectionEntry}
-                    onUpdateCustomSectionEntry={handlers.handleUpdateCustomSectionEntry}
-                  />
+                {openSectionSet.has('scenario') && (
+                  <div id="section-anchor-scenario" className="scroll-mt-20">
+                    <ScenarioPanel
+                      state={buildState}
+                      groups={liveGroups}
+                      franchises={FRANCHISE_ORIGINS}
+                      onSelectScenario={handlers.handleSelectScenario}
+                      onToggleCustomEntry={handlers.handleToggleSectionEntry}
+                      onDeleteCustomEntry={handlers.handleDeleteCustomSectionEntry}
+                      onUpdateOverride={handlers.handleUpdateEntryOverride}
+                      onClearOverride={handlers.handleClearEntryOverride}
+                      onAddCustomSectionEntry={handlers.handleCreateCustomSectionEntry}
+                      onUpdateCustomSectionEntry={handlers.handleUpdateCustomSectionEntry}
+                    />
+                  </div>
                 )}
 
-                {!activeCustomSectionId && (isAll || activeSection === 'scenario') && (
-                  <ScenarioPanel
-                    state={buildState}
-                    groups={liveGroups}
-                    franchises={FRANCHISE_ORIGINS}
-                    onSelectScenario={handlers.handleSelectScenario}
-                    onToggleCustomEntry={handlers.handleToggleSectionEntry}
-                    onDeleteCustomEntry={handlers.handleDeleteCustomSectionEntry}
-                    onUpdateOverride={handlers.handleUpdateEntryOverride}
-                    onClearOverride={handlers.handleClearEntryOverride}
-                    onAddCustomSectionEntry={handlers.handleCreateCustomSectionEntry}
-                    onUpdateCustomSectionEntry={handlers.handleUpdateCustomSectionEntry}
-                  />
-                )}
-
-                {!activeCustomSectionId && (isAll || activeSection === 'character') && (
-                  <div className="space-y-6">
+                {openSectionSet.has('character') && (
+                  <div id="section-anchor-character" className="scroll-mt-20 space-y-6">
                     <EntrySectionPanel
                       section="character"
                       eyebrow="Character · Identity & Physiology"
@@ -282,7 +429,7 @@ function AppShell({
                       {...commonEntryProps}
                     />
 
-                    {isAll && !expandOriginsInAll ? (
+                    {isAllOpen && !expandOriginsInAll ? (
                       <div className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-[#CA8A04] bg-[#060910] p-5">
                         <div>
                           <p className="text-xs font-medium uppercase tracking-widest text-[#CA8A04]">
@@ -305,164 +452,222 @@ function AppShell({
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleSelectSection('character')}
+                            onClick={() => {
+                              setOpenState((prev) => ({
+                                ...prev,
+                                openSections: ['character'],
+                              }));
+                            }}
                             className="rounded border border-[#FACC15] bg-[#1B2B5C] px-4 py-2 text-xs font-semibold text-[#FACC15] hover:bg-[#1E3A8A]"
                           >
-                            Open Character Section
+                            Focus Character Section
                           </button>
                         </div>
                       </div>
                     ) : (
-                      <FranchiseOriginsView
-                        franchises={FRANCHISE_ORIGINS}
-                        state={buildState}
-                        groups={liveGroups}
-                        onSelectOrigin={(originId) => handlers.handleSelectOrigin(originId)}
-                        onUpdateOverride={handlers.handleUpdateEntryOverride}
-                        onClearOverride={handlers.handleClearEntryOverride}
-                      />
+                      <Suspense fallback={<LazyPanelFallback label="franchise origins" />}>
+                        <FranchiseOriginsView
+                          franchises={FRANCHISE_ORIGINS}
+                          state={buildState}
+                          groups={liveGroups}
+                          onSelectOrigin={(originId) => handlers.handleSelectOrigin(originId)}
+                          onUpdateOverride={handlers.handleUpdateEntryOverride}
+                          onClearOverride={handlers.handleClearEntryOverride}
+                        />
+                      </Suspense>
                     )}
                   </div>
                 )}
 
-                {!activeCustomSectionId && (isAll || activeSection === 'perks' || activeSection === 'drawbacks') && (
-                  <CompendiumView
-                    groups={liveGroups}
-                    franchises={FRANCHISE_ORIGINS}
-                    state={buildState}
-                    filters={filters}
-                    headingOverride={
-                      activeSection === 'perks'
-                        ? {
-                            sectionId: 'perks',
-                            eyebrow: 'Perks · Chapter Traits That Cost CP',
-                            title: 'Perks',
-                            subtitle: 'Things that help you and cost points.',
-                          }
-                        : activeSection === 'drawbacks'
-                        ? {
-                            sectionId: 'drawbacks',
-                            eyebrow: 'Drawbacks & Drawbacks Meta · Complications That Grant CP',
-                            title: 'Drawbacks',
-                            subtitle: 'Things that harm you but give you points.',
-                          }
-                        : undefined
-                    }
-                    onUpdateFilters={(next) =>
-                      setFilters((prev) => ({ ...prev, ...next }))
-                    }
-                    onToggleOption={handlers.handleToggleOption}
-                    onChangeRank={handlers.handleChangeRank}
-                    onChangeCustomInput={handlers.handleChangeCustomInput}
-                    onUpdateOverride={handlers.handleUpdateEntryOverride}
-                    onClearOverride={handlers.handleClearEntryOverride}
-                    onAddCustomOption={handlers.handleAddCustomOption}
-                    onAddCustomGroup={handlers.handleAddCustomGroup}
-                    onMoveCustomOptionsToGroup={handlers.handleMoveCustomOptionsToGroup}
-                  />
+                {compendiumOpen && (
+                  <div
+                    id={perksOpen ? 'section-anchor-perks' : 'section-anchor-drawbacks'}
+                    className="scroll-mt-20"
+                  >
+                    {perksOpen && drawbacksOpen && (
+                      <div id="section-anchor-drawbacks" className="scroll-mt-20" />
+                    )}
+                    <CompendiumView
+                      groups={liveGroups}
+                      franchises={FRANCHISE_ORIGINS}
+                      state={buildState}
+                      filters={filters}
+                      headingOverride={
+                        perksOpen && !drawbacksOpen
+                          ? {
+                              sectionId: 'perks',
+                              eyebrow: 'Perks · Chapter Traits That Cost CP',
+                              title: 'Perks',
+                              subtitle: 'Things that help you and cost points.',
+                            }
+                          : drawbacksOpen && !perksOpen
+                          ? {
+                              sectionId: 'drawbacks',
+                              eyebrow: 'Drawbacks & Drawbacks Meta · Complications That Grant CP',
+                              title: 'Drawbacks',
+                              subtitle: 'Things that harm you but give you points.',
+                            }
+                          : undefined
+                      }
+                      onUpdateFilters={(next) =>
+                        setFilters((prev) => ({ ...prev, ...next }))
+                      }
+                      onToggleOption={handlers.handleToggleOption}
+                      onTogglePower={handlers.handleTogglePower}
+                      onChangeRank={handlers.handleChangeRank}
+                      onChangeCustomInput={handlers.handleChangeCustomInput}
+                      onUpdateOverride={handlers.handleUpdateEntryOverride}
+                      onClearOverride={handlers.handleClearEntryOverride}
+                      onAddCustomOption={handlers.handleAddCustomOption}
+                      onAddCustomGroup={handlers.handleAddCustomGroup}
+                      onMoveCustomOptionsToGroup={handlers.handleMoveCustomOptionsToGroup}
+                      onMoveCustomOptionsToPowers={handlers.handleMoveCustomOptionsToPowers}
+                      onMoveCustomPowersToCompendium={handlers.handleMoveCustomPowersToCompendium}
+                      onMoveCustomPowersToCategory={handlers.handleMoveCustomPowersToCategory}
+                      onNotice={setTransientNotice}
+                    />
+                  </div>
                 )}
 
-                {!activeCustomSectionId && (isAll || activeSection === 'powers-origin') && (
-                  <EntrySectionPanel
-                    section="powers-origin"
-                    eyebrow="Powers Origin · Source Conduit"
-                    title="Powers Origin"
-                    subtitle="What is giving you your powers?"
-                    {...commonEntryProps}
-                  />
+                {openSectionSet.has('powers-origin') && (
+                  <div id="section-anchor-powers-origin" className="scroll-mt-20">
+                    <EntrySectionPanel
+                      section="powers-origin"
+                      eyebrow="Powers Origin · Source Conduit"
+                      title="Powers Origin"
+                      subtitle="What is giving you your powers?"
+                      {...commonEntryProps}
+                    />
+                  </div>
                 )}
 
-                {!activeCustomSectionId && (isAll || activeSection === 'powers') && (
-                  <PowersView
-                    groups={liveGroups}
-                    franchises={FRANCHISE_ORIGINS}
-                    state={buildState}
-                    onTogglePower={handlers.handleTogglePower}
-                    onToggleCustomEntry={handlers.handleToggleSectionEntry}
-                    onDeleteCustomEntry={handlers.handleDeleteCustomSectionEntry}
-                    onUpdateOverride={handlers.handleUpdateEntryOverride}
-                    onClearOverride={handlers.handleClearEntryOverride}
-                    onAddCustomSectionEntry={handlers.handleCreateCustomSectionEntry}
-                    onUpdateCustomSectionEntry={handlers.handleUpdateCustomSectionEntry}
-                    onMoveCustomPowersToCategory={handlers.handleMoveCustomPowersToCategory}
-                  />
+                {openSectionSet.has('powers') && (
+                  <div id="section-anchor-powers" className="scroll-mt-20">
+                    <Suspense fallback={<LazyPanelFallback label="powers catalog" />}>
+                      <PowersView
+                        groups={liveGroups}
+                        franchises={FRANCHISE_ORIGINS}
+                        state={buildState}
+                        onTogglePower={handlers.handleTogglePower}
+                        onToggleOption={handlers.handleToggleOption}
+                        onChangeRank={handlers.handleChangeRank}
+                        onChangeCustomInput={handlers.handleChangeCustomInput}
+                        onToggleCustomEntry={handlers.handleToggleSectionEntry}
+                        onDeleteCustomEntry={handlers.handleDeleteCustomSectionEntry}
+                        onUpdateOverride={handlers.handleUpdateEntryOverride}
+                        onClearOverride={handlers.handleClearEntryOverride}
+                        onAddCustomSectionEntry={handlers.handleCreateCustomSectionEntry}
+                        onUpdateCustomSectionEntry={handlers.handleUpdateCustomSectionEntry}
+                        onMoveCustomPowersToCategory={handlers.handleMoveCustomPowersToCategory}
+                        onMoveCustomOptionsToPowers={handlers.handleMoveCustomOptionsToPowers}
+                        onMoveCustomPowersToCompendium={handlers.handleMoveCustomPowersToCompendium}
+                        onMoveCustomOptionsToGroup={handlers.handleMoveCustomOptionsToGroup}
+                        onNotice={setTransientNotice}
+                      />
+                    </Suspense>
+                  </div>
                 )}
 
-                {!activeCustomSectionId && (isAll || activeSection === 'skills') && (
-                  <EntrySectionPanel
-                    section="skills"
-                    eyebrow="Skills · Neural Matrix Imprints"
-                    title="Skills"
-                    subtitle="Skills that you can have uploaded to your brain like the Matrix."
-                    {...commonEntryProps}
-                  />
+                {openSectionSet.has('skills') && (
+                  <div id="section-anchor-skills" className="scroll-mt-20">
+                    <EntrySectionPanel
+                      section="skills"
+                      eyebrow="Skills · Neural Matrix Imprints"
+                      title="Skills"
+                      subtitle="Skills that you can have uploaded to your brain like the Matrix."
+                      {...commonEntryProps}
+                    />
+                  </div>
                 )}
 
-                {!activeCustomSectionId && (isAll || activeSection === 'items') && (
-                  <EntrySectionPanel
-                    section="items"
-                    eyebrow="Items · Equipment & Regalia"
-                    title="Items"
-                    subtitle="Costume and Items."
-                    {...commonEntryProps}
-                  />
+                {openSectionSet.has('items') && (
+                  <div id="section-anchor-items" className="scroll-mt-20">
+                    <EntrySectionPanel
+                      section="items"
+                      eyebrow="Items · Equipment & Regalia"
+                      title="Items"
+                      subtitle="Costume and Items."
+                      {...commonEntryProps}
+                    />
+                  </div>
                 )}
 
-                {!activeCustomSectionId && (isAll || activeSection === 'companions') && (
-                  <EntrySectionPanel
-                    section="companions"
-                    eyebrow="Companions · Allies & Entourage"
-                    title="Companions"
-                    subtitle="Companions."
-                    {...commonEntryProps}
-                  />
+                {openSectionSet.has('companions') && (
+                  <div id="section-anchor-companions" className="scroll-mt-20">
+                    <EntrySectionPanel
+                      section="companions"
+                      eyebrow="Companions · Allies & Entourage"
+                      title="Companions"
+                      subtitle="Companions."
+                      {...commonEntryProps}
+                    />
+                  </div>
                 )}
 
-                {!activeCustomSectionId && (isAll || activeSection === 'missions') && (
-                  <EntrySectionPanel
-                    section="missions"
-                    eyebrow="Missions · Optional Challenges"
-                    title="Missions"
-                    subtitle="Those are challenges you can take to make your story more interesting if you want."
-                    {...commonEntryProps}
-                  />
+                {openSectionSet.has('missions') && (
+                  <div id="section-anchor-missions" className="scroll-mt-20">
+                    <EntrySectionPanel
+                      section="missions"
+                      eyebrow="Missions · Optional Challenges"
+                      title="Missions"
+                      subtitle="Those are challenges you can take to make your story more interesting if you want."
+                      {...commonEntryProps}
+                    />
+                  </div>
                 )}
 
-                {!activeCustomSectionId && (isAll || activeSection === 'setting') && (
-                  <SettingPanel
-                    state={buildState}
-                    groups={liveGroups}
-                    franchises={FRANCHISE_ORIGINS}
-                    activeOriginLabel={activeOriginLabel}
-                    onToggleSettingModifier={handlers.handleToggleSettingModifier}
-                    onToggleCustomEntry={handlers.handleToggleSectionEntry}
-                    onDeleteCustomEntry={handlers.handleDeleteCustomSectionEntry}
-                    onOpenCharacterOrigins={() => handleSelectSection('character')}
-                    onUpdateOverride={handlers.handleUpdateEntryOverride}
-                    onClearOverride={handlers.handleClearEntryOverride}
-                    onAddCustomSectionEntry={handlers.handleCreateCustomSectionEntry}
-                    onUpdateCustomSectionEntry={handlers.handleUpdateCustomSectionEntry}
-                  />
+                {openSectionSet.has('setting') && (
+                  <div id="section-anchor-setting" className="scroll-mt-20">
+                    <Suspense fallback={<LazyPanelFallback label="setting modifiers" />}>
+                      <SettingPanel
+                        state={buildState}
+                        groups={liveGroups}
+                        franchises={FRANCHISE_ORIGINS}
+                        activeOriginLabel={activeOriginLabel}
+                        onToggleSettingModifier={handlers.handleToggleSettingModifier}
+                        onToggleCustomEntry={handlers.handleToggleSectionEntry}
+                        onDeleteCustomEntry={handlers.handleDeleteCustomSectionEntry}
+                        onOpenCharacterOrigins={() => ensureSectionOpen('character')}
+                        onUpdateOverride={handlers.handleUpdateEntryOverride}
+                        onClearOverride={handlers.handleClearEntryOverride}
+                        onAddCustomSectionEntry={handlers.handleCreateCustomSectionEntry}
+                        onUpdateCustomSectionEntry={handlers.handleUpdateCustomSectionEntry}
+                      />
+                    </Suspense>
+                  </div>
+                )}
+
+                {openSections.length === 0 && openCustomHubGroups.length === 0 && (
+                  <div className="rounded-md border border-[#856414]/60 bg-[#060910] p-8 text-center">
+                    <p className="font-display text-xl font-semibold text-[#FACC15]">
+                      No sections open
+                    </p>
+                    <p className="mt-1 text-xs text-[#CBD5E1]">
+                      Click any section tile above (or ALL) to open one or more sections together.
+                    </p>
+                  </div>
                 )}
               </>
             )}
 
             {activeWorkspace === 'forge' && (
-              <CustomForgeView
-                baseGroups={mergedGroups}
-                customGroups={standaloneCustomGroups}
-                customSectionEntries={buildState.customSectionEntries}
-                onAddCustomOption={handlers.handleAddCustomOption}
-                onAddCustomGroup={handlers.handleAddCustomGroup}
-                onRemoveCustomGroup={handlers.handleRemoveCustomGroup}
-                onUpdateCustomOption={handlers.handleUpdateCustomOption}
-                onDeleteCustomOption={handlers.handleDeleteCustomOption}
-                onCreateCustomSectionEntry={handlers.handleCreateCustomSectionEntry}
-                onUpdateCustomSectionEntry={handlers.handleUpdateCustomSectionEntry}
-                onDeleteCustomSectionEntry={handlers.handleDeleteCustomSectionEntry}
-                onMoveCustomOption={handlers.handleMoveCustomOption}
-                onMoveCustomSectionEntry={handlers.handleMoveCustomSectionEntry}
-              />
+              <Suspense fallback={<LazyPanelFallback label="custom forge" />}>
+                <CustomForgeView
+                  baseGroups={mergedGroups}
+                  customGroups={standaloneCustomGroups}
+                  customSectionEntries={buildState.customSectionEntries}
+                  onAddCustomOption={handlers.handleAddCustomOption}
+                  onAddCustomGroup={handlers.handleAddCustomGroup}
+                  onRemoveCustomGroup={handlers.handleRemoveCustomGroup}
+                  onUpdateCustomOption={handlers.handleUpdateCustomOption}
+                  onDeleteCustomOption={handlers.handleDeleteCustomOption}
+                  onCreateCustomSectionEntry={handlers.handleCreateCustomSectionEntry}
+                  onUpdateCustomSectionEntry={handlers.handleUpdateCustomSectionEntry}
+                  onDeleteCustomSectionEntry={handlers.handleDeleteCustomSectionEntry}
+                  onMoveCustomOption={handlers.handleMoveCustomOption}
+                  onMoveCustomSectionEntry={handlers.handleMoveCustomSectionEntry}
+                />
+              </Suspense>
             )}
 
             {activeWorkspace === 'summary' && (
@@ -479,7 +684,7 @@ function AppShell({
                 onClearOrigin={(originId) => handlers.handleSelectOrigin(originId ?? null)}
                 onClearScenario={() => handlers.handleSelectScenario(null)}
                 onOpenExport={() => setExportOpen(true)}
-                onNavigateSection={handleSelectSection}
+                onNavigateSection={ensureSectionOpen}
               />
             )}
           </div>
@@ -501,10 +706,10 @@ function AppShell({
                   onClearScenario={() => handlers.handleSelectScenario(null)}
                   onResetBuild={handlers.handleResetBuild}
                   onOpenExport={() => setExportOpen(true)}
-                  onOpenDifficulty={() => handleSelectSection('difficulty')}
-                  onOpenScenario={() => handleSelectSection('scenario')}
-                  onOpenCharacter={() => handleSelectSection('character')}
-                  onOpenPowersOrigin={() => handleSelectSection('powers-origin')}
+                  onOpenDifficulty={() => ensureSectionOpen('difficulty')}
+                  onOpenScenario={() => ensureSectionOpen('scenario')}
+                  onOpenCharacter={() => ensureSectionOpen('character')}
+                  onOpenPowersOrigin={() => ensureSectionOpen('powers-origin')}
                   onOpenSummary={() => setActiveWorkspace('summary')}
                 />
               </div>
@@ -548,31 +753,43 @@ function AppShell({
         </div>
       </div>
 
-      <ExportSheetModal
-        isOpen={exportOpen}
-        state={buildState}
-        groups={liveGroups}
-        franchises={FRANCHISE_ORIGINS}
-        onClose={() => setExportOpen(false)}
-        onImportState={handlers.handleImportBuildState}
-      />
+      {exportOpen && (
+        <Suspense fallback={null}>
+          <ExportSheetModal
+            isOpen={exportOpen}
+            state={buildState}
+            groups={liveGroups}
+            franchises={FRANCHISE_ORIGINS}
+            onClose={() => setExportOpen(false)}
+            onImportState={handlers.handleImportBuildState}
+          />
+        </Suspense>
+      )}
 
-      <EditsBackupModal
-        isOpen={backupOpen}
-        slice={editsSlice}
-        onImport={handlers.handleImportEditsSlice}
-        onClose={() => setBackupOpen(false)}
-      />
+      {backupOpen && (
+        <Suspense fallback={null}>
+          <EditsBackupModal
+            isOpen={backupOpen}
+            slice={editsSlice}
+            onImport={handlers.handleImportEditsSlice}
+            onClose={() => setBackupOpen(false)}
+          />
+        </Suspense>
+      )}
 
-      <IdRegistryModal
-        isOpen={idModalMode !== null}
-        mode={idModalMode ?? 'list'}
-        state={buildState}
-        groups={liveGroups}
-        onClose={() => setIdModalMode(null)}
-        onRenameCustomSectionEntry={handlers.handleRenameCustomSectionEntry}
-        onRenameCustomOption={handlers.handleRenameCustomOption}
-      />
+      {idModalMode !== null && (
+        <Suspense fallback={null}>
+          <IdRegistryModal
+            isOpen={idModalMode !== null}
+            mode={idModalMode}
+            state={buildState}
+            groups={liveGroups}
+            onClose={() => setIdModalMode(null)}
+            onRenameCustomSectionEntry={handlers.handleRenameCustomSectionEntry}
+            onRenameCustomOption={handlers.handleRenameCustomOption}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

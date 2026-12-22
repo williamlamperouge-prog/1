@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Check, Copy, Download, Upload, X } from 'lucide-react';
 import type { BuildState, CyoaGroup, FranchiseEntry } from '../types/cyoa';
 import { exportBuildMarkdown } from '../utils/cyoaEngine';
+import { ModalShell } from './ModalShell';
 
 interface ExportSheetModalProps {
   isOpen: boolean;
@@ -124,14 +125,13 @@ export const ExportSheetModal: React.FC<ExportSheetModalProps> = ({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="export-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      ariaLabelledBy="export-modal-title"
+      panelClassName="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-md border border-[#CA8A04] bg-[#060910] p-6 shadow-2xl"
     >
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-md border border-[#CA8A04] bg-[#060910] p-6 shadow-2xl">
-        <div className="flex items-start justify-between gap-4 border-b border-[#856414]/50 pb-4">
+      <div className="flex items-start justify-between gap-4 border-b border-[#856414]/50 pb-4">
           <div>
             <h2
               id="export-modal-title"
@@ -216,7 +216,6 @@ export const ExportSheetModal: React.FC<ExportSheetModalProps> = ({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 };

@@ -62,7 +62,7 @@ describe('CardImageSlot & Show Card Images toggle', () => {
     );
 
     fireEvent.click(screen.getByTestId('card-image-empty-test-slot-url'));
-    expect(screen.getByTestId('card-image-modal')).toBeTruthy();
+    expect(await screen.findByTestId('card-image-modal')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('tab', { name: /Image URL/i }));
     fireEvent.change(screen.getByTestId('card-image-url-input'), {

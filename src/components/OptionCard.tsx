@@ -1,27 +1,19 @@
 import React from 'react';
 import { Lock, Minus, Plus, Check, RotateCcw } from 'lucide-react';
-import type { CyoaOption, CyoaTag, EntryOverride } from '../types/cyoa';
-import { formatCpDelta, formatRankEditValue, parseCpInput, parsePrerequisitesInput, parseRankEditValue } from '../utils/cyoaEngine';
+import type { CyoaOption, EntryOverride } from '../types/cyoa';
+import { formatCpDelta, formatRankEditValue, parseRankEditValue } from '../utils/cyoaEngine';
 import { InlineEditField } from './InlineEditField';
-import { CardDescription } from './CardDescription';
+import {
+  CardCpField,
+  CardDescriptionField,
+  CardPrerequisitesField,
+  CardTagField,
+  CardTitleField,
+  CardUniverseField,
+} from './EditableCardFields';
 import { CardImageSlot } from './CardImageSlot';
 import { useUiPreferences } from './UiPreferences';
 import { formatRequirementFailure } from '../utils/prereqLogic';
-
-const PRIMARY_TAG_OPTIONS: CyoaTag[] = [
-  'Mental',
-  'Physical',
-  'Wardrobe',
-  'Enemy',
-  'Movement',
-  'Social',
-  'Behaviour',
-  'Species',
-  'Power',
-  'Device',
-  'System',
-  'Meta Perk',
-];
 
 interface OptionCardProps {
   option: CyoaOption;
@@ -56,13 +48,12 @@ export const OptionCard: React.FC<OptionCardProps> = ({
   onUpdateOverride,
   onClearOverride,
 }) => {
-  const { showEditor, showPrerequisites, lockCardEditing } = useUiPreferences();
+  const { showEditor, lockCardEditing } = useUiPreferences();
   const canEditCard = showEditor && !lockCardEditing;
   const isMultiRank = Boolean(option.maxRank && option.maxRank > 1);
   const effectiveDelta = option.cpDelta * (isSelected && isMultiRank ? rank : 1);
   const primaryTag = option.tags[0] ?? 'System';
   const secondaryTags = option.tags.slice(1);
-  const requiresValue = (option.requires ?? []).join(', ');
   const failureReason = formatRequirementFailure({
     missing: missingRequirements,
     forbidden: forbiddenRequirements,
@@ -96,130 +87,53 @@ export const OptionCard: React.FC<OptionCardProps> = ({
         />
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#CBD5E1]">
           <div className="flex flex-wrap items-center gap-1.5">
-            {onUpdateOverride ? (
-              <InlineEditField
-                testId={`edit-universe-${option.id}`}
-                value={option.universe}
-                fieldLabel="Universe / Setting"
-                mode="text"
-                placeholder="e.g., Universal, Worm"
-                onCommit={(nextVal) =>
-                  onUpdateOverride(option.id, { universe: nextVal })
-                }
-              />
-            ) : (
-              <span>{option.universe}</span>
-            )}
+            <CardUniverseField
+              testId={`edit-universe-${option.id}`}
+              value={option.universe}
+              editable={Boolean(onUpdateOverride)}
+              onCommit={(nextVal) => onUpdateOverride?.(option.id, { universe: nextVal })}
+            />
             <span aria-hidden="true">·</span>
-            {onUpdateOverride ? (
-              <InlineEditField
-                testId={`edit-tag-${option.id}`}
-                value={primaryTag}
-                fieldLabel="Primary Tag"
-                mode="tag-select"
-                selectOptions={PRIMARY_TAG_OPTIONS}
-                onCommit={(nextVal) =>
-                  onUpdateOverride(option.id, { primaryTag: nextVal })
-                }
-              />
-            ) : (
-              <span>{primaryTag}</span>
-            )}
+            <CardTagField
+              testId={`edit-tag-${option.id}`}
+              value={primaryTag}
+              editable={Boolean(onUpdateOverride)}
+              onCommit={(nextVal) => onUpdateOverride?.(option.id, { primaryTag: nextVal })}
+            />
             {secondaryTags.length > 0 && (
               <span>/ {secondaryTags.join(' / ')}</span>
             )}
           </div>
           <span className={`font-mono text-xs font-semibold whitespace-nowrap ${costToneClass}`}>
-            {onUpdateOverride ? (
-              <InlineEditField
-                testId={`edit-cp-${option.id}`}
-                value={String(option.cpDelta)}
-                fieldLabel="Choice Points"
-                mode="text"
-                placeholder="-10 cost or 10 gain"
-                inputClassName="w-24 font-mono text-xs text-[#FACC15]"
-                renderDisplay={() => (
-                  <>
-                    {formatCpDelta(effectiveDelta)}
-                    {isMultiRank && !isSelected ? ' / rank' : ''}
-                  </>
-                )}
-                onCommit={(nextVal) => {
-                  const parsed = parseCpInput(nextVal);
-                  if (parsed !== null) {
-                    onUpdateOverride(option.id, { cpDelta: parsed });
-                  }
-                }}
-              />
-            ) : (
-              <>
-                {formatCpDelta(effectiveDelta)}
-                {isMultiRank && !isSelected ? ' / rank' : ''}
-              </>
-            )}
+            <CardCpField
+              testId={`edit-cp-${option.id}`}
+              cpDelta={option.cpDelta}
+              displayLabel={`${formatCpDelta(effectiveDelta)}${isMultiRank && !isSelected ? ' / rank' : ''}`}
+              editable={Boolean(onUpdateOverride)}
+              onCommit={(parsed) => onUpdateOverride?.(option.id, { cpDelta: parsed })}
+            />
           </span>
         </div>
 
         <h3 className="font-display mt-2 text-2xl font-semibold leading-snug text-[#FACC15]">
-          {onUpdateOverride ? (
-            <InlineEditField
-              testId={`edit-title-${option.id}`}
-              value={option.title}
-              fieldLabel="Title"
-              mode="text"
-              displayClassName="block"
-              inputClassName="font-display text-lg font-semibold text-[#FACC15]"
-              onCommit={(nextVal) => onUpdateOverride(option.id, { title: nextVal })}
-            />
-          ) : (
-            option.title
-          )}
+          <CardTitleField
+            testId={`edit-title-${option.id}`}
+            value={option.title}
+            editable={Boolean(onUpdateOverride)}
+            onCommit={(nextVal) => onUpdateOverride?.(option.id, { title: nextVal })}
+          />
         </h3>
 
         <div className="mt-1 text-xs">
-          {onUpdateOverride ? (
-            <InlineEditField
-              testId={`edit-prereq-${option.id}`}
-              value={requiresValue}
-              fieldLabel="Prerequisites"
-              mode="text"
-              allowEmpty
-              placeholder="Comma-separated (empty = none)"
-              displayClassName={
-                requiresValue
-                  ? 'font-medium text-[#FB923C]'
-                  : 'text-[#94A3B8]'
-              }
-              renderDisplay={() =>
-                requiresValue ? (
-                  <>
-                    Requires: {requiresValue}
-                    {!requirementsMet && failureReason
-                      ? ` (Locked — ${failureReason})`
-                      : ' (Unlocked)'}
-                  </>
-                ) : (
-                  'Prerequisites: None'
-                )
-              }
-              onCommit={(nextVal) =>
-                onUpdateOverride(option.id, {
-                  requires: parsePrerequisitesInput(nextVal),
-                })
-              }
-            />
-          ) : (
-            showPrerequisites &&
-            option.requires &&
-            option.requires.length > 0 && (
-              <p className="font-medium text-[#FB923C]">
-                Requires: {option.requires.join(', ')}
-                {!requirementsMet && failureReason
-                  ? ` (Locked — ${failureReason})`
-                  : ' (Unlocked)'}
-              </p>
-            )
-          )}
+          <CardPrerequisitesField
+            testId={`edit-prereq-${option.id}`}
+            requires={option.requires}
+            editable={Boolean(onUpdateOverride)}
+            locked={!requirementsMet}
+            failureReason={failureReason}
+            showUnlockedBadge
+            onCommit={(parsed) => onUpdateOverride?.(option.id, { requires: parsed })}
+          />
         </div>
 
         {onUpdateOverride && (canEditCard || isMultiRank) && (
@@ -258,29 +172,13 @@ export const OptionCard: React.FC<OptionCardProps> = ({
         )}
 
         <div className="mt-2.5 text-sm leading-relaxed text-[#E5E7EB]">
-          {onUpdateOverride ? (
-            <InlineEditField
-              testId={`edit-description-${option.id}`}
-              value={option.description}
-              fieldLabel="Description"
-              mode="textarea"
-              block
-              renderDisplay={() =>
-                option.description ? (
-                  <CardDescription text={option.description} />
-                ) : canEditCard ? (
-                  <p className="italic text-[#64748B]">
-                    Double-click to add a description
-                  </p>
-                ) : null
-              }
-              onCommit={(nextVal) =>
-                onUpdateOverride(option.id, { description: nextVal })
-              }
-            />
-          ) : (
-            <CardDescription text={option.description} />
-          )}
+          <CardDescriptionField
+            testId={`edit-description-${option.id}`}
+            value={option.description}
+            editable={Boolean(onUpdateOverride)}
+            canEditCard={canEditCard}
+            onCommit={(nextVal) => onUpdateOverride?.(option.id, { description: nextVal })}
+          />
         </div>
 
         {isMultiRank && isSelected && (

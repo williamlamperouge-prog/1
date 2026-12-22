@@ -1,9 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Lock, Plus, RotateCcw, Search } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Plus, RotateCcw, Search } from 'lucide-react';
 import type {
   BuildState,
   CyoaGroup,
-  CyoaTag,
+  CyoaOption,
   EntryOverride,
   FranchiseEntry,
   PowerCategory,
@@ -19,25 +19,25 @@ import {
 import {
   applyPowerOverride,
   areRequirementsMet,
-  buildOptionIndex,
-  collectAllSelectedEntryIds,
-  formatCpDelta,
-  getActiveOrigins,
-  parseCpInput,
-  parsePrerequisitesInput,
   combineGroups,
 } from '../utils/cyoaEngine';
 import {
-  clearCardContainers,
   insertCardIdAt,
   insertCardIdsAt,
-  loadCardContainers,
-  loadCardOrder,
   mergeCardOrder,
   removeCardIdsFromOrder,
-  setCardContainers,
-  subscribeCardOrder,
 } from '../utils/cardOrder';
+import {
+  CATALOG_DRAG_SCOPE,
+  clearCatalogMovesForSide,
+  countCatalogMovesForSide,
+  formatCompendiumToken,
+  formatOopToken,
+  formatPowerToken,
+  parseCatalogToken,
+  setCatalogCardTargets,
+  useCatalogContainers,
+} from '../utils/catalogTransfers';
 import {
   addCustomSection,
   loadCustomSections,
@@ -50,36 +50,25 @@ import {
   sectionOverrideKey,
   type CustomSectionRecord,
 } from '../utils/sectionLayout';
+import { matchesSearchFields, selectFilteredPowers } from '../utils/filterSelectors';
+import { useCatalogSelectionContext } from '../hooks/useCatalogSelectors';
+import { usePersistedSectionOrder } from '../hooks/usePersistedSectionOrder';
+import { CatalogSectionHeader } from './catalog/CatalogSectionHeader';
+import { CategoryMatrixHeader } from './catalog/CategoryMatrixHeader';
+import { PowerOptionCard } from './catalog/PowerOptionCard';
 import { CustomSectionEntryCard } from './CustomSectionEntryCard';
+import { OptionCard } from './OptionCard';
 import { InlineEditField } from './InlineEditField';
 import { InsertSectionStrip } from './InsertSectionStrip';
-import { CardDescription } from './CardDescription';
 import { ReorderableCardGrid, type CrossGridDropPayload } from './ReorderableCardGrid';
 import { QuickAddChoiceModal, type QuickAddDraft } from './QuickAddChoiceModal';
 import { QuickAddSectionModal, type QuickAddSectionDraft } from './QuickAddSectionModal';
 import { useUiPreferences } from './UiPreferences';
-import { CardImageSlot } from './CardImageSlot';
 import {
   LockStateFilterBar,
   matchesLockStateFilter,
   type LockStateFilter,
 } from './LockStateFilterBar';
-import { formatRequirementFailure } from '../utils/prereqLogic';
-
-const PRIMARY_TAG_OPTIONS: CyoaTag[] = [
-  'Power',
-  'Mental',
-  'Physical',
-  'Wardrobe',
-  'Enemy',
-  'Movement',
-  'Social',
-  'Behaviour',
-  'Species',
-  'Device',
-  'System',
-  'Meta Perk',
-];
 
 function isInteractiveChild(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -91,6 +80,9 @@ interface PowersViewProps {
   franchises: FranchiseEntry[];
   state: BuildState;
   onTogglePower: (powerId: string) => void;
+  onToggleOption?: (optionId: string) => void;
+  onChangeRank?: (optionId: string, rank: number) => void;
+  onChangeCustomInput?: (optionId: string, value: string) => void;
   onToggleCustomEntry: (entryId: string) => void;
   onDeleteCustomEntry: (entryId: string) => void;
   onUpdateOverride: (entryId: string, patch: Partial<EntryOverride>) => void;
@@ -98,6 +90,10 @@ interface PowersViewProps {
   onAddCustomSectionEntry?: (entry: SectionEntryOption) => void;
   onUpdateCustomSectionEntry?: (entry: SectionEntryOption) => void;
   onMoveCustomPowersToCategory?: (entryIds: string[], targetCategory: string) => void;
+  onMoveCustomOptionsToPowers?: (optionIds: string[], targetCategory: string) => void;
+  onMoveCustomPowersToCompendium?: (entryIds: string[], targetGroupId: string) => void;
+  onMoveCustomOptionsToGroup?: (optionIds: string[], targetGroupId: string) => void;
+  onNotice?: (message: string) => void;
 }
 
 interface UnifiedCategoryMeta {
@@ -111,6 +107,9 @@ export const PowersView: React.FC<PowersViewProps> = ({
   franchises,
   state,
   onTogglePower,
+  onToggleOption,
+  onChangeRank,
+  onChangeCustomInput,
   onToggleCustomEntry,
   onDeleteCustomEntry,
   onUpdateOverride,
@@ -118,9 +117,12 @@ export const PowersView: React.FC<PowersViewProps> = ({
   onAddCustomSectionEntry,
   onUpdateCustomSectionEntry,
   onMoveCustomPowersToCategory,
+  onMoveCustomOptionsToPowers,
+  onMoveCustomPowersToCompendium,
+  onMoveCustomOptionsToGroup,
+  onNotice,
 }) => {
-  const { showEditor, showQuickAdd, lockCardEditing } = useUiPreferences();
-  const canEditCard = showEditor && !lockCardEditing;
+  const { showQuickAdd } = useUiPreferences();
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [selectedOopSection, setSelectedOopSection] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -142,39 +144,28 @@ export const PowersView: React.FC<PowersViewProps> = ({
   const [customOopSecs, setCustomOopSecs] = useState<CustomSectionRecord[]>(() =>
     loadCustomSections('oop')
   );
-  const [powerCatOrder, setPowerCatOrder] = useState<string[]>(() =>
-    loadCardOrder(SECTION_ORDER_KEYS.powers)
-  );
-  const [oopSecOrder, setOopSecOrder] = useState<string[]>(() =>
-    loadCardOrder(SECTION_ORDER_KEYS.oop)
-  );
+  const [powerCatOrder] = usePersistedSectionOrder(SECTION_ORDER_KEYS.powers);
+  const [oopSecOrder] = usePersistedSectionOrder(SECTION_ORDER_KEYS.oop);
 
-  const [cardContainers, setCardContainersState] = useState<Record<string, string>>(() =>
-    loadCardContainers('powers')
-  );
-  const [oopContainers, setOopContainersState] = useState<Record<string, string>>(() =>
-    loadCardContainers('oop')
-  );
+  const catalogContainers = useCatalogContainers();
 
-  useEffect(() => {
-    setPowerCatOrder(loadCardOrder(SECTION_ORDER_KEYS.powers));
-    setOopSecOrder(loadCardOrder(SECTION_ORDER_KEYS.oop));
-    return subscribeCardOrder((key) => {
-      if (key === SECTION_ORDER_KEYS.powers) {
-        setPowerCatOrder(loadCardOrder(SECTION_ORDER_KEYS.powers));
-      } else if (key === SECTION_ORDER_KEYS.oop) {
-        setOopSecOrder(loadCardOrder(SECTION_ORDER_KEYS.oop));
-      }
-    });
-  }, []);
+  const selectionCtx = useCatalogSelectionContext(state, groups, franchises);
+  const { optionIndex, activeOrigins: activeOrigin, entryIds } = selectionCtx;
 
-  const allGroups = useMemo(
+  const combinedGroups = useMemo(
     () => combineGroups(groups, state.customGroups),
     [groups, state.customGroups]
   );
-  const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
-  const activeOrigin = getActiveOrigins(state, franchises);
-  const entryIds = collectAllSelectedEntryIds(state);
+
+  const customOptionIdSet = useMemo(() => {
+    const set = new Set<string>();
+    for (const g of state.customGroups) {
+      for (const opt of g.options) {
+        set.add(opt.id);
+      }
+    }
+    return set;
+  }, [state.customGroups]);
 
   const allPowerCategories = useMemo<UnifiedCategoryMeta[]>(() => {
     const merged: UnifiedCategoryMeta[] = [
@@ -202,13 +193,28 @@ export const PowersView: React.FC<PowersViewProps> = ({
     [allOopSections]
   );
 
-  const homeCategoryByPowerId = useMemo(() => {
+  const homeTokenMap = useMemo(() => {
     const map = new Map<string, string>();
     for (const p of POWER_OPTIONS) {
-      map.set(p.id, p.category);
+      const overridden = applyPowerOverride(p, state.entryOverrides);
+      if (p.category === 'Objects of Power') {
+        map.set(
+          p.id,
+          formatOopToken(classifyObjectOfPowerSection(overridden.title, overridden.description))
+        );
+      } else {
+        map.set(p.id, formatPowerToken(p.category));
+      }
+    }
+    for (const g of combinedGroups) {
+      for (const opt of g.options) {
+        if (!customOptionIdSet.has(opt.id)) {
+          map.set(opt.id, formatCompendiumToken(g.id));
+        }
+      }
     }
     return map;
-  }, []);
+  }, [combinedGroups, customOptionIdSet, state.entryOverrides]);
 
   const customPowerEntries = useMemo(
     () => state.customSectionEntries.filter((e) => e.section === 'powers'),
@@ -220,39 +226,133 @@ export const PowersView: React.FC<PowersViewProps> = ({
     [customPowerEntries]
   );
 
-  const effectivePowers = useMemo(
-    () =>
-      POWER_OPTIONS.map((p) => {
-        const overridden = applyPowerOverride(p, state.entryOverrides);
-        const movedCat = cardContainers[p.id];
-        if (movedCat && validCategoryIds.has(movedCat) && movedCat !== p.category) {
-          return { ...overridden, category: movedCat as PowerCategory };
-        }
-        return overridden;
-      }),
-    [state.entryOverrides, cardContainers, validCategoryIds]
-  );
-
-  const homeOopByEntryId = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const p of effectivePowers) {
-      if (p.category === 'Objects of Power') {
-        map.set(p.id, classifyObjectOfPowerSection(p.title, p.description));
+  const effectivePowers = useMemo(() => {
+    const result: PowerOption[] = [];
+    for (const p of POWER_OPTIONS) {
+      const overridden = applyPowerOverride(p, state.entryOverrides);
+      const parsed = parseCatalogToken(catalogContainers[p.id]);
+      if (parsed?.surface === 'compendium') {
+        // Moved out into Compendium; omit from PowersView.
+        continue;
       }
+      if (parsed?.surface === 'oop' && validOopSectionIds.has(parsed.containerId)) {
+        result.push({ ...overridden, category: 'Objects of Power' });
+        continue;
+      }
+      if (
+        parsed?.surface === 'powers' &&
+        validCategoryIds.has(parsed.containerId) &&
+        parsed.containerId !== p.category
+      ) {
+        result.push({ ...overridden, category: parsed.containerId as PowerCategory });
+        continue;
+      }
+      result.push(overridden);
     }
-    for (const e of customPowerEntries) {
-      if (e.category === 'Objects of Power') {
-        map.set(e.id, classifyObjectOfPowerSection(e.title, e.description));
-      } else if (e.category && validOopSectionIds.has(e.category)) {
-        map.set(e.id, e.category);
+    return result;
+  }, [state.entryOverrides, catalogContainers, validCategoryIds, validOopSectionIds]);
+
+  const movedOptionsByToken = useMemo(() => {
+    const map = new Map<string, CyoaOption[]>();
+    const q = searchQuery.trim();
+    for (const g of combinedGroups) {
+      for (const rawOpt of g.options) {
+        if (customOptionIdSet.has(rawOpt.id)) continue;
+        const parsed = parseCatalogToken(catalogContainers[rawOpt.id]);
+        if (!parsed) continue;
+        let token: string | null = null;
+        if (
+          parsed.surface === 'powers' &&
+          parsed.containerId !== 'Objects of Power' &&
+          validCategoryIds.has(parsed.containerId)
+        ) {
+          token = formatPowerToken(parsed.containerId);
+        } else if (parsed.surface === 'oop' && validOopSectionIds.has(parsed.containerId)) {
+          token = formatOopToken(parsed.containerId);
+        }
+        if (!token) continue;
+        const opt = optionIndex.get(rawOpt.id) ?? rawOpt;
+        if (lockFilter !== 'all') {
+          const isSelected = state.selectedOptionIds.includes(opt.id);
+          const reqCheck = areRequirementsMet(
+            opt,
+            state.selectedOptionIds,
+            optionIndex,
+            activeOrigin,
+            state.selectedPowerIds,
+            entryIds,
+            state.entryOverrides,
+            state.selectedSettingModifierIds,
+            state.selectedScenarioId,
+            state.customSectionEntries
+          );
+          if (!matchesLockStateFilter(lockFilter, isSelected, reqCheck.met)) continue;
+        }
+        if (
+          q &&
+          !matchesSearchFields(q, [
+            opt.title,
+            opt.universe,
+            ...opt.tags,
+            ...(opt.requires ?? []),
+            opt.description,
+          ])
+        ) {
+          continue;
+        }
+        const list = map.get(token) ?? [];
+        list.push(opt);
+        map.set(token, list);
       }
     }
     return map;
-  }, [effectivePowers, customPowerEntries, validOopSectionIds]);
+  }, [
+    combinedGroups,
+    customOptionIdSet,
+    catalogContainers,
+    validCategoryIds,
+    validOopSectionIds,
+    optionIndex,
+    searchQuery,
+    lockFilter,
+    state,
+    activeOrigin,
+    entryIds,
+  ]);
 
-  const getOopSectionForItem = (id: string, title: string, description: string, explicitCategory?: string): string => {
-    const moved = oopContainers[id];
-    if (moved && validOopSectionIds.has(moved)) return moved;
+  const rawMovedOptionCountByCategory = useMemo(() => {
+    const counts = new Map<string, number>();
+    let oopTotal = 0;
+    for (const g of combinedGroups) {
+      for (const rawOpt of g.options) {
+        if (customOptionIdSet.has(rawOpt.id)) continue;
+        const parsed = parseCatalogToken(catalogContainers[rawOpt.id]);
+        if (!parsed) continue;
+        if (
+          parsed.surface === 'powers' &&
+          parsed.containerId !== 'Objects of Power' &&
+          validCategoryIds.has(parsed.containerId)
+        ) {
+          counts.set(parsed.containerId, (counts.get(parsed.containerId) ?? 0) + 1);
+        } else if (parsed.surface === 'oop' && validOopSectionIds.has(parsed.containerId)) {
+          oopTotal += 1;
+        }
+      }
+    }
+    counts.set('Objects of Power', oopTotal);
+    return counts;
+  }, [combinedGroups, customOptionIdSet, catalogContainers, validCategoryIds, validOopSectionIds]);
+
+  const getOopSectionForItem = (
+    id: string,
+    title: string,
+    description: string,
+    explicitCategory?: string
+  ): string => {
+    const parsed = parseCatalogToken(catalogContainers[id]);
+    if (parsed?.surface === 'oop' && validOopSectionIds.has(parsed.containerId)) {
+      return parsed.containerId;
+    }
     if (explicitCategory && validOopSectionIds.has(explicitCategory)) return explicitCategory;
     return classifyObjectOfPowerSection(title, description);
   };
@@ -262,12 +362,8 @@ export const PowersView: React.FC<PowersViewProps> = ({
     (entry.category !== undefined && validOopSectionIds.has(entry.category));
 
   const movedCount = useMemo(
-    () =>
-      Object.entries(cardContainers).filter(([powerId, targetCat]) => {
-        const homeCat = homeCategoryByPowerId.get(powerId);
-        return homeCat && homeCat !== targetCat;
-      }).length,
-    [cardContainers, homeCategoryByPowerId]
+    () => countCatalogMovesForSide(catalogContainers, 'powers', homeTokenMap),
+    [catalogContainers, homeTokenMap]
   );
 
   const getPowerCatMeta = (cat: UnifiedCategoryMeta) => {
@@ -300,56 +396,46 @@ export const PowersView: React.FC<PowersViewProps> = ({
 
   const selectedCountInPowerCategory = (catId: string): number => {
     if (catId === 'Objects of Power') {
+      let movedOptSelected = 0;
+      for (const sec of allOopSections) {
+        const movedOpts = movedOptionsByToken.get(formatOopToken(sec.id)) ?? [];
+        movedOptSelected += movedOpts.filter((o) => state.selectedOptionIds.includes(o.id)).length;
+      }
       return (
         effectivePowers.filter(
           (p) => p.category === 'Objects of Power' && state.selectedPowerIds.includes(p.id)
         ).length +
         customPowerEntries.filter(
           (e) => isOopPowerEntry(e) && state.selectedPowerIds.includes(e.id)
-        ).length
+        ).length +
+        movedOptSelected
       );
     }
+    const movedOpts = movedOptionsByToken.get(formatPowerToken(catId)) ?? [];
     return (
       effectivePowers.filter(
         (p) => p.category === catId && state.selectedPowerIds.includes(p.id)
       ).length +
       customPowerEntries.filter(
         (e) => (e.category ?? '') === catId && state.selectedPowerIds.includes(e.id)
-      ).length
+      ).length +
+      movedOpts.filter((o) => state.selectedOptionIds.includes(o.id)).length
     );
   };
 
   const groupedPowers = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = searchQuery.trim();
+    const filteredPowers = selectFilteredPowers(
+      effectivePowers,
+      q,
+      lockFilter,
+      state,
+      selectionCtx
+    );
     return allPowerCategories
       .filter((cat) => selectedCategory === 'ALL' || cat.id === selectedCategory)
       .map((cat) => {
-        const items = effectivePowers
-          .filter((p) => p.category === cat.id)
-          .filter((p) => {
-            if (lockFilter !== 'all') {
-              const isSelected = state.selectedPowerIds.includes(p.id);
-              const reqCheck = areRequirementsMet(
-                p,
-                state.selectedOptionIds,
-                optionIndex,
-                activeOrigin,
-                state.selectedPowerIds,
-                entryIds,
-                state.entryOverrides,
-                state.selectedSettingModifierIds,
-                state.selectedScenarioId,
-                state.customSectionEntries
-              );
-              if (!matchesLockStateFilter(lockFilter, isSelected, reqCheck.met)) {
-                return false;
-              }
-            }
-            if (!q) return true;
-            return `${p.title} ${p.universe} ${p.primaryTag ?? ''} ${p.category} ${p.description}`
-              .toLowerCase()
-              .includes(q);
-          });
+        const items = filteredPowers.filter((p) => p.category === cat.id);
         const customMatches = customPowerEntries.filter((e) => {
           const matchesCat =
             cat.id === 'Objects of Power' ? isOopPowerEntry(e) : (e.category ?? '') === cat.id;
@@ -372,18 +458,26 @@ export const PowersView: React.FC<PowersViewProps> = ({
               return false;
             }
           }
-          if (!q) return true;
-          return `${e.title} ${e.universe ?? ''} ${e.categoryLabel} ${e.description}`
-            .toLowerCase()
-            .includes(q);
+          return matchesSearchFields(q, [
+            e.title,
+            e.universe,
+            e.categoryLabel,
+            ...(e.requires ?? []),
+            e.description,
+          ]);
         });
-        return { category: cat, items, customMatches };
+        const movedOptions =
+          cat.id === 'Objects of Power'
+            ? allOopSections.flatMap((sec) => movedOptionsByToken.get(formatOopToken(sec.id)) ?? [])
+            : movedOptionsByToken.get(formatPowerToken(cat.id)) ?? [];
+        return { category: cat, items, customMatches, movedOptions };
       })
       .filter(
         (entry) =>
           (!q && lockFilter === 'all') ||
           entry.items.length > 0 ||
-          entry.customMatches.length > 0
+          entry.customMatches.length > 0 ||
+          entry.movedOptions.length > 0
       );
   }, [
     selectedCategory,
@@ -392,96 +486,102 @@ export const PowersView: React.FC<PowersViewProps> = ({
     effectivePowers,
     customPowerEntries,
     allPowerCategories,
+    allOopSections,
+    movedOptionsByToken,
     validOopSectionIds,
-    state.selectedPowerIds,
-    state.selectedOptionIds,
-    state.selectedSettingModifierIds,
-    state.selectedScenarioId,
-    state.selectedOriginId,
-    state.selectedExtraOriginIds,
-    state.entryOverrides,
-    state.customSectionEntries,
+    state,
+    selectionCtx,
+    optionIndex,
+    activeOrigin,
+    entryIds,
   ]);
 
-  const handleCrossGridDrop = ({
+  const handleCatalogCrossGridDrop = ({
     sourceOrderKey,
     movingIds,
     targetOrderKey,
     insertAt,
   }: CrossGridDropPayload) => {
-    const prefix = 'powers:';
-    if (!targetOrderKey.startsWith(prefix)) return;
-    const targetCategoryId = targetOrderKey.slice(prefix.length);
-    if (!validCategoryIds.has(targetCategoryId)) return;
+    const targetParsed = parseCatalogToken(targetOrderKey);
+    if (!targetParsed) return;
+    const sourceParsed = parseCatalogToken(sourceOrderKey);
 
-    const currentTargetIds = [
-      ...effectivePowers.filter((p) => p.category === targetCategoryId).map((p) => p.id),
-      ...customPowerEntries
-        .filter((e) => (e.category ?? '') === targetCategoryId)
-        .map((e) => e.id),
-    ];
+    let currentTargetIds: string[] = [];
+    if (targetParsed.surface === 'powers') {
+      if (!validCategoryIds.has(targetParsed.containerId)) return;
+      currentTargetIds = [
+        ...effectivePowers.filter((p) => p.category === targetParsed.containerId).map((p) => p.id),
+        ...customPowerEntries
+          .filter((e) => (e.category ?? '') === targetParsed.containerId)
+          .map((e) => e.id),
+        ...(movedOptionsByToken.get(targetOrderKey) ?? []).map((o) => o.id),
+      ];
+    } else if (targetParsed.surface === 'oop') {
+      if (!validOopSectionIds.has(targetParsed.containerId)) return;
+      currentTargetIds = [
+        ...effectivePowers
+          .filter(
+            (p) =>
+              p.category === 'Objects of Power' &&
+              getOopSectionForItem(p.id, p.title, p.description) === targetParsed.containerId
+          )
+          .map((p) => p.id),
+        ...customPowerEntries
+          .filter(
+            (e) =>
+              isOopPowerEntry(e) &&
+              getOopSectionForItem(e.id, e.title, e.description, e.category) ===
+                targetParsed.containerId
+          )
+          .map((e) => e.id),
+        ...(movedOptionsByToken.get(targetOrderKey) ?? []).map((o) => o.id),
+      ];
+    }
 
     removeCardIdsFromOrder(sourceOrderKey, movingIds);
     insertCardIdsAt(targetOrderKey, currentTargetIds, movingIds, insertAt);
 
-    const customMovingIds = movingIds.filter((id) => customPowerIdSet.has(id));
-    const builtInMovingIds = movingIds.filter((id) => !customPowerIdSet.has(id));
+    const customOptIds = movingIds.filter((id) => customOptionIdSet.has(id));
+    const customPwrIds = movingIds.filter((id) => customPowerIdSet.has(id));
+    const builtInIds = movingIds.filter(
+      (id) => !customOptionIdSet.has(id) && !customPowerIdSet.has(id)
+    );
 
-    if (builtInMovingIds.length > 0) {
-      const nextMap = setCardContainers(
-        'powers',
-        builtInMovingIds,
-        targetCategoryId,
-        homeCategoryByPowerId
-      );
-      setCardContainersState(nextMap);
+    if (builtInIds.length > 0) {
+      setCatalogCardTargets(builtInIds, targetOrderKey, homeTokenMap);
+      if (targetParsed.surface === 'compendium' && sourceParsed?.surface !== 'compendium') {
+        const targetGroup = combinedGroups.find((g) => g.id === targetParsed.containerId);
+        onNotice?.(
+          `Moved ${builtInIds.length} ${builtInIds.length === 1 ? 'power' : 'powers'} into Compendium → ${targetGroup?.title ?? targetParsed.containerId}. Selection, CP, edits, prerequisites, and image preserved.`
+        );
+      } else if (
+        (targetParsed.surface === 'powers' || targetParsed.surface === 'oop') &&
+        sourceParsed?.surface === 'compendium'
+      ) {
+        onNotice?.(
+          `Moved ${builtInIds.length} ${builtInIds.length === 1 ? 'choice' : 'choices'} into Powers → ${targetParsed.containerId}. Selection, CP, edits, prerequisites, and image preserved.`
+        );
+      }
     }
-    if (customMovingIds.length > 0 && onMoveCustomPowersToCategory) {
-      onMoveCustomPowersToCategory(customMovingIds, targetCategoryId);
+
+    if (customOptIds.length > 0) {
+      if (targetParsed.surface === 'compendium') {
+        onMoveCustomOptionsToGroup?.(customOptIds, targetParsed.containerId);
+      } else {
+        onMoveCustomOptionsToPowers?.(customOptIds, targetParsed.containerId);
+      }
     }
-  };
-
-  const handleOopCrossGridDrop = ({
-    sourceOrderKey,
-    movingIds,
-    targetOrderKey,
-    insertAt,
-  }: CrossGridDropPayload) => {
-    const prefix = 'oop:';
-    if (!targetOrderKey.startsWith(prefix)) return;
-    const targetOopId = targetOrderKey.slice(prefix.length);
-    if (!validOopSectionIds.has(targetOopId)) return;
-
-    const builtInInTarget = effectivePowers
-      .filter(
-        (p) =>
-          p.category === 'Objects of Power' &&
-          getOopSectionForItem(p.id, p.title, p.description) === targetOopId
-      )
-      .map((p) => p.id);
-    const customInTarget = customPowerEntries
-      .filter(
-        (e) =>
-          isOopPowerEntry(e) &&
-          getOopSectionForItem(e.id, e.title, e.description, e.category) === targetOopId
-      )
-      .map((e) => e.id);
-
-    removeCardIdsFromOrder(sourceOrderKey, movingIds);
-    insertCardIdsAt(targetOrderKey, [...builtInInTarget, ...customInTarget], movingIds, insertAt);
-
-    const nextOopMap = setCardContainers('oop', movingIds, targetOopId, homeOopByEntryId);
-    setOopContainersState(nextOopMap);
-
-    const customMovingIds = movingIds.filter((id) => customPowerIdSet.has(id));
-    if (customMovingIds.length > 0 && onMoveCustomPowersToCategory) {
-      onMoveCustomPowersToCategory(customMovingIds, targetOopId);
+    if (customPwrIds.length > 0) {
+      if (targetParsed.surface === 'compendium') {
+        onMoveCustomPowersToCompendium?.(customPwrIds, targetParsed.containerId);
+      } else {
+        onMoveCustomPowersToCategory?.(customPwrIds, targetParsed.containerId);
+      }
     }
   };
 
   const handleResetMovedPowers = () => {
-    clearCardContainers('powers');
-    setCardContainersState({});
+    clearCatalogMovesForSide('powers', homeTokenMap);
   };
 
   const handleQuickAddCreate = (draft: QuickAddDraft) => {
@@ -583,9 +683,6 @@ export const PowersView: React.FC<PowersViewProps> = ({
 
   const renderBuiltInPowerCard = (power: PowerOption) => {
     const isSelected = state.selectedPowerIds.includes(power.id);
-    const hasOverride = Boolean(state.entryOverrides?.[power.id]);
-    const primaryTag = power.primaryTag ?? power.category;
-    const requiresValue = (power.requires ?? []).join(', ');
     const reqCheck = areRequirementsMet(
       power,
       state.selectedOptionIds,
@@ -598,190 +695,58 @@ export const PowersView: React.FC<PowersViewProps> = ({
       state.selectedScenarioId,
       state.customSectionEntries
     );
-    const failureReason = formatRequirementFailure(reqCheck);
     return {
       id: power.id,
       node: (
-        <article
-          key={power.id}
-          data-testid={`power-card-${power.id}`}
-          className={`flex flex-col justify-between rounded-md border p-5 transition-colors ${
-            isSelected
-              ? 'border-[#FACC15] bg-[#1B2B5C]'
-              : !reqCheck.met
-              ? 'border-[#3F3518] bg-[#040507] opacity-75'
-              : 'border-[#856414] bg-black hover:border-[#FACC15]'
-          }`}
-        >
-          <div>
-            <CardImageSlot
-              entryId={power.id}
-              title={power.title}
-              isSelected={isSelected}
-              isLocked={!reqCheck.met}
-            />
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#CBD5E1]">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <InlineEditField
-                  testId={`edit-universe-${power.id}`}
-                  value={power.universe}
-                  fieldLabel="Universe / Setting"
-                  mode="text"
-                  placeholder="e.g., Universal, Worm"
-                  onCommit={(nextVal) =>
-                    onUpdateOverride(power.id, { universe: nextVal })
-                  }
-                />
-                <span aria-hidden="true">·</span>
-                <InlineEditField
-                  testId={`edit-tag-${power.id}`}
-                  value={primaryTag}
-                  fieldLabel="Primary Tag"
-                  mode="tag-select"
-                  selectOptions={PRIMARY_TAG_OPTIONS}
-                  onCommit={(nextVal) =>
-                    onUpdateOverride(power.id, { primaryTag: nextVal })
-                  }
-                />
-              </div>
-              <span
-                className={`font-mono font-semibold whitespace-nowrap shrink-0 ${
-                  power.cpDelta < 0
-                    ? 'text-[#93C5FD]'
-                    : power.cpDelta > 0
-                    ? 'text-[#FBBF24]'
-                    : 'text-[#CBD5E1]'
-                }`}
-              >
-                <InlineEditField
-                  testId={`edit-cp-${power.id}`}
-                  value={String(power.cpDelta)}
-                  fieldLabel="Choice Points"
-                  mode="text"
-                  placeholder="-10 cost or 10 gain"
-                  inputClassName="w-24 font-mono text-xs text-[#FACC15]"
-                  renderDisplay={() => formatCpDelta(power.cpDelta)}
-                  onCommit={(nextVal) => {
-                    const parsed = parseCpInput(nextVal);
-                    if (parsed !== null) {
-                      onUpdateOverride(power.id, { cpDelta: parsed });
-                    }
-                  }}
-                />
-              </span>
-            </div>
-            <h4 className="font-display mt-2 text-2xl font-semibold text-[#FACC15]">
-              <InlineEditField
-                testId={`edit-title-${power.id}`}
-                value={power.title}
-                fieldLabel="Title"
-                mode="text"
-                displayClassName="block"
-                inputClassName="font-display text-lg font-semibold text-[#FACC15]"
-                onCommit={(nextVal) =>
-                  onUpdateOverride(power.id, { title: nextVal })
-                }
-              />
-            </h4>
+        <PowerOptionCard
+          power={power}
+          isSelected={isSelected}
+          requirementsMet={reqCheck.met}
+          missingRequirements={reqCheck.missing}
+          forbiddenRequirements={reqCheck.forbidden}
+          requirementSummary={reqCheck.summary}
+          hasOverride={Boolean(state.entryOverrides?.[power.id])}
+          onToggle={onTogglePower}
+          onUpdateOverride={onUpdateOverride}
+          onClearOverride={onClearOverride}
+        />
+      ),
+    };
+  };
 
-            <div className="mt-1 text-xs">
-              <InlineEditField
-                testId={`edit-prereq-${power.id}`}
-                value={requiresValue}
-                fieldLabel="Prerequisites"
-                mode="text"
-                allowEmpty
-                placeholder="Comma-separated (empty = none)"
-                displayClassName={
-                  requiresValue ? 'font-medium text-[#FB923C]' : 'text-[#94A3B8]'
-                }
-                renderDisplay={() =>
-                  requiresValue ? (
-                    <>
-                      Requires: {requiresValue}
-                      {!reqCheck.met && failureReason
-                        ? ` (Locked — ${failureReason})`
-                        : ' (Unlocked)'}
-                    </>
-                  ) : (
-                    'Prerequisites: None'
-                  )
-                }
-                onCommit={(nextVal) =>
-                  onUpdateOverride(power.id, {
-                    requires: parsePrerequisitesInput(nextVal),
-                  })
-                }
-              />
-            </div>
-
-            <div className="mt-2.5 text-sm leading-relaxed text-[#E5E7EB]">
-              <InlineEditField
-                testId={`edit-description-${power.id}`}
-                value={power.description}
-                fieldLabel="Description"
-                mode="textarea"
-                block
-                renderDisplay={() =>
-                  power.description ? (
-                    <CardDescription text={power.description} />
-                  ) : canEditCard ? (
-                    <p className="italic text-[#64748B]">
-                      Double-click to add a description
-                    </p>
-                  ) : null
-                }
-                onCommit={(nextVal) =>
-                  onUpdateOverride(power.id, { description: nextVal })
-                }
-              />
-            </div>
-          </div>
-
-          <div className="mt-5 flex items-center justify-between gap-2 border-t border-[#856414]/40 pt-3">
-            <div>
-              {hasOverride && (
-                <button
-                  type="button"
-                  onClick={() => onClearOverride(power.id)}
-                  aria-label={`Reset edits for ${power.title}`}
-                  className="inline-flex items-center gap-1 rounded border border-[#856414] px-2.5 py-1.5 text-[11px] font-medium text-[#CBD5E1] hover:border-[#FB923C] hover:text-[#FB923C]"
-                >
-                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                  <span>Reset Edits</span>
-                </button>
-              )}
-            </div>
-            {!reqCheck.met ? (
-              <button
-                type="button"
-                disabled
-                aria-label={`${power.title} locked, ${failureReason || 'requirements not met'}`}
-                className="inline-flex items-center gap-1.5 rounded border border-[#3F3518] bg-[#090B10] px-3.5 py-2 text-xs font-medium text-[#94A3B8] cursor-not-allowed"
-              >
-                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Locked</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => onTogglePower(power.id)}
-                aria-pressed={isSelected}
-                aria-label={
-                  isSelected ? `Remove ${power.title}` : `Select ${power.title}`
-                }
-                className={`inline-flex items-center gap-1.5 rounded border px-4 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
-                  isSelected
-                    ? 'border-[#FACC15] bg-[#0B1226] text-[#FACC15]'
-                    : 'border-[#CA8A04] text-[#FACC15] hover:bg-[#1B2B5C]'
-                }`}
-              >
-                {isSelected && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
-                <span>{isSelected ? 'Selected' : 'Select'}</span>
-              </button>
-            )}
-          </div>
-        </article>
+  const renderMovedOptionCard = (option: CyoaOption) => {
+    const isSelected = state.selectedOptionIds.includes(option.id);
+    const reqCheck = areRequirementsMet(
+      option,
+      state.selectedOptionIds,
+      optionIndex,
+      activeOrigin,
+      state.selectedPowerIds,
+      entryIds,
+      state.entryOverrides,
+      state.selectedSettingModifierIds,
+      state.selectedScenarioId,
+      state.customSectionEntries
+    );
+    return {
+      id: option.id,
+      node: (
+        <OptionCard
+          option={option}
+          isSelected={isSelected}
+          rank={state.optionRanks[option.id] ?? 1}
+          customValue={state.customInputs[option.id] ?? ''}
+          requirementsMet={reqCheck.met}
+          missingRequirements={reqCheck.missing}
+          forbiddenRequirements={reqCheck.forbidden}
+          requirementSummary={reqCheck.summary}
+          hasOverride={Boolean(state.entryOverrides?.[option.id])}
+          onToggle={onToggleOption ?? (() => {})}
+          onChangeRank={onChangeRank ?? (() => {})}
+          onChangeCustomInput={onChangeCustomInput ?? (() => {})}
+          onUpdateOverride={onUpdateOverride}
+          onClearOverride={onClearOverride}
+        />
       ),
     };
   };
@@ -835,66 +800,34 @@ export const PowersView: React.FC<PowersViewProps> = ({
     <div className="space-y-8">
       {/* Powers Sub-Navigation Matrix matching gold-on-obsidian reference */}
       <section className="rounded-md border border-[#CA8A04] bg-[#060910] p-6">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#856414]/50 pb-4">
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium uppercase tracking-widest text-[#CA8A04]">
-              <InlineEditField
-                testId="edit-section-eyebrow-powers"
-                editScope="section"
-                value={powersHeader.eyebrow}
-                fieldLabel="Section Eyebrow"
-                mode="text"
-                allowEmpty
-                onCommit={(nextVal) =>
-                  onUpdateOverride(powersHeaderKey, { universe: nextVal })
-                }
-              />
-            </p>
-            <h2 className="font-display mt-1 text-3xl font-semibold text-[#FACC15]">
-              <InlineEditField
-                testId="edit-panel-title-powers"
-                editScope="section"
-                value={powersHeader.title}
-                fieldLabel="Section Title"
-                mode="text"
-                inputClassName="font-display text-xl font-semibold text-[#FACC15]"
-                onCommit={(nextVal) =>
-                  onUpdateOverride(powersHeaderKey, { title: nextVal })
-                }
-              />
-            </h2>
-            <div className="mt-1 text-sm text-[#CBD5E1]">
-              <InlineEditField
-                testId="edit-panel-subtitle-powers"
-                editScope="section"
-                value={powersHeader.subtitle}
-                fieldLabel="Section Subtitle"
-                mode="textarea"
-                allowEmpty
-                block
-                onCommit={(nextVal) =>
-                  onUpdateOverride(powersHeaderKey, { description: nextVal })
-                }
-              />
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            {movedCount > 0 && (
-              <button
-                type="button"
-                onClick={handleResetMovedPowers}
-                aria-label="Reset moved power cards"
-                className="inline-flex items-center gap-1 rounded border border-[#856414] px-2.5 py-1 text-xs font-medium text-[#FDE047] hover:border-[#FACC15] whitespace-nowrap"
-              >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Reset Moves ({movedCount})</span>
-              </button>
-            )}
-            <span className="font-mono text-xs text-[#FACC15]">
-              {state.selectedPowerIds.length} selected
-            </span>
-          </div>
-        </div>
+        <CatalogSectionHeader
+          headerKey={powersHeaderKey}
+          eyebrowTestId="edit-section-eyebrow-powers"
+          titleTestId="edit-panel-title-powers"
+          subtitleTestId="edit-panel-subtitle-powers"
+          eyebrow={powersHeader.eyebrow}
+          title={powersHeader.title}
+          subtitle={powersHeader.subtitle}
+          onUpdateOverride={onUpdateOverride}
+          actions={
+            <>
+              {movedCount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleResetMovedPowers}
+                  aria-label="Reset moved power cards"
+                  className="inline-flex items-center gap-1 rounded border border-[#856414] px-2.5 py-1 text-xs font-medium text-[#FDE047] hover:border-[#FACC15] whitespace-nowrap"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Reset Moves ({movedCount})</span>
+                </button>
+              )}
+              <span className="font-mono text-xs text-[#FACC15]">
+                {state.selectedPowerIds.length} selected
+              </span>
+            </>
+          }
+        />
 
         <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
@@ -921,82 +854,38 @@ export const PowersView: React.FC<PowersViewProps> = ({
           />
         </div>
 
-        <div className="mt-5 space-y-2.5">
-          <button
-            type="button"
-            onClick={() => setSelectedCategory('ALL')}
-            aria-pressed={selectedCategory === 'ALL'}
-            className={`w-full rounded border px-4 py-2.5 text-center font-display text-lg font-semibold tracking-wide transition-colors ${
-              selectedCategory === 'ALL'
-                ? 'border-[#FACC15] bg-[#1B2B5C] text-[#FACC15]'
-                : 'border-[#CA8A04] bg-black text-[#EAB308] hover:border-[#FACC15]'
-            }`}
-          >
-            ALL ({POWER_OPTIONS.length + customPowerEntries.length})
-          </button>
-
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {allPowerCategories.map((cat) => {
-              const { key: catKey, resolved } = getPowerCatMeta(cat);
-              const isSelected = selectedCategory === cat.id;
-              const selectedInCat = selectedCountInPowerCategory(cat.id);
-              return (
-                <div
-                  key={cat.id}
-                  role="button"
-                  tabIndex={0}
-                  onClick={(e) => {
-                    if (isInteractiveChild(e.target)) return;
-                    setSelectedCategory(cat.id);
-                  }}
-                  onKeyDown={(e) => {
-                    if (isInteractiveChild(e.target)) return;
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setSelectedCategory(cat.id);
-                    }
-                  }}
-                  aria-pressed={isSelected}
-                  className={`flex cursor-pointer items-center justify-between gap-2 rounded border px-3 py-2.5 text-left text-xs font-medium transition-colors ${
-                    isSelected
-                      ? 'border-[#FACC15] bg-[#1B2B5C] text-[#FACC15]'
-                      : 'border-[#CA8A04] bg-black text-[#EAB308] hover:border-[#FACC15]'
-                  }`}
-                >
-                  <span className="truncate">
-                    <InlineEditField
-                      testId={`edit-power-cat-btn-${cat.id}`}
-                      editScope="section"
-                      value={resolved.title}
-                      fieldLabel="Power Domain Title"
-                      mode="text"
-                      onCommit={(nextVal) => onUpdateOverride(catKey, { title: nextVal })}
-                    />
-                  </span>
-                  {selectedInCat > 0 && (
-                    <span className="font-mono shrink-0 text-[11px] text-[#FDE047]">
-                      ({selectedInCat})
-                    </span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-          {showQuickAdd && (
-            <div className="flex justify-center pt-1">
-              <button
-                type="button"
-                onClick={() =>
-                  setQuickAddSection({ scope: 'powers', index: allPowerCategories.length })
-                }
-                className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#856414] px-3 py-1 text-[11px] font-medium text-[#CA8A04] hover:border-[#FACC15] hover:text-[#FACC15]"
-              >
-                <Plus className="h-3 w-3" aria-hidden="true" />
-                <span>Insert power section here</span>
-              </button>
-            </div>
-          )}
-        </div>
+        <CategoryMatrixHeader
+          allLabel={`ALL (${effectivePowers.length + customPowerEntries.length + Array.from(rawMovedOptionCountByCategory.values()).reduce((sum, n) => sum + n, 0)})`}
+          selectedCategoryId={selectedCategory}
+          items={allPowerCategories.map((cat) => {
+            const { key: catKey, resolved } = getPowerCatMeta(cat);
+            const movedOptCount = rawMovedOptionCountByCategory.get(cat.id) ?? 0;
+            const totalInCat =
+              cat.id === 'Objects of Power'
+                ? effectivePowers.filter((p) => p.category === 'Objects of Power').length +
+                  customPowerEntries.filter((e) => isOopPowerEntry(e)).length +
+                  movedOptCount
+                : effectivePowers.filter((p) => p.category === cat.id).length +
+                  customPowerEntries.filter((e) => (e.category ?? '') === cat.id).length +
+                  movedOptCount;
+            return {
+              id: cat.id,
+              overrideKey: catKey,
+              title: resolved.title,
+              selectedCount: selectedCountInPowerCategory(cat.id),
+              totalCount: totalInCat,
+            };
+          })}
+          editFieldLabel="Power Domain Title"
+          editTestIdPrefix="edit-power-cat-btn"
+          onSelectCategory={setSelectedCategory}
+          onUpdateOverride={onUpdateOverride}
+          showQuickAdd={showQuickAdd}
+          quickAddLabel="Insert power section here"
+          onQuickAdd={() =>
+            setQuickAddSection({ scope: 'powers', index: allPowerCategories.length })
+          }
+        />
       </section>
 
       {/* Powers Grid */}
@@ -1017,7 +906,7 @@ export const PowersView: React.FC<PowersViewProps> = ({
             onInsert={() => setQuickAddSection({ scope: 'powers', index: 0 })}
           />
 
-          {groupedPowers.map(({ category, items, customMatches }) => {
+          {groupedPowers.map(({ category, items, customMatches, movedOptions }) => {
             const { key: catKey, resolved: catResolved } = getPowerCatMeta(category);
             const fullCatIdx = allPowerCategories.findIndex((c) => c.id === category.id);
             const isOopDomain = category.id === 'Objects of Power';
@@ -1028,6 +917,7 @@ export const PowersView: React.FC<PowersViewProps> = ({
               const visibleOopSections = allOopSections.filter(
                 (sec) => selectedOopSection === 'ALL' || sec.id === selectedOopSection
               );
+              const oopDomainTotal = oopItems.length + oopCustomItems.length + movedOptions.length;
 
               return (
                 <React.Fragment key={category.id}>
@@ -1062,8 +952,7 @@ export const PowersView: React.FC<PowersViewProps> = ({
                         </div>
                       </div>
                       <span className="font-mono text-xs text-[#CA8A04]">
-                        {oopItems.length + oopCustomItems.length}{' '}
-                        {oopItems.length + oopCustomItems.length === 1 ? 'object' : 'objects'}
+                        {oopDomainTotal} {oopDomainTotal === 1 ? 'object' : 'objects'}
                       </span>
                     </div>
 
@@ -1133,7 +1022,8 @@ export const PowersView: React.FC<PowersViewProps> = ({
                               (e) =>
                                 getOopSectionForItem(e.id, e.title, e.description, e.category) ===
                                 sec.id
-                            ).length;
+                            ).length +
+                            (movedOptionsByToken.get(formatOopToken(sec.id))?.length ?? 0);
 
                           return (
                             <div key={sec.id} className="group/oop relative flex">
@@ -1234,7 +1124,8 @@ export const PowersView: React.FC<PowersViewProps> = ({
                             getOopSectionForItem(e.id, e.title, e.description, e.category) ===
                             sec.id
                         );
-                        const secTotal = secBuiltIn.length + secCustom.length;
+                        const secMovedOptions = movedOptionsByToken.get(formatOopToken(sec.id)) ?? [];
+                        const secTotal = secBuiltIn.length + secCustom.length + secMovedOptions.length;
 
                         return (
                           <React.Fragment key={sec.id}>
@@ -1289,13 +1180,14 @@ export const PowersView: React.FC<PowersViewProps> = ({
                               </div>
 
                               <ReorderableCardGrid
-                                orderKey={`oop:${sec.id}`}
-                                dragScope="oop"
-                                onCrossGridDrop={handleOopCrossGridDrop}
-                                emptyDropLabel={`Drop Objects of Power here to move them into ${secResolved.title}`}
+                                orderKey={formatOopToken(sec.id)}
+                                dragScope={CATALOG_DRAG_SCOPE}
+                                onCrossGridDrop={handleCatalogCrossGridDrop}
+                                emptyDropLabel={`Drop powers or traits here to move them into ${secResolved.title}`}
                                 items={[
                                   ...secBuiltIn.map(renderBuiltInPowerCard),
                                   ...secCustom.map(renderCustomPowerCard),
+                                  ...secMovedOptions.map(renderMovedOptionCard),
                                 ]}
                                 onQuickAdd={
                                   onAddCustomSectionEntry
@@ -1368,8 +1260,10 @@ export const PowersView: React.FC<PowersViewProps> = ({
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-xs text-[#CA8A04]">
-                        {items.length + customMatches.length}{' '}
-                        {items.length + customMatches.length === 1 ? 'power' : 'powers'}
+                        {items.length + customMatches.length + movedOptions.length}{' '}
+                        {items.length + customMatches.length + movedOptions.length === 1
+                          ? 'power'
+                          : 'powers'}
                       </span>
                       {category.isCustom && (
                         <button
@@ -1384,13 +1278,14 @@ export const PowersView: React.FC<PowersViewProps> = ({
                   </div>
 
                   <ReorderableCardGrid
-                    orderKey={`powers:${category.id}`}
-                    dragScope="powers"
-                    onCrossGridDrop={handleCrossGridDrop}
-                    emptyDropLabel="Drop powers here to move them into this domain"
+                    orderKey={formatPowerToken(category.id)}
+                    dragScope={CATALOG_DRAG_SCOPE}
+                    onCrossGridDrop={handleCatalogCrossGridDrop}
+                    emptyDropLabel="Drop powers or traits here to move them into this domain"
                     items={[
                       ...items.map(renderBuiltInPowerCard),
                       ...customMatches.map(renderCustomPowerCard),
+                      ...movedOptions.map(renderMovedOptionCard),
                     ]}
                     onQuickAdd={
                       onAddCustomSectionEntry

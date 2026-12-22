@@ -10,20 +10,40 @@ interface LoreTextProps {
   text: string;
 }
 
-const NORMALIZED_GLOSSARY = new Map<string, LoreTermEntry>(
-  LORE_GLOSSARY.map((entry) => [
-    entry.term.replace(/[’']/g, "'").toLowerCase(),
-    entry,
-  ])
-);
+function normalizeGlossaryKey(raw: string): string {
+  return raw.replace(/[’']/g, "'").toLowerCase();
+}
 
-const ESCAPED_PATTERNS = LORE_GLOSSARY.map((entry) =>
-  entry.term
+function escapeGlossaryPattern(raw: string): string {
+  return raw
     .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    .replace(/'/g, "['’]")
-);
+    .replace(/[’']/g, "['’]");
+}
 
-const TERM_REGEX = new RegExp(`\\b(${ESCAPED_PATTERNS.join('|')})\\b`, 'gi');
+const NORMALIZED_GLOSSARY = new Map<string, LoreTermEntry>();
+const GLOSSARY_SURFACE_FORMS: string[] = [];
+
+for (const entry of LORE_GLOSSARY) {
+  const candidates = [entry.term, ...(entry.aliases ?? [])];
+  for (const form of candidates) {
+    const normalized = normalizeGlossaryKey(form);
+    if (!normalized || NORMALIZED_GLOSSARY.has(normalized)) continue;
+    NORMALIZED_GLOSSARY.set(normalized, entry);
+    GLOSSARY_SURFACE_FORMS.push(form);
+  }
+}
+
+// Match longer phrases first so aliases like "Juice of Sapho" win over "Sapho".
+GLOSSARY_SURFACE_FORMS.sort((a, b) => b.length - a.length);
+
+const ESCAPED_PATTERNS = GLOSSARY_SURFACE_FORMS.map(escapeGlossaryPattern);
+
+// Unicode-aware boundaries handle curly/straight apostrophes and accented letters
+// (e.g. a'dam, ji’e’toh, Rada'Han, Zanpakutō) where ASCII \b fails.
+const TERM_REGEX =
+  ESCAPED_PATTERNS.length > 0
+    ? new RegExp(`(?<![\\p{L}\\p{N}_])(${ESCAPED_PATTERNS.join('|')})(?![\\p{L}\\p{N}_])`, 'giu')
+    : null;
 
 const LoreTermBadge: React.FC<{
   displayText: string;
@@ -95,6 +115,7 @@ const LoreTermBadge: React.FC<{
 };
 
 function renderGlossaryText(text: string, keyPrefix: string): React.ReactNode[] {
+  if (!TERM_REGEX) return [text];
   const parts: React.ReactNode[] = [];
   let lastIndex = 0;
   let match: RegExpExecArray | null;
@@ -105,7 +126,7 @@ function renderGlossaryText(text: string, keyPrefix: string): React.ReactNode[] 
       parts.push(text.slice(lastIndex, match.index));
     }
     const matchedText = match[0];
-    const normalized = matchedText.replace(/[’']/g, "'").toLowerCase();
+    const normalized = normalizeGlossaryKey(matchedText);
     const entry = NORMALIZED_GLOSSARY.get(normalized);
     if (entry) {
       parts.push(

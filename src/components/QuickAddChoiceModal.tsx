@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { parseCpInput, parsePrerequisitesInput } from "../utils/cyoaEngine";
+import { ModalShell } from "./ModalShell";
 
 export interface QuickAddDraft {
   title: string;
@@ -29,6 +30,7 @@ export const QuickAddChoiceModal: React.FC<QuickAddChoiceModalProps> = ({
   const [requires, setRequires] = useState("");
   const [description, setDescription] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const titleInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -66,18 +68,14 @@ export const QuickAddChoiceModal: React.FC<QuickAddChoiceModalProps> = ({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="quick-add-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
-      onClick={onClose}
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      ariaLabelledBy="quick-add-title"
+      initialFocusRef={titleInputRef}
+      panelClassName="flex max-h-[85vh] w-full max-w-lg flex-col rounded-md border border-[#CA8A04] bg-[#060910] shadow-2xl"
     >
-      <div
-        className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-md border border-[#CA8A04] bg-[#060910] shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-4 border-b border-[#856414]/50 p-5">
+      <div className="flex items-start justify-between gap-4 border-b border-[#856414]/50 p-5">
           <div>
             <h2
               id="quick-add-title"
@@ -106,12 +104,12 @@ export const QuickAddChoiceModal: React.FC<QuickAddChoiceModalProps> = ({
               Title
             </label>
             <input
+              ref={titleInputRef}
               id="quick-add-title-input"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g., Prehensile Tail"
-              autoFocus
               className="mt-1.5 w-full rounded border border-[#856414] bg-[#0B0F19] px-3 py-2 text-sm text-[#F3F4F6] placeholder:text-[#64748B] focus:border-[#FACC15] focus:outline-none"
             />
           </div>
@@ -208,7 +206,6 @@ export const QuickAddChoiceModal: React.FC<QuickAddChoiceModalProps> = ({
             Insert Choice
           </button>
         </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 };

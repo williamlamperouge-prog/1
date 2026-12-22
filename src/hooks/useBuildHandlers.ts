@@ -32,6 +32,8 @@ import {
   moveCustomEntriesToCategory,
   moveCustomGroupOption,
   moveCustomGroupOptionsToGroup,
+  moveCustomOptionsToPowers,
+  moveCustomPowersToCompendiumGroup,
   moveCustomSectionEntry,
   pruneOrphanedStateKeys,
   removeCustomGroup,
@@ -362,6 +364,27 @@ export function useBuildHandlers({
     setBuildState((prev) => moveCustomEntriesToCategory(prev, entryIds, targetCategory));
   };
 
+  const handleMoveCustomOptionsToPowers = (optionIds: string[], targetCategory: string) => {
+    if (optionIds.length === 0) return;
+    setBuildState((prev) => moveCustomOptionsToPowers(prev, optionIds, targetCategory));
+    const count = optionIds.length;
+    setTransientNotice(
+      `Moved ${count} custom ${count === 1 ? 'choice' : 'choices'} to Powers → ${targetCategory}. Selection, CP, edits, prerequisites, and image preserved.`
+    );
+  };
+
+  const handleMoveCustomPowersToCompendium = (entryIds: string[], targetGroupId: string) => {
+    if (entryIds.length === 0) return;
+    setBuildState((prev) =>
+      moveCustomPowersToCompendiumGroup(prev, entryIds, targetGroupId, liveGroups)
+    );
+    const targetGroup = mergedGroups.find((g) => g.id === targetGroupId);
+    const count = entryIds.length;
+    setTransientNotice(
+      `Moved ${count} custom ${count === 1 ? 'power' : 'powers'} to Compendium → ${targetGroup?.title ?? targetGroupId}. Selection, CP, edits, prerequisites, and image preserved.`
+    );
+  };
+
   const handleAddCustomGroup = (group: CyoaGroup) => {
     setBuildState((prev) => ({
       ...prev,
@@ -519,6 +542,8 @@ export function useBuildHandlers({
     handleAddCustomOption,
     handleMoveCustomOptionsToGroup,
     handleMoveCustomPowersToCategory,
+    handleMoveCustomOptionsToPowers,
+    handleMoveCustomPowersToCompendium,
     handleAddCustomGroup,
     handleRemoveCustomGroup,
     handleUpdateCustomOption,

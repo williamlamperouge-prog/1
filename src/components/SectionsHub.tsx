@@ -22,21 +22,23 @@ import { QuickAddSectionModal, type QuickAddSectionDraft } from './QuickAddSecti
 import { useUiPreferences } from './UiPreferences';
 
 interface SectionsHubProps {
-  activeSection: SectionId;
-  activeCustomSectionId?: string | null;
+  openSections: Exclude<SectionId, 'all'>[];
+  openCustomSectionIds?: string[];
   state: BuildState;
-  onSelectSection: (section: SectionId) => void;
-  onSelectCustomSection?: (groupId: string) => void;
+  onToggleSection: (section: Exclude<SectionId, 'all'>) => void;
+  onToggleAllSections: () => void;
+  onToggleCustomSection?: (groupId: string) => void;
   onUpdateOverride?: (entryId: string, patch: Partial<EntryOverride>) => void;
   onAddCustomGroup?: (group: CyoaGroup) => void;
 }
 
 export const SectionsHub: React.FC<SectionsHubProps> = ({
-  activeSection,
-  activeCustomSectionId = null,
+  openSections,
+  openCustomSectionIds = [],
   state,
-  onSelectSection,
-  onSelectCustomSection,
+  onToggleSection,
+  onToggleAllSections,
+  onToggleCustomSection,
   onUpdateOverride,
   onAddCustomGroup,
 }) => {
@@ -150,7 +152,7 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
       quickAddIndex
     );
     setQuickAddIndex(null);
-    onSelectCustomSection?.(id);
+    onToggleCustomSection?.(id);
   };
 
   const hubHeader = resolveSectionHeader(
@@ -159,7 +161,9 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
     { eyebrow: '', title: 'Sections', subtitle: 'ALL' }
   );
 
-  const isAllActive = activeSection === 'all' && !activeCustomSectionId;
+  const openSectionSet = new Set(openSections);
+  const openCustomSet = new Set(openCustomSectionIds);
+  const isAllActive = CYOA_SECTIONS.every((s) => openSectionSet.has(s.id));
 
   const isInteractiveChild = (target: EventTarget | null): boolean => {
     if (!(target instanceof HTMLElement)) return false;
@@ -198,16 +202,17 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
         tabIndex={0}
         onClick={(e) => {
           if (isInteractiveChild(e.target)) return;
-          onSelectSection('all');
+          onToggleAllSections();
         }}
         onKeyDown={(e) => {
           if (isInteractiveChild(e.target)) return;
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            onSelectSection('all');
+            onToggleAllSections();
           }
         }}
         aria-pressed={isAllActive}
+        data-testid="section-tile-all"
         className={`w-full cursor-pointer rounded-md border px-4 py-2.5 text-center font-display text-2xl font-semibold tracking-wide transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15] ${
           isAllActive
             ? 'border-[#FACC15] bg-[#1B2B5C] text-[#FACC15]'
@@ -241,7 +246,7 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
               sectionOverrideKey(sec.id),
               { eyebrow: '', title: sec.title, subtitle: sec.subtitle }
             );
-            const isSelected = activeSection === sec.id && !activeCustomSectionId;
+            const isSelected = openSectionSet.has(sec.id);
             const count = getCountForSection(sec.id);
             const spanClass =
               sec.id === 'setting' ? 'sm:col-span-2 lg:col-span-3' : '';
@@ -253,13 +258,13 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
                   tabIndex={0}
                   onClick={(e) => {
                     if (isInteractiveChild(e.target)) return;
-                    onSelectSection(sec.id);
+                    onToggleSection(sec.id);
                   }}
                   onKeyDown={(e) => {
                     if (isInteractiveChild(e.target)) return;
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
-                      onSelectSection(sec.id);
+                      onToggleSection(sec.id);
                     }
                   }}
                   aria-pressed={isSelected}
@@ -354,7 +359,7 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
             groupOverrideKey(group.id),
             { eyebrow: group.chapter, title: group.title, subtitle: group.subtitle }
           );
-          const isSelected = activeCustomSectionId === group.id;
+          const isSelected = openCustomSet.has(group.id);
           const count = group.options.filter((o) => state.selectedOptionIds.includes(o.id)).length;
 
           return (
@@ -364,13 +369,13 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
                 tabIndex={0}
                 onClick={(e) => {
                   if (isInteractiveChild(e.target)) return;
-                  onSelectCustomSection?.(group.id);
+                  onToggleCustomSection?.(group.id);
                 }}
                 onKeyDown={(e) => {
                   if (isInteractiveChild(e.target)) return;
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    onSelectCustomSection?.(group.id);
+                    onToggleCustomSection?.(group.id);
                   }
                 }}
                 aria-pressed={isSelected}

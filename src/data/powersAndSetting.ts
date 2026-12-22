@@ -1446,6 +1446,8 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
 
 export interface LoreTermEntry {
   term: string;
+  /** Optional alternate spellings, plurals, or inflected forms that resolve to this entry. */
+  aliases?: string[];
   franchise: string;
   definition: string;
 }
@@ -1453,102 +1455,119 @@ export interface LoreTermEntry {
 export const LORE_GLOSSARY: LoreTermEntry[] = [
   {
     term: "a'dam",
+    aliases: ["a'dams", "damane", "sul'dam", "sul'dams"],
     franchise: 'The Wheel of Time',
     definition:
       'An a’dam is a ter’angreal used to control a channeler. The a’dam is most commonly formed out of a flexible silver collar and bracelet, joined by a long silvery leash. The one wearing the bracelet (called the "Sul’dam" in Seanchan) is in control of the a’dam, and has the woman wearing the collar (called a "damane") completely at her mercy. a’dam Traits: It incapacitates the damane if she makes any attempt to open the clasp on the collar, or move an empty bracelet from where it has been placed by a sul’dam. It allows the addition of emotional sensations to the damane’s worldview; she can thus be punished immediately and unavoidably for any transgressions, a fact used liberally in most training. Any pain inflicted on a sul’dam is also felt by the damane twice as severely, effectively preventing a damane from attacking her sul’dam. A damane cannot pick up a weapon. If a damane thinks of using an object as a weapon, she will not be able to pick it up until she completely expunges the thought from her mind. When the bracelet is not worn by a sul’dam, moving it will incapacitate the damane with pain and nausea. A sul’dam can make a damane embrace or release the True Source at will.',
   },
   {
     term: 'Saidar',
+    aliases: ['saidin'],
     franchise: 'The Wheel of Time',
     definition:
       'Saidar (pronounced: sah-ih-DAHR) is the female half of the One Power. Unlike the more violent saidin, saidar is said to be a "river of Power" which must be surrendered to or "embraced" in order to gain control. It translates as "female power" from the Old Tongue.',
   },
   {
     term: 'ji’e’toh',
+    aliases: ["ji'e'toh", 'jietoh'],
     franchise: 'The Wheel of Time',
     definition:
       'The strict Aiel code of honor and obligation (“honor and duty”) governing combat, hospitality, and gai’shain.',
   },
   {
     term: 'Taming cycles',
+    aliases: ['Taming cycle'],
     franchise: 'Pokegirl World Project',
     definition:
       'Like other pokecenter devices, they work by digitally sharing information with the pokeball to affect the pokegirl inside. This also insures that pokeballs that are defective or flagged as being stolen won’t be used. A Taming cycle is a process that pacifies a pokegirl by heightening and playing on her natural instincts, making her comfortably obedient if she is otherwise too rowdy or wild to be Tamed successfully, or if initial Tamings don’t take. There are multiple levels of Taming cycles, with each higher level being stronger than the last. A Level 1 cycle is the same as a pokeball, and the newest Taming cycle devices don’t feature this level at all (though they don’t renumber the scale so as not to cause confusion). Level 2 is slightly higher, and in general is enough to bring a grouchy or otherwise obstinate pokegirl back in line. Pokegirls who are already fully obedient tend to enjoy level 2 cycles as a reward, since they find them soothing and relaxing by reiterating what they already know. Level 3 cycles are stronger, usually used on captured Feral pokegirls that are too dangerous to Tame before being fully subdued, or if they are too strong for a pokeball to condition. Level 4 Taming cycles are extremely strong, being used mostly to ’correct’ pokegirls who are lesbian in taste so that they are either bisexual or heterosexual (Tamer’s choice, the machine has either setting, though it defaults to heterosexual with mild bisexual tendencies). A pokegirl run through a level 4 Taming cycle tends to be dazed for days on end afterwards, having trouble thinking clearly and following complex instructions. They tend to be almost mechanical in disposition until about a week afterwards. Level 5 Taming cycles are the highest. These cycles completely wipe away a pokegirl’s memory of herself, save for her name. She still understands that she’s a pokegirl, and basic things such as having a master, being in a Harem, etc., but she knows nothing about herself, and tends not to care either. This option is mostly used on Threshold girls who are so miserable with losing their humanity that they can’t stand it anymore. Most Tamers never run their pokegirls through a level 5 cycle, since it would wipe out all their hard work in customizing their pokegirls in thought, action, habits, etc.',
   },
   {
     term: 'POKEGIRL',
+    aliases: ['Pokegirls', 'pokégirl', 'pokégirls'],
     franchise: 'Pokegirl World Project',
     definition:
       'A pokegirl is a female creature with special powers, an impressive libido, and a natural psychology to submit to a "master." Some were human females who have undergone Threshold and transformed. All pokegirls have some sort of special ability, if not looks, that separate them from normal females. Pokegirls were originally created by Sukebe as super-soldiers, sexual partners, and servants. During the war against Sukebe, some people found that they could make pokegirls loyal to a single person and this knowledge spread. A person who did this was called a Tamer. Pokegirls now act as a human’s friend/slave/partner/whatever. There are two categories of pokegirls, Domestic and Feralborn. Feralborn pokegirls are birthed, usually by parthenogenesis, by pokegirls who have themselves gone Feral. Since they spend their formative years living like wild beasts, they are very animalsitic in thought and possess strong powers. Domestic pokegirls are ones that were either born in a Breeder’s farm or were a human female that underwent Threshold. Domestic pokegirls normally have less power than a Feralborn one, but will possess more intelligence. It is possible to increase a Feralborn pokegirl’s intelligence, but most Tamers consider this is a waste of time when they could be enhancing their combative skills. All pokegirls have a lifespan equal to that of humans, save those with the Longevity enhancement. Pokegirls with the Longevity enhancement can live for centuries. They undergo their first puberty normally, but only undergo their second one when they reach middle age for them, which can take hundreds of years. Pokegirls all have strong desires to have sex, to a greater or lesser degree depending on the specific type of pokegirl, but these hormones only kick in during their first puberty, which happens around the same time a human girl would undergo maturity. Pokegirls are infertile as far as normal reproduction goes, being able to bear young only from parthenogenesis. There are several categories of pokegirl which describe what abilities they have or what their general attitude is like. These abilities are now used in many things aside from combat, as most technology was destroyed during Sukebe’s War. While some hate pokegirls, most understand that this is the only way humans will survive in this new, chaotic world.',
   },
   {
     term: 'THRESHOLD',
+    aliases: ['Thresholds'],
     franchise: 'Pokegirl World Project',
     definition:
       'Threshold is when a human female is forced to deal with any pokegirl blood in them. Not all girls with pokegirl ancestry go through Threshold, but those that do always do so during puberty. A female that succumbs to Threshold is forever changed into a pokegirl, but some researchers are trying to find a way to prevent Threshold or even reverse it. Threshold can happen anytime during puberty to a female, but is more likely to happen if they interact with pokegirls often. There are also some mod-chips for pokeballs that are said to force a human female to undergo Threshold when used. ',
   },
   {
     term: 'BLOOD GIFT',
+    aliases: ['Blood Gifts', 'Blood Gifted'],
     franchise: 'Pokegirl World Project',
     definition:
       'Whereas females with pokegirl ancestry are at a risk of going through Threshold, males with pokegirl ancestry have a chance to have Blood Gifts. A Blood Gift is a special power, usually elemental in nature, that a male may have. Multiple Blood Gifts are possible, and need not be of related powers, but the more Blood Gifts are present, the more likely at least one Blood Curse is there also. The special properties of a Blood Gift are usually present at birth, and can be determined by the right kind of test. However, there have been cases of undetectable "latent" Blood Gifts emerging during puberty or a traumatic event in a male’s life. Very rarely, some males have True Blood Gifts, which is a special suite of Blood Gifts that have the same "theme." Female humans can have Blood Gifts, but such a thing is so rare as to be unheard of, and should a Blood Gifted female be found, it’s generally only a matter of time before she undergoes Threshold, usually into a type of pokegirl that matches the Blood Gift. ',
   },
   {
     term: 'BLOOD CURSE',
+    aliases: ['Blood Curses'],
     franchise: 'Pokegirl World Project',
     definition:
       'Much more rare than Blood Gifts are Blood Curses. Whereas a Blood Gift bestows a special power on its bearer, a Blood Curse gives him a deficiency of some sort. These are usually found in people with two or more Blood Gifts, only rarely turning up in a person with no Blood Gifts at all. It is extremely rare for a person to have more than one Blood Curse. While there could in theory be True Blood Curses, no one has ever heard of such a thing. As with Blood Gifts, it’s possible to find a female with one, but is exceedingly rare, and is practically a guarantee that such a girl will become a pokegirl. ',
   },
   {
     term: 'prana-bindu',
+    aliases: ['prana bindu'],
     franchise: 'Dune',
     definition:
       'Prana-bindu training denotes supreme control of nerve and muscles. Prana-bindu training was a cornerstone of the Bene Gesserit, and all adepts, from acolytes to Sisters, to Reverend Mothers, were trained in this way.',
   },
   {
     term: 'Sapho',
+    aliases: ['Juice of Sapho', 'sapho juice'],
     franchise: 'Dune',
     definition:
       'Sapho, or more commonly the Juice of Sapho, was a high-energy liquid extracted from the barrier roots of a plant from Ecaz. Mainly consumed by Mentats, it amplified their mental powers. Users develop deep ruby stains on their mouth and lips.',
   },
   {
     term: "kelno'reem",
+    aliases: ['kelnoreem'],
     franchise: 'Stargate',
     definition:
       'A deep meditative trance state practiced by Jaffa warriors to commune with their symbiote, accelerate healing, and restore stamina.',
   },
   {
     term: "Rada'Han",
+    aliases: ["Rada'Hans"],
     franchise: 'Sword of Truth',
     definition:
       'An enchanted iron collar forged by the Sisters of the Light to restrain gifted spellcasters and discipline unauthorized magic use.',
   },
   {
     term: 'Tsaheylu',
+    aliases: ['tsaheylu bond'],
     franchise: 'Avatar',
     definition:
       'The neural bond formed by linking Na’vi sensory queues with Pandora’s fauna or the Spirit Tree network, sharing immediate perception.',
   },
   {
     term: 'Klyntar',
+    aliases: ['Klyntars'],
     franchise: 'Marvel',
     definition:
       'A cosmic race of symbiotic living organisms that bond with hosts to form adaptive biological suits and enhanced combat forms.',
   },
   {
     term: 'Zanpakuto',
+    aliases: ['Zanpakutō', 'Zanpakutos', 'Zanpakutōs'],
     franchise: 'Bleach',
     definition:
       'A spirit-forged soul blade reflecting its wielder’s spiritual essence, capable of unlocking Shikai and Bankai release states.',
   },
   {
     term: 'Arcanoi',
+    aliases: ['Arcanos'],
     franchise: 'Exalted',
     definition:
       'Supernatural ghostly arts practiced by Underworld shades, powered by Passions and anchored Fetters.',
   },
   {
     term: 'Zion',
+    aliases: ['Scion'],
     franchise: 'Parahumans / Meta Standard',
     definition:
       'The existential multiverse apex threat (Scion) used as the benchmark calibration point for universal Drawback-removal conditions.',

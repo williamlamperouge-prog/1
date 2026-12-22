@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   deleteCardImage,
   loadAllCardImages,
@@ -15,7 +15,10 @@ import {
   saveUrlToDevFolder,
   type FolderCardImage,
 } from '../utils/cardImageFolder';
-import { CardImageModal } from './CardImageModal';
+
+const CardImageModal = lazy(() =>
+  import('./CardImageModal').then((m) => ({ default: m.CardImageModal }))
+);
 
 export interface ResolvedCardImage {
   entryId: string;
@@ -387,16 +390,20 @@ export const CardImagesProvider: React.FC<CardImagesProviderProps> = ({ children
   return (
     <CardImagesContext.Provider value={value}>
       {children}
-      <CardImageModal
-        isOpen={editorTarget !== null}
-        entryId={editorTarget?.entryId ?? ''}
-        entryTitle={editorTarget?.title ?? ''}
-        existingImage={editorTarget ? getImage(editorTarget.entryId) : null}
-        onClose={() => setEditorTarget(null)}
-        onSaveBlob={saveBlobImage}
-        onSaveUrl={saveUrlImage}
-        onRemove={removeImage}
-      />
+      {editorTarget !== null && (
+        <Suspense fallback={null}>
+          <CardImageModal
+            isOpen
+            entryId={editorTarget.entryId}
+            entryTitle={editorTarget.title}
+            existingImage={getImage(editorTarget.entryId)}
+            onClose={() => setEditorTarget(null)}
+            onSaveBlob={saveBlobImage}
+            onSaveUrl={saveUrlImage}
+            onRemove={removeImage}
+          />
+        </Suspense>
+      )}
     </CardImagesContext.Provider>
   );
 };

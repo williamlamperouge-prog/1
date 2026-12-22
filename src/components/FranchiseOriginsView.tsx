@@ -10,16 +10,13 @@ import type {
 import {
   applyOriginOverride,
   areRequirementsMet,
-  buildOptionIndex,
-  collectAllSelectedEntryIds,
   formatCpDelta,
-  getActiveOrigins,
-  getAllSelectedOriginIds,
   getMaxOriginSlots,
   parseCpInput,
   parsePrerequisitesInput,
-  combineGroups,
 } from '../utils/cyoaEngine';
+import { useCatalogSelectionContext } from '../hooks/useCatalogSelectors';
+import { selectFilteredFranchises } from '../utils/filterSelectors';
 import { franchiseOverrideKey, resolveSectionHeader, sectionOverrideKey } from '../utils/sectionLayout';
 import { InlineEditField } from './InlineEditField';
 import { CardDescription } from './CardDescription';
@@ -64,15 +61,9 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
   const [listedOnly, setListedOnly] = useState(false);
   const [lockFilter, setLockFilter] = useState<LockStateFilter>('all');
 
-  const allGroups = useMemo(
-    () => combineGroups(groups, state.customGroups),
-    [groups, state.customGroups],
-  );
-  const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
-  const entryIds = collectAllSelectedEntryIds(state);
-  const activeOriginIds = getAllSelectedOriginIds(state);
+  const ctx = useCatalogSelectionContext(state, groups, franchises);
+  const { optionIndex, entryIds, activeOriginIds, activeOrigins } = ctx;
   const maxOriginSlots = getMaxOriginSlots(state);
-  const activeOrigins = getActiveOrigins(state, franchises);
 
   const isOriginVisible = (rawOrigin: FranchiseOrigin): boolean => {
     const origin = applyOriginOverride(rawOrigin, state.entryOverrides);
@@ -94,41 +85,17 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
     return matchesLockStateFilter(lockFilter, isSelected, reqCheck.met);
   };
 
-  const filteredFranchises = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return franchises.filter((f) => {
-      const visibleOrigins = f.origins.filter(isOriginVisible);
-      if (visibleOrigins.length === 0) return false;
-      if (!q) return true;
-      const allOrigins = visibleOrigins.map((o) =>
-        applyOriginOverride(o, state.entryOverrides)
-      );
-      const haystack = [
-        f.name,
-        f.genre,
-        ...allOrigins.map(
-          (o) =>
-            `${o.title} ${o.universe ?? ''} ${o.primaryTag ?? ''} ${(o.requires ?? []).join(' ')} ${o.summary}`
-        ),
-      ]
-        .join(' ')
-        .toLowerCase();
-      return haystack.includes(q);
-    });
-  }, [
-    franchises,
-    search,
-    listedOnly,
-    lockFilter,
-    state.entryOverrides,
-    state.selectedOptionIds,
-    state.selectedPowerIds,
-    state.selectedSettingModifierIds,
-    state.selectedScenarioId,
-    state.selectedOriginId,
-    state.selectedExtraOriginIds,
-    state.customSectionEntries,
-  ]);
+  const filteredFranchises = useMemo(
+    () =>
+      selectFilteredFranchises(franchises, {
+        search,
+        listedOnly,
+        lockFilter,
+        state,
+        ctx,
+      }),
+    [franchises, search, listedOnly, lockFilter, state, ctx],
+  );
 
   const renderOriginItem = (
     rawOrigin: FranchiseOrigin,

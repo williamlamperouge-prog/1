@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Check, Lock, RotateCcw } from 'lucide-react';
 import type {
   BuildState,
@@ -17,17 +17,15 @@ import {
   applyDifficultyOverride,
   applySectionEntryOverride,
   areRequirementsMet,
-  buildOptionIndex,
-  collectAllSelectedEntryIds,
   formatCpDelta,
-  getActiveOrigins,
   parseCpInput,
   parsePrerequisitesInput,
   parseStartingCpInput,
-  combineGroups,
 } from '../utils/cyoaEngine';
 import { insertCardIdAt } from '../utils/cardOrder';
 import { resolveSectionHeader, sectionOverrideKey } from '../utils/sectionLayout';
+import { useCatalogSelectionContext } from '../hooks/useCatalogSelectors';
+import { CatalogSectionHeader } from './catalog/CatalogSectionHeader';
 import { CustomSectionEntryCard } from './CustomSectionEntryCard';
 import { InlineEditField } from './InlineEditField';
 import { CardDescription } from './CardDescription';
@@ -94,13 +92,11 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
   const canEditCard = showEditor && !lockCardEditing;
   const [quickAddIndex, setQuickAddIndex] = useState<number | null>(null);
   const [lockFilter, setLockFilter] = useState<LockStateFilter>('all');
-  const allGroups = useMemo(
-    () => combineGroups(groups, state.customGroups),
-    [groups, state.customGroups],
-  );
-  const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
-  const activeOrigin = getActiveOrigins(state, franchises);
-  const selectedAllEntries = collectAllSelectedEntryIds(state);
+  const {
+    optionIndex,
+    activeOrigins: activeOrigin,
+    entryIds: selectedAllEntries,
+  } = useCatalogSelectionContext(state, groups, franchises);
 
   const handleQuickAddCreate = (draft: QuickAddDraft) => {
     if (quickAddIndex === null) return;
@@ -144,45 +140,17 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
       aria-labelledby="difficulty-heading"
       className="rounded-md border border-[#CA8A04] bg-[#060910] p-6"
     >
-      <div className="border-b border-[#856414]/50 pb-4">
-        <p className="text-xs font-medium uppercase tracking-widest text-[#CA8A04]">
-          <InlineEditField
-            testId="edit-section-eyebrow-difficulty"
-            editScope="section"
-            value={diffHeader.eyebrow}
-            fieldLabel="Section Eyebrow"
-            mode="text"
-            allowEmpty
-            onCommit={(nextVal) => onUpdateOverride(diffHeaderKey, { universe: nextVal })}
-          />
-        </p>
-        <h2
-          id="difficulty-heading"
-          className="font-display mt-1 text-3xl font-semibold text-[#FACC15]"
-        >
-          <InlineEditField
-            testId="edit-panel-title-difficulty"
-            editScope="section"
-            value={diffHeader.title}
-            fieldLabel="Section Title"
-            mode="text"
-            inputClassName="font-display text-xl font-semibold text-[#FACC15]"
-            onCommit={(nextVal) => onUpdateOverride(diffHeaderKey, { title: nextVal })}
-          />
-        </h2>
-        <div className="mt-1 text-sm text-[#CBD5E1]">
-          <InlineEditField
-            testId="edit-panel-subtitle-difficulty"
-            editScope="section"
-            value={diffHeader.subtitle}
-            fieldLabel="Section Subtitle"
-            mode="textarea"
-            allowEmpty
-            block
-            onCommit={(nextVal) => onUpdateOverride(diffHeaderKey, { description: nextVal })}
-          />
-        </div>
-      </div>
+      <CatalogSectionHeader
+        headerKey={diffHeaderKey}
+        headingId="difficulty-heading"
+        eyebrowTestId="edit-section-eyebrow-difficulty"
+        titleTestId="edit-panel-title-difficulty"
+        subtitleTestId="edit-panel-subtitle-difficulty"
+        eyebrow={diffHeader.eyebrow}
+        title={diffHeader.title}
+        subtitle={diffHeader.subtitle}
+        onUpdateOverride={onUpdateOverride}
+      />
 
       <div className="mt-4 flex flex-wrap items-center justify-end">
         <LockStateFilterBar
@@ -504,13 +472,11 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
   const entries = SECTION_ENTRIES.filter((e) => e.section === section).map((e) =>
     applySectionEntryOverride(e, state.entryOverrides)
   );
-  const allGroups = useMemo(
-    () => combineGroups(groups, state.customGroups),
-    [groups, state.customGroups],
-  );
-  const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
-  const activeOrigin = getActiveOrigins(state, franchises);
-  const selectedAllEntries = collectAllSelectedEntryIds(state);
+  const {
+    optionIndex,
+    activeOrigins: activeOrigin,
+    entryIds: selectedAllEntries,
+  } = useCatalogSelectionContext(state, groups, franchises);
 
   const isEntrySelected = (id: string): boolean => {
     switch (section) {
@@ -574,50 +540,22 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
       aria-labelledby={`section-panel-${section}`}
       className="rounded-md border border-[#CA8A04] bg-[#060910] p-6"
     >
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#856414]/50 pb-4">
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium uppercase tracking-widest text-[#CA8A04]">
-            <InlineEditField
-              testId={`edit-section-eyebrow-${section}`}
-              editScope="section"
-              value={panelHeader.eyebrow}
-              fieldLabel="Section Eyebrow"
-              mode="text"
-              allowEmpty
-              onCommit={(nextVal) => onUpdateOverride(panelHeaderKey, { universe: nextVal })}
-            />
-          </p>
-          <h2
-            id={`section-panel-${section}`}
-            className="font-display mt-1 text-3xl font-semibold text-[#FACC15]"
-          >
-            <InlineEditField
-              testId={`edit-panel-title-${section}`}
-              editScope="section"
-              value={panelHeader.title}
-              fieldLabel="Section Title"
-              mode="text"
-              inputClassName="font-display text-xl font-semibold text-[#FACC15]"
-              onCommit={(nextVal) => onUpdateOverride(panelHeaderKey, { title: nextVal })}
-            />
-          </h2>
-          <div className="mt-1 text-sm text-[#CBD5E1]">
-            <InlineEditField
-              testId={`edit-panel-subtitle-${section}`}
-              editScope="section"
-              value={panelHeader.subtitle}
-              fieldLabel="Section Subtitle"
-              mode="textarea"
-              allowEmpty
-              block
-              onCommit={(nextVal) => onUpdateOverride(panelHeaderKey, { description: nextVal })}
-            />
-          </div>
-        </div>
-        <span className="font-mono text-xs text-[#CA8A04]">
-          {entries.length} {entries.length === 1 ? 'option' : 'options'}
-        </span>
-      </div>
+      <CatalogSectionHeader
+        headerKey={panelHeaderKey}
+        headingId={`section-panel-${section}`}
+        eyebrowTestId={`edit-section-eyebrow-${section}`}
+        titleTestId={`edit-panel-title-${section}`}
+        subtitleTestId={`edit-panel-subtitle-${section}`}
+        eyebrow={panelHeader.eyebrow}
+        title={panelHeader.title}
+        subtitle={panelHeader.subtitle}
+        onUpdateOverride={onUpdateOverride}
+        actions={
+          <span className="font-mono text-xs text-[#CA8A04]">
+            {entries.length} {entries.length === 1 ? 'option' : 'options'}
+          </span>
+        }
+      />
 
       <div className="mt-4 flex flex-wrap items-center justify-end">
         <LockStateFilterBar
