@@ -126,11 +126,20 @@ describe('cardImageFolder client helpers', () => {
           c: { mode: 'url', url: 'data:image/png;base64,abc', focalX: 50, focalY: 50, updatedAt: '2026-01-01T00:00:00.000Z' },
         },
       },
-      (filename) => `/assets/${filename}`
+      (filename) => `/assets/${filename}`,
+      {}
     );
     expect(map.get('a')?.src).toBe('/assets/a.webp');
     expect(map.get('b')?.src).toBe('https://example.com/b.jpg');
     expect(map.has('c')).toBe(false);
+
+    const discovered = resolveBundledFolderImages(
+      { version: 1, entries: {} },
+      () => null,
+      { '../data/images/custom-card-1.webp': '/assets/custom-card-1.webp' }
+    );
+    expect(discovered.get('custom-card-1')?.src).toBe('/assets/custom-card-1.webp');
+    expect(discovered.get('custom-card-1')?.source).toBe('folder');
   });
 
   it('merges folder baseline with IndexedDB fallback by timestamp precedence', () => {

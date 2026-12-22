@@ -144,10 +144,17 @@ export const CardImagesProvider: React.FC<CardImagesProviderProps> = ({ children
     async (entryId: string, blob: Blob, focalX: number, focalY: number) => {
       const folderResult = await saveBlobToDevFolder(entryId, blob, focalX, focalY);
       if (folderResult.saved && folderResult.src) {
-        await deleteCardImage(entryId);
+        const updatedAt = folderResult.updatedAt ?? new Date().toISOString();
+        await putCardImage({
+          entryId,
+          mode: 'blob',
+          blob,
+          focalX,
+          focalY,
+          updatedAt,
+        });
         revokeObjectUrl(entryId);
         setStoragePersistent(true);
-        const updatedAt = folderResult.updatedAt ?? new Date().toISOString();
         setImages((prev) => {
           const next = new Map(prev);
           next.set(entryId, {
@@ -161,7 +168,7 @@ export const CardImagesProvider: React.FC<CardImagesProviderProps> = ({ children
           });
           return next;
         });
-        onNotice?.('Saved image to src/data/images.', false);
+        onNotice?.('Saved image to src/data/images (mirrored in browser storage).', false);
         return;
       }
 
@@ -217,10 +224,17 @@ export const CardImagesProvider: React.FC<CardImagesProviderProps> = ({ children
     async (entryId: string, url: string, focalX: number, focalY: number) => {
       const folderResult = await saveUrlToDevFolder(entryId, url, focalX, focalY);
       if (folderResult.saved) {
-        await deleteCardImage(entryId);
+        const updatedAt = folderResult.updatedAt ?? new Date().toISOString();
+        await putCardImage({
+          entryId,
+          mode: 'url',
+          url: url.trim(),
+          focalX,
+          focalY,
+          updatedAt,
+        });
         revokeObjectUrl(entryId);
         setStoragePersistent(true);
-        const updatedAt = folderResult.updatedAt ?? new Date().toISOString();
         setImages((prev) => {
           const next = new Map(prev);
           next.set(entryId, {
@@ -234,7 +248,7 @@ export const CardImagesProvider: React.FC<CardImagesProviderProps> = ({ children
           });
           return next;
         });
-        onNotice?.('Saved image URL to src/data/images.', false);
+        onNotice?.('Saved image URL to src/data/images (mirrored in browser storage).', false);
         return;
       }
 

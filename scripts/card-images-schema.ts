@@ -226,21 +226,65 @@ export function shapeManifest(raw: unknown): CardImagesManifest {
   return result;
 }
 
+function reconcileDiskImagesIntoManifest(
+  manifest: CardImagesManifest,
+  baseDir: string
+): CardImagesManifest {
+  const referencedFilenames = new Set<string>();
+  for (const entry of Object.values(manifest.entries)) {
+    if (entry.mode === 'file' && entry.filename) {
+      referencedFilenames.add(entry.filename);
+    }
+  }
+  const normalizedBase = path.resolve(baseDir);
+  let dirEntries: fs.Dirent[];
+  try {
+    dirEntries = fs.readdirSync(normalizedBase, { withFileTypes: true });
+  } catch {
+    return manifest;
+  }
+  for (const dirent of dirEntries) {
+    if (!dirent.isFile()) continue;
+    const filename = dirent.name;
+    if (!isSafeImageFilename(filename) || referencedFilenames.has(filename)) continue;
+    const entryId = filename.slice(0, -path.extname(filename).length);
+    if (!isValidEntryId(entryId) || manifest.entries[entryId]) continue;
+    const resolved = resolveConfinedImagePath(normalizedBase, filename);
+    if (!resolved) continue;
+    let updatedAt = new Date(0).toISOString();
+    try {
+      updatedAt = fs.statSync(resolved).mtime.toISOString();
+    } catch {
+      // Keep epoch fallback when stat is unavailable.
+    }
+    manifest.entries[entryId] = {
+      entryId,
+      mode: 'file',
+      filename,
+      focalX: 50,
+      focalY: 50,
+      updatedAt,
+    };
+  }
+  return manifest;
+}
+
 export function readImageManifest(baseDir = CARD_IMAGES_DIR): CardImagesManifest {
   ensureCardImagesDir(baseDir);
   const manifestPath = path.resolve(baseDir, CARD_IMAGES_MANIFEST_FILENAME);
   if (!manifestPath.startsWith(path.resolve(baseDir) + path.sep)) {
     return { version: 1, entries: {} };
   }
-  if (!fs.existsSync(manifestPath)) {
-    return { version: 1, entries: {} };
+  let manifest: CardImagesManifest = { version: 1, entries: {} };
+  if (fs.existsSync(manifestPath)) {
+    try {
+      const raw = JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as unknown;
+      manifest = shapeManifest(raw);
+    } catch {
+      manifest = { version: 1, entries: {} };
+    }
   }
-  try {
-    const raw = JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as unknown;
-    return shapeManifest(raw);
-  } catch {
-    return { version: 1, entries: {} };
-  }
+  return reconcileDiskImagesIntoManifest(manifest, baseDir);
 }
 
 export function writeImageManifest(

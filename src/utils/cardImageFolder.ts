@@ -67,51 +67,78 @@ function parseTimestampMs(iso: string | undefined): number {
 /**
  * Resolves the build-time bundled manifest from src/data/images/manifest.json
  * paired with Vite-bundled image URLs for production and single-file offline builds.
+ * Also discovers bundled `.webp`/`.jpg`/`.png` files missing from `manifest.json`
+ * so images stay visible even if the manifest gets reset or out of sync.
  */
 export function resolveBundledFolderImages(
   manifestInput: unknown = rawManifest,
-  urlLookup: (filename: string) => string | null = getBundledUrlByFilename
+  urlLookup: (filename: string) => string | null = getBundledUrlByFilename,
+  bundledEntries: Record<string, string> = BUNDLED_IMAGE_URLS
 ): Map<string, FolderCardImage> {
   const map = new Map<string, FolderCardImage>();
-  if (!manifestInput || typeof manifestInput !== 'object') return map;
-  const entries = (manifestInput as { entries?: unknown }).entries;
-  if (!entries || typeof entries !== 'object' || Array.isArray(entries)) return map;
+  const referencedFilenames = new Set<string>();
+  const entries =
+    manifestInput && typeof manifestInput === 'object'
+      ? (manifestInput as { entries?: unknown }).entries
+      : undefined;
 
-  for (const [entryId, raw] of Object.entries(entries as Record<string, unknown>)) {
-    if (!raw || typeof raw !== 'object') continue;
-    const item = raw as Record<string, unknown>;
-    const focalX = clampFocal(item.focalX);
-    const focalY = clampFocal(item.focalY);
-    const updatedAt =
-      typeof item.updatedAt === 'string' && item.updatedAt
-        ? item.updatedAt
-        : new Date(0).toISOString();
+  if (entries && typeof entries === 'object' && !Array.isArray(entries)) {
+    for (const [entryId, raw] of Object.entries(entries as Record<string, unknown>)) {
+      if (!raw || typeof raw !== 'object') continue;
+      const item = raw as Record<string, unknown>;
+      const focalX = clampFocal(item.focalX);
+      const focalY = clampFocal(item.focalY);
+      const updatedAt =
+        typeof item.updatedAt === 'string' && item.updatedAt
+          ? item.updatedAt
+          : new Date(0).toISOString();
 
-    if (item.mode === 'file' && typeof item.filename === 'string') {
-      const resolvedUrl = urlLookup(item.filename);
-      if (resolvedUrl) {
+      if (item.mode === 'file' && typeof item.filename === 'string') {
+        const resolvedUrl = urlLookup(item.filename);
+        if (resolvedUrl) {
+          referencedFilenames.add(item.filename);
+          map.set(entryId, {
+            entryId,
+            mode: 'blob',
+            src: resolvedUrl,
+            focalX,
+            focalY,
+            updatedAt,
+            source: 'folder',
+          });
+        }
+      } else if (item.mode === 'url' && isSafeHttpUrlClient(item.url)) {
         map.set(entryId, {
           entryId,
-          mode: 'blob',
-          src: resolvedUrl,
+          mode: 'url',
+          src: item.url.trim(),
           focalX,
           focalY,
           updatedAt,
           source: 'folder',
         });
       }
-    } else if (item.mode === 'url' && isSafeHttpUrlClient(item.url)) {
-      map.set(entryId, {
-        entryId,
-        mode: 'url',
-        src: item.url.trim(),
-        focalX,
-        focalY,
-        updatedAt,
-        source: 'folder',
-      });
     }
   }
+
+  for (const [key, url] of Object.entries(bundledEntries)) {
+    if (typeof url !== 'string' || !url) continue;
+    const filename = key.split('/').pop() ?? '';
+    if (!filename || referencedFilenames.has(filename)) continue;
+    const dotIdx = filename.lastIndexOf('.');
+    const entryId = dotIdx > 0 ? filename.slice(0, dotIdx) : filename;
+    if (!entryId || map.has(entryId)) continue;
+    map.set(entryId, {
+      entryId,
+      mode: 'blob',
+      src: url,
+      focalX: 50,
+      focalY: 50,
+      updatedAt: new Date(0).toISOString(),
+      source: 'folder',
+    });
+  }
+
   return map;
 }
 
