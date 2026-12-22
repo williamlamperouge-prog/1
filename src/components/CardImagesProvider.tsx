@@ -8,6 +8,7 @@ import {
 import {
   deleteFromDevFolder,
   fetchDevFolderImages,
+  getFolderEndpointUnavailableReason,
   mergeFolderAndIndexedDbImages,
   resolveBundledFolderImages,
   saveBlobToDevFolder,
@@ -218,8 +219,10 @@ export const CardImagesProvider: React.FC<CardImagesProviderProps> = ({ children
       });
 
       const folderFailed = folderResult.reason === 'http' || folderResult.reason === 'network';
-      if (folderFailed) {
-        const detail = folderResult.error || 'server error';
+      const unavailableReason =
+        folderResult.reason === 'disabled' ? getFolderEndpointUnavailableReason() : null;
+      if (folderFailed || unavailableReason) {
+        const detail = folderFailed ? folderResult.error || 'server error' : unavailableReason!;
         onNotice?.(
           persisted
             ? `Could not save image to src/data/images (${detail}); kept in this browser only.`
@@ -297,8 +300,10 @@ export const CardImagesProvider: React.FC<CardImagesProviderProps> = ({ children
       });
 
       const folderFailed = folderResult.reason === 'http' || folderResult.reason === 'network';
-      if (folderFailed) {
-        const detail = folderResult.error || 'server error';
+      const unavailableReason =
+        folderResult.reason === 'disabled' ? getFolderEndpointUnavailableReason() : null;
+      if (folderFailed || unavailableReason) {
+        const detail = folderFailed ? folderResult.error || 'server error' : unavailableReason!;
         onNotice?.(
           persisted
             ? `Could not save image URL to src/data/images (${detail}); kept in this browser only.`
@@ -329,8 +334,11 @@ export const CardImagesProvider: React.FC<CardImagesProviderProps> = ({ children
         next.delete(entryId);
         return next;
       });
-      if (folderResult.reason === 'http' || folderResult.reason === 'network') {
-        const detail = folderResult.error || 'server error';
+      const folderFailed = folderResult.reason === 'http' || folderResult.reason === 'network';
+      const unavailableReason =
+        folderResult.reason === 'disabled' ? getFolderEndpointUnavailableReason() : null;
+      if (folderFailed || unavailableReason) {
+        const detail = folderFailed ? folderResult.error || 'server error' : unavailableReason!;
         onNotice?.(`Could not remove image from src/data/images (${detail}).`, true);
       }
     },

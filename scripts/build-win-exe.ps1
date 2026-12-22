@@ -986,7 +986,14 @@ internal static class Program
             File.WriteAllText(tmpPath, content, utf8NoBom);
             if (File.Exists(path))
             {
-                File.Replace(tmpPath, path, null);
+                try
+                {
+                    File.Replace(tmpPath, path, null);
+                }
+                catch (IOException)
+                {
+                    File.Copy(tmpPath, path, true);
+                }
             }
             else
             {
@@ -998,7 +1005,14 @@ internal static class Program
             if (File.Exists(path))
             {
                 File.SetAttributes(path, File.GetAttributes(path) & ~FileAttributes.ReadOnly);
-                File.Replace(tmpPath, path, null);
+                try
+                {
+                    File.Replace(tmpPath, path, null);
+                }
+                catch (IOException)
+                {
+                    File.Copy(tmpPath, path, true);
+                }
             }
             else
             {
@@ -1242,9 +1256,9 @@ internal static class Program
 
     private static string MimeToExt(string mimeType)
     {
-        if (mimeType == "image/webp") return ".webp";
-        if (mimeType == "image/jpeg") return ".jpg";
-        if (mimeType == "image/png") return ".png";
+        if (string.Equals(mimeType, "image/webp", StringComparison.OrdinalIgnoreCase)) return ".webp";
+        if (string.Equals(mimeType, "image/jpeg", StringComparison.OrdinalIgnoreCase)) return ".jpg";
+        if (string.Equals(mimeType, "image/png", StringComparison.OrdinalIgnoreCase)) return ".png";
         return null;
     }
 
@@ -1262,7 +1276,7 @@ internal static class Program
         {
             return false;
         }
-        if (mimeType == "image/png")
+        if (string.Equals(mimeType, "image/png", StringComparison.OrdinalIgnoreCase))
         {
             return buffer[0] == 0x89
                 && buffer[1] == 0x50
@@ -1273,13 +1287,13 @@ internal static class Program
                 && buffer[6] == 0x1A
                 && buffer[7] == 0x0A;
         }
-        if (mimeType == "image/jpeg")
+        if (string.Equals(mimeType, "image/jpeg", StringComparison.OrdinalIgnoreCase))
         {
             return buffer[0] == 0xFF
                 && buffer[1] == 0xD8
                 && buffer[2] == 0xFF;
         }
-        if (mimeType == "image/webp")
+        if (string.Equals(mimeType, "image/webp", StringComparison.OrdinalIgnoreCase))
         {
             return buffer[0] == (byte)'R'
                 && buffer[1] == (byte)'I'
@@ -1527,7 +1541,14 @@ internal static class Program
             File.WriteAllBytes(tmpPath, data);
             if (File.Exists(path))
             {
-                File.Replace(tmpPath, path, null);
+                try
+                {
+                    File.Replace(tmpPath, path, null);
+                }
+                catch (IOException)
+                {
+                    File.Copy(tmpPath, path, true);
+                }
             }
             else
             {
@@ -1539,7 +1560,14 @@ internal static class Program
             if (File.Exists(path))
             {
                 File.SetAttributes(path, File.GetAttributes(path) & ~FileAttributes.ReadOnly);
-                File.Replace(tmpPath, path, null);
+                try
+                {
+                    File.Replace(tmpPath, path, null);
+                }
+                catch (IOException)
+                {
+                    File.Copy(tmpPath, path, true);
+                }
             }
             else
             {
@@ -1581,6 +1609,7 @@ internal static class Program
         string imagesDir = GetImagesDir();
         if (imagesDir == null)
         {
+            Log("images manifest unavailable: no checkout found");
             SendJsonError(stream, 404, "no checkout found");
             return;
         }

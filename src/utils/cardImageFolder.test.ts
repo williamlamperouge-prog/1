@@ -10,6 +10,7 @@ import {
 } from '../../scripts/card-images-schema';
 import {
   fetchDevFolderImages,
+  getFolderEndpointUnavailableReason,
   isFolderEndpointEnabled,
   mergeFolderAndIndexedDbImages,
   resetFolderEndpointAvailability,
@@ -282,6 +283,7 @@ describe('cardImageFolder client helpers', () => {
     });
     expect(await fetchDevFolderImages({ fetcher })).toBeNull();
     expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(getFolderEndpointUnavailableReason()).toContain('no checkout found');
 
     expect(await saveUrlToDevFolder('card1', 'https://example.com/a.jpg', 50, 50, { fetcher })).toEqual({
       saved: false,
@@ -304,6 +306,7 @@ describe('cardImageFolder client helpers', () => {
       json: async () => ({ ok: true, manifest: { version: 1, entries: {} } }),
     });
     expect(await fetchDevFolderImages({ fetcher })).toEqual(new Map());
+    expect(getFolderEndpointUnavailableReason()).toBeNull();
     expect(fetcher).toHaveBeenCalledTimes(2);
 
     // Malformed payload disables again.
@@ -312,6 +315,7 @@ describe('cardImageFolder client helpers', () => {
       json: async () => ({ unexpected: true }),
     });
     expect(await fetchDevFolderImages({ fetcher })).toBeNull();
+    expect(getFolderEndpointUnavailableReason()).toContain('unavailable on this host');
     expect(await saveUrlToDevFolder('card1', 'https://example.com/a.jpg', 50, 50, { fetcher })).toEqual({
       saved: false,
       reason: 'disabled',

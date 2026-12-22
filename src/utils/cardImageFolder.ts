@@ -143,9 +143,15 @@ export function resolveBundledFolderImages(
 }
 
 let folderEndpointUnavailable = false;
+let folderEndpointUnavailableReason: string | null = null;
 
 export function resetFolderEndpointAvailability(): void {
   folderEndpointUnavailable = false;
+  folderEndpointUnavailableReason = null;
+}
+
+export function getFolderEndpointUnavailableReason(): string | null {
+  return folderEndpointUnavailableReason;
 }
 
 export function isFolderEndpointEnabled(deps: { isDev?: boolean } = {}): boolean {
@@ -184,7 +190,14 @@ export async function fetchDevFolderImages(
       cache: 'no-store',
     });
     if (!response.ok) {
-      if (deps.isDev === undefined) folderEndpointUnavailable = true;
+      if (deps.isDev === undefined) {
+        folderEndpointUnavailable = true;
+        const serverError = await extractServerError(response);
+        folderEndpointUnavailableReason =
+          response.status === 404
+            ? `folder endpoint returned ${serverError} (run from repo checkout and rebuild dist\\MultiverseCodex.exe if using the EXE)`
+            : `folder endpoint returned ${serverError}`;
+      }
       return null;
     }
     const payload = (await response.json()) as {
@@ -192,10 +205,16 @@ export async function fetchDevFolderImages(
       manifest?: CardImagesManifestShape;
     };
     if (!payload?.ok || !payload.manifest?.entries) {
-      if (deps.isDev === undefined) folderEndpointUnavailable = true;
+      if (deps.isDev === undefined) {
+        folderEndpointUnavailable = true;
+        folderEndpointUnavailableReason = 'folder endpoint is unavailable on this host';
+      }
       return null;
     }
-    if (deps.isDev === undefined) folderEndpointUnavailable = false;
+    if (deps.isDev === undefined) {
+      folderEndpointUnavailable = false;
+      folderEndpointUnavailableReason = null;
+    }
 
     const map = new Map<string, FolderCardImage>();
     for (const [entryId, raw] of Object.entries(payload.manifest.entries)) {
@@ -227,7 +246,11 @@ export async function fetchDevFolderImages(
     }
     return map;
   } catch {
-    if (deps.isDev === undefined) folderEndpointUnavailable = true;
+    if (deps.isDev === undefined) {
+      folderEndpointUnavailable = true;
+      folderEndpointUnavailableReason =
+        'folder endpoint did not respond with JSON (not running on the dev server or rebuilt EXE)';
+    }
     return null;
   }
 }
