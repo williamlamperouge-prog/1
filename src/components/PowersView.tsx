@@ -44,6 +44,7 @@ import {
   makeCustomSectionId,
   oopSectionOverrideKey,
   powerCategoryOverrideKey,
+  reconcileCustomSections,
   removeCustomSection,
   resolveSectionHeader,
   SECTION_ORDER_KEYS,
@@ -99,6 +100,7 @@ interface PowersViewProps {
 interface UnifiedCategoryMeta {
   id: string;
   description: string;
+  defaultTitle?: string;
   isCustom?: boolean;
 }
 
@@ -167,21 +169,57 @@ export const PowersView: React.FC<PowersViewProps> = ({
     return set;
   }, [state.customGroups]);
 
+  const reconciledPowerCats = useMemo<CustomSectionRecord[]>(
+    () =>
+      reconcileCustomSections({
+        scope: 'powers',
+        localSections: customPowerCats,
+        entryOverrides: state.entryOverrides,
+        customSectionEntries: state.customSectionEntries,
+        deletedIds: state.deletedIds,
+        builtInIds: POWER_CATEGORIES.map((c) => c.id),
+      }),
+    [customPowerCats, state.entryOverrides, state.customSectionEntries, state.deletedIds]
+  );
+
+  const reconciledOopSecs = useMemo<CustomSectionRecord[]>(
+    () =>
+      reconcileCustomSections({
+        scope: 'oop',
+        localSections: customOopSecs,
+        entryOverrides: state.entryOverrides,
+        customSectionEntries: state.customSectionEntries,
+        deletedIds: state.deletedIds,
+        builtInIds: OBJECTS_OF_POWER_SECTIONS.map((s) => s.id),
+      }),
+    [customOopSecs, state.entryOverrides, state.customSectionEntries, state.deletedIds]
+  );
+
   const allPowerCategories = useMemo<UnifiedCategoryMeta[]>(() => {
     const merged: UnifiedCategoryMeta[] = [
       ...POWER_CATEGORIES.map((c) => ({ id: c.id as string, description: c.description })),
-      ...customPowerCats.map((c) => ({ id: c.id, description: c.description, isCustom: true })),
+      ...reconciledPowerCats.map((c) => ({
+        id: c.id,
+        description: c.description,
+        defaultTitle: c.title,
+        isCustom: true,
+      })),
     ];
     return mergeCardOrder(merged, powerCatOrder);
-  }, [customPowerCats, powerCatOrder]);
+  }, [reconciledPowerCats, powerCatOrder]);
 
   const allOopSections = useMemo<UnifiedCategoryMeta[]>(() => {
     const merged: UnifiedCategoryMeta[] = [
       ...OBJECTS_OF_POWER_SECTIONS.map((s) => ({ id: s.id as string, description: s.description })),
-      ...customOopSecs.map((s) => ({ id: s.id, description: s.description, isCustom: true })),
+      ...reconciledOopSecs.map((s) => ({
+        id: s.id,
+        description: s.description,
+        defaultTitle: s.title,
+        isCustom: true,
+      })),
     ];
     return mergeCardOrder(merged, oopSecOrder);
-  }, [customOopSecs, oopSecOrder]);
+  }, [reconciledOopSecs, oopSecOrder]);
 
   const validCategoryIds = useMemo(
     () => new Set<string>(allPowerCategories.map((c) => c.id)),
@@ -367,8 +405,7 @@ export const PowersView: React.FC<PowersViewProps> = ({
   );
 
   const getPowerCatMeta = (cat: UnifiedCategoryMeta) => {
-    const customRec = customPowerCats.find((c) => c.id === cat.id);
-    const defaultTitle = customRec ? customRec.title : cat.id;
+    const defaultTitle = cat.defaultTitle ?? cat.id;
     const key = powerCategoryOverrideKey(cat.id);
     return {
       key,
@@ -381,8 +418,7 @@ export const PowersView: React.FC<PowersViewProps> = ({
   };
 
   const getOopSecMeta = (sec: UnifiedCategoryMeta) => {
-    const customRec = customOopSecs.find((c) => c.id === sec.id);
-    const defaultTitle = customRec ? customRec.title : sec.id;
+    const defaultTitle = sec.defaultTitle ?? sec.id;
     const key = oopSectionOverrideKey(sec.id);
     return {
       key,
@@ -634,13 +670,15 @@ export const PowersView: React.FC<PowersViewProps> = ({
     if (!quickAddSection) return;
     if (quickAddSection.scope === 'oop') {
       const id = makeCustomSectionId('custom-oop-sec');
+      const description = draft.subtitle || 'Custom Objects of Power section.';
       const nextList = addCustomSection('oop', {
         id,
         title: draft.title,
-        description: draft.subtitle || 'Custom Objects of Power section.',
+        description,
         isCustom: true,
       });
       setCustomOopSecs(nextList);
+      onUpdateOverride(oopSectionOverrideKey(id), { title: draft.title, description });
       insertCardIdAt(
         SECTION_ORDER_KEYS.oop,
         allOopSections.map((s) => s.id),
@@ -650,13 +688,15 @@ export const PowersView: React.FC<PowersViewProps> = ({
       setSelectedOopSection(id);
     } else {
       const id = makeCustomSectionId('custom-pwr-cat');
+      const description = draft.subtitle || 'Custom power domain section.';
       const nextList = addCustomSection('powers', {
         id,
         title: draft.title,
-        description: draft.subtitle || 'Custom power domain section.',
+        description,
         isCustom: true,
       });
       setCustomPowerCats(nextList);
+      onUpdateOverride(powerCategoryOverrideKey(id), { title: draft.title, description });
       insertCardIdAt(
         SECTION_ORDER_KEYS.powers,
         allPowerCategories.map((c) => c.id),
@@ -672,10 +712,12 @@ export const PowersView: React.FC<PowersViewProps> = ({
     const nextList = removeCustomSection(scope, id);
     if (scope === 'oop') {
       setCustomOopSecs(nextList);
+      onClearOverride(oopSectionOverrideKey(id));
       removeCardIdsFromOrder(SECTION_ORDER_KEYS.oop, [id]);
       if (selectedOopSection === id) setSelectedOopSection('ALL');
     } else {
       setCustomPowerCats(nextList);
+      onClearOverride(powerCategoryOverrideKey(id));
       removeCardIdsFromOrder(SECTION_ORDER_KEYS.powers, [id]);
       if (selectedCategory === id) setSelectedCategory('ALL');
     }

@@ -49,11 +49,14 @@ export function clampFocal(value: unknown): number {
   return Math.min(100, Math.max(0, num));
 }
 
+const RESERVED_MANIFEST_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 export function isValidEntryId(entryId: unknown): entryId is string {
   return (
     typeof entryId === 'string' &&
     entryId.trim().length > 0 &&
-    entryId.length <= 200
+    entryId.length <= 200 &&
+    !RESERVED_MANIFEST_KEYS.has(entryId.trim())
   );
 }
 
@@ -187,7 +190,7 @@ export function ensureCardImagesDir(baseDir = CARD_IMAGES_DIR): void {
 }
 
 export function shapeManifest(raw: unknown): CardImagesManifest {
-  const result: CardImagesManifest = { version: 1, entries: {} };
+  const result: CardImagesManifest = { version: 1, entries: Object.create(null) };
   if (!raw || typeof raw !== 'object') return result;
   const rawEntries = (raw as { entries?: unknown }).entries;
   if (!rawEntries || typeof rawEntries !== 'object' || Array.isArray(rawEntries)) {
@@ -287,6 +290,11 @@ export function readImageManifest(baseDir = CARD_IMAGES_DIR): CardImagesManifest
   return reconcileDiskImagesIntoManifest(manifest, baseDir);
 }
 
+function makeUniqueTmpPath(targetPath: string): string {
+  const nonce = `${process.pid}-${Date.now()}-${crypto.randomBytes(6).toString('hex')}`;
+  return `${targetPath}.${nonce}.tmp`;
+}
+
 export function writeImageManifest(
   manifest: CardImagesManifest,
   baseDir = CARD_IMAGES_DIR
@@ -294,7 +302,7 @@ export function writeImageManifest(
   ensureCardImagesDir(baseDir);
   const normalizedBase = path.resolve(baseDir);
   const manifestPath = path.resolve(normalizedBase, CARD_IMAGES_MANIFEST_FILENAME);
-  const tmpPath = path.resolve(normalizedBase, `${CARD_IMAGES_MANIFEST_FILENAME}.tmp`);
+  const tmpPath = makeUniqueTmpPath(manifestPath);
   if (
     !manifestPath.startsWith(normalizedBase + path.sep) ||
     !tmpPath.startsWith(normalizedBase + path.sep)
@@ -302,8 +310,17 @@ export function writeImageManifest(
     throw new Error('Manifest path escaped base directory');
   }
   const clean = shapeManifest(manifest);
-  fs.writeFileSync(tmpPath, JSON.stringify(clean, null, 2) + '\n', 'utf-8');
-  fs.renameSync(tmpPath, manifestPath);
+  try {
+    fs.writeFileSync(tmpPath, JSON.stringify(clean, null, 2) + '\n', 'utf-8');
+    fs.renameSync(tmpPath, manifestPath);
+  } catch (err) {
+    try {
+      if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    } catch {
+      // Ignore cleanup errors when propagating write failure.
+    }
+    throw err;
+  }
 }
 
 export function removeConfinedFileIfExists(
@@ -327,11 +344,20 @@ export function writeConfinedImageFile(
   if (!target) {
     throw new Error('Invalid image filename');
   }
-  const tmpPath = `${target}.tmp`;
+  const tmpPath = makeUniqueTmpPath(target);
   if (!tmpPath.startsWith(path.resolve(baseDir) + path.sep)) {
     throw new Error('Temp path escaped base directory');
   }
-  fs.writeFileSync(tmpPath, data);
-  fs.renameSync(tmpPath, target);
+  try {
+    fs.writeFileSync(tmpPath, data);
+    fs.renameSync(tmpPath, target);
+  } catch (err) {
+    try {
+      if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    } catch {
+      // Ignore cleanup errors when propagating write failure.
+    }
+    throw err;
+  }
   return target;
 }

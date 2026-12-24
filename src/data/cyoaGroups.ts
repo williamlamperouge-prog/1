@@ -3947,17 +3947,6 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "isCustom": true
     },
     {
-      "id": "custom-sec-mxy1h2tu-d08ux",
-      "section": "powers",
-      "title": "Spider Gag",
-      "categoryLabel": "Custom",
-      "cpDelta": 0,
-      "description": "",
-      "universe": "Universal",
-      "category": "custom-oop-sec-mxy1fqhy-nzv7",
-      "isCustom": true
-    },
-    {
       "id": "custom-sec-mxy1h4lp-jma4u",
       "section": "powers",
       "title": "Panel Gag",

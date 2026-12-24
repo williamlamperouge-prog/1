@@ -28,6 +28,7 @@ import {
   addCustomSection,
   loadCustomSections,
   makeCustomSectionId,
+  reconcileCustomSections,
   removeCustomSection,
   resolveSectionHeader,
   SECTION_ORDER_KEYS,
@@ -91,6 +92,7 @@ const UNIVERSE_GENRE_TABS: UniverseGenreFilter[] = ['ALL'];
 interface UnifiedSettingCategory {
   id: string;
   description: string;
+  defaultTitle?: string;
   isCustom?: boolean;
 }
 
@@ -136,17 +138,34 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
   const [selectedUniversesOnly, setSelectedUniversesOnly] = useState(false);
   const [lockFilter, setLockFilter] = useState<LockStateFilter>('all');
 
+  const reconciledSettingCats = useMemo<CustomSectionRecord[]>(
+    () =>
+      reconcileCustomSections({
+        scope: 'setting',
+        localSections: customSettingCats,
+        entryOverrides: state.entryOverrides,
+        customSectionEntries: state.customSectionEntries,
+        deletedIds: state.deletedIds,
+        builtInIds: SETTING_CATEGORIES.map((c) => c.id),
+      }),
+    [customSettingCats, state.entryOverrides, state.customSectionEntries, state.deletedIds]
+  );
+
   const allSettingCategories = useMemo<UnifiedSettingCategory[]>(() => {
     const merged: UnifiedSettingCategory[] = [
       ...SETTING_CATEGORIES.map((c) => ({ id: c.id as string, description: c.description })),
-      ...customSettingCats.map((c) => ({ id: c.id, description: c.description, isCustom: true })),
+      ...reconciledSettingCats.map((c) => ({
+        id: c.id,
+        description: c.description,
+        defaultTitle: c.title,
+        isCustom: true,
+      })),
     ];
     return mergeCardOrder(merged, settingCatOrder);
-  }, [customSettingCats, settingCatOrder]);
+  }, [reconciledSettingCats, settingCatOrder]);
 
   const getSettingCatMeta = (cat: UnifiedSettingCategory) => {
-    const customRec = customSettingCats.find((c) => c.id === cat.id);
-    const defaultTitle = customRec ? customRec.title : cat.id;
+    const defaultTitle = cat.defaultTitle ?? cat.id;
     const key = settingCategoryOverrideKey(cat.id);
     return {
       key,
@@ -265,13 +284,15 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
   const handleQuickAddSectionCreate = (draft: QuickAddSectionDraft) => {
     if (quickAddSectionIndex === null) return;
     const id = makeCustomSectionId('custom-set-cat');
+    const description = draft.subtitle || 'Custom setting modifier section.';
     const nextList = addCustomSection('setting', {
       id,
       title: draft.title,
-      description: draft.subtitle || 'Custom setting modifier section.',
+      description,
       isCustom: true,
     });
     setCustomSettingCats(nextList);
+    onUpdateOverride(settingCategoryOverrideKey(id), { title: draft.title, description });
     insertCardIdAt(
       SECTION_ORDER_KEYS.setting,
       allSettingCategories.map((c) => c.id),
@@ -285,6 +306,7 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
   const handleDeleteCustomSection = (id: string) => {
     const nextList = removeCustomSection('setting', id);
     setCustomSettingCats(nextList);
+    onClearOverride(settingCategoryOverrideKey(id));
     removeCardIdsFromOrder(SECTION_ORDER_KEYS.setting, [id]);
     if (selectedSettingCat === id) setSelectedSettingCat('ALL');
   };

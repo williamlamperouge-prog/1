@@ -11,6 +11,7 @@ import { POWER_OPTIONS, SETTING_MODIFIER_OPTIONS } from '../data/powersAndSettin
 import { SECTION_ENTRIES } from '../data/sectionsCatalog';
 import {
   applyOverridesToGroups,
+  applySectionEntryOverride,
   buildOptionIndex,
   buildPowerIndex,
   buildSectionEntryIndex,
@@ -63,16 +64,35 @@ export const BuildSummaryView: React.FC<BuildSummaryViewProps> = ({
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
   const powerIndex = buildPowerIndex(POWER_OPTIONS, state.entryOverrides);
   const settingIndex = buildSettingIndex(SETTING_MODIFIER_OPTIONS, state.entryOverrides);
-  const entryIndex = buildSectionEntryIndex(SECTION_ENTRIES, state.entryOverrides);
-
-  const difficulty = findDifficultyById(state.selectedDifficultyId, state.entryOverrides);
-  const originHits = getActiveOriginHits(state, franchises);
-  const maxOriginSlots = getMaxOriginSlots(state);
-  const scenario = findScenarioById(state.selectedScenarioId, state.entryOverrides);
-  const powersOrigin = findSectionEntryById(
-    state.selectedPowersOriginId,
+  const entryIndex = buildSectionEntryIndex(
+    [...SECTION_ENTRIES, ...state.customSectionEntries],
     state.entryOverrides
   );
+
+  const findCustomEntry = (id: string | null, section: string) => {
+    if (!id) return null;
+    const raw = state.customSectionEntries.find((e) => e.id === id && e.section === section);
+    return raw ? applySectionEntryOverride(raw, state.entryOverrides) : null;
+  };
+
+  const difficulty = findDifficultyById(state.selectedDifficultyId, state.entryOverrides);
+  const customDifficulty = difficulty
+    ? null
+    : findCustomEntry(state.selectedDifficultyId, 'difficulty');
+  const originHits = getActiveOriginHits(state, franchises);
+  const maxOriginSlots = getMaxOriginSlots(state);
+  const builtInScenario = findScenarioById(state.selectedScenarioId, state.entryOverrides);
+  const customScenario = builtInScenario
+    ? null
+    : findCustomEntry(state.selectedScenarioId, 'scenario');
+  const scenario = builtInScenario
+    ? { title: builtInScenario.title, summary: builtInScenario.summary }
+    : customScenario
+    ? { title: customScenario.title, summary: customScenario.description }
+    : null;
+  const powersOrigin =
+    findSectionEntryById(state.selectedPowersOriginId, state.entryOverrides) ??
+    findCustomEntry(state.selectedPowersOriginId, 'powers-origin');
 
   const selectedGroups = allGroups
     .map((group) => ({
@@ -104,7 +124,7 @@ export const BuildSummaryView: React.FC<BuildSummaryViewProps> = ({
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#856414]/50 pb-5">
           <div>
             <p className="text-xs font-medium uppercase tracking-widest text-[#CA8A04]">
-              Character Dossier · {difficulty ? difficulty.title : 'Custom Pool'} (
+              Character Dossier · {difficulty ? difficulty.title : customDifficulty ? customDifficulty.title : 'Custom Pool'} (
               {metrics.drawbackMultiplier}× Drawbacks / {metrics.scenarioMultiplier}×
               Scenarios)
             </p>
@@ -382,7 +402,17 @@ export const BuildSummaryView: React.FC<BuildSummaryViewProps> = ({
             ) : (
               <div className="mt-4 divide-y divide-[#856414]/40 rounded border border-[#856414]/60 bg-black">
                 {state.selectedPowerIds.map((id) => {
-                  const pwr = powerIndex.get(id);
+                  const builtIn = powerIndex.get(id);
+                  const custom = builtIn ? null : findCustomEntry(id, 'powers');
+                  const pwr = builtIn
+                    ? { title: builtIn.title, category: builtIn.category, cpDelta: builtIn.cpDelta }
+                    : custom
+                    ? {
+                        title: custom.title,
+                        category: custom.categoryLabel || 'Custom Power',
+                        cpDelta: custom.cpDelta,
+                      }
+                    : null;
                   if (!pwr) return null;
                   return (
                     <div key={id} className="flex items-start justify-between gap-3 p-3.5">
@@ -428,7 +458,23 @@ export const BuildSummaryView: React.FC<BuildSummaryViewProps> = ({
             ) : (
               <div className="mt-4 divide-y divide-[#856414]/40 rounded border border-[#856414]/60 bg-black">
                 {state.selectedSettingModifierIds.map((id) => {
-                  const mod = settingIndex.get(id);
+                  const builtIn = settingIndex.get(id);
+                  const custom = builtIn ? null : findCustomEntry(id, 'setting');
+                  const mod = builtIn
+                    ? {
+                        title: builtIn.title,
+                        category: builtIn.category as string,
+                        primaryTag: builtIn.primaryTag,
+                        cpDelta: builtIn.cpDelta,
+                      }
+                    : custom
+                    ? {
+                        title: custom.title,
+                        category: custom.category ?? 'Custom',
+                        primaryTag: custom.categoryLabel || 'Custom',
+                        cpDelta: custom.cpDelta,
+                      }
+                    : null;
                   if (!mod) return null;
                   const effective = scalePositive(mod.cpDelta, metrics.drawbackMultiplier);
                   return (

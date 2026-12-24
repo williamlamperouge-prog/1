@@ -102,9 +102,30 @@ const ENTRY_IDS_BY_FILE: Record<(typeof DATA_FILE_SOURCES)[number]['name'], Set<
 };
 
 /**
- * Splits entry overrides across the data files: each override goes to the
- * first file whose catalog defines that entry id.
+ * Splits entry overrides across the data files: meta-* header edits route to
+ * their owning catalog file, and entry overrides go to the first file defining
+ * that entry id.
  */
+function resolveMetaTarget(entryId: string): string | null {
+  if (entryId.startsWith('meta-franchise:')) return 'franchiseOrigins';
+  if (
+    entryId.startsWith('meta-power-cat:') ||
+    entryId.startsWith('meta-oop-sec:') ||
+    entryId.startsWith('meta-setting-cat:')
+  ) {
+    return 'powersAndSetting';
+  }
+  if (entryId.startsWith('meta-section:')) return 'sectionsCatalog';
+  if (
+    entryId.startsWith('meta-group:') ||
+    entryId.startsWith('meta-chapter:') ||
+    entryId.startsWith('meta-comp-mod:')
+  ) {
+    return 'cyoaGroups';
+  }
+  return null;
+}
+
 export function partitionEntryOverrides(
   overrides: Record<string, Record<string, unknown>>,
 ): Map<string, Record<string, Record<string, unknown>>> {
@@ -112,11 +133,14 @@ export function partitionEntryOverrides(
     DATA_FILE_SOURCES.map(({ name }) => [name, {}]),
   );
   for (const [entryId, override] of Object.entries(overrides)) {
-    let target = 'cyoaGroups';
-    for (const { name } of DATA_FILE_SOURCES) {
-      if (ENTRY_IDS_BY_FILE[name].has(entryId)) {
-        target = name;
-        break;
+    const metaTarget = resolveMetaTarget(entryId);
+    let target = metaTarget ?? 'cyoaGroups';
+    if (!metaTarget) {
+      for (const { name } of DATA_FILE_SOURCES) {
+        if (ENTRY_IDS_BY_FILE[name].has(entryId)) {
+          target = name;
+          break;
+        }
       }
     }
     buckets.get(target)![entryId] = override;
@@ -125,22 +149,35 @@ export function partitionEntryOverrides(
 }
 
 function replaceEditsBlock(source: string, block: string): string {
-  const startIdx = source.indexOf(EDITS_BLOCK_START);
-  const endIdx = source.indexOf(EDITS_BLOCK_END);
+  const startIdx = source.lastIndexOf(EDITS_BLOCK_START);
+  const endIdx = source.lastIndexOf(EDITS_BLOCK_END);
   if (startIdx !== -1 && endIdx !== -1 && endIdx > startIdx) {
-    return source.slice(0, startIdx) + block + source.slice(endIdx + EDITS_BLOCK_END.length);
+    const trailing = source.slice(endIdx + EDITS_BLOCK_END.length);
+    if (/^\s*$/.test(trailing)) {
+      return source.slice(0, startIdx) + block + trailing;
+    }
   }
   return source.replace(/\s*$/, '') + '\n\n' + block + '\n';
 }
 
 /**
- * Writes a file atomically (temp file + rename) so a crash mid-write can never
- * truncate a data file and leave it unparseable.
+ * Writes a file atomically using a unique temp filename (PID + timestamp +
+ * random) so overlapping saves never race on the same temp file.
  */
 function atomicWriteFile(filePath: string, content: string): void {
-  const tmpPath = filePath + '.tmp';
-  fs.writeFileSync(tmpPath, content, 'utf-8');
-  fs.renameSync(tmpPath, filePath);
+  const suffix = `${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const tmpPath = `${filePath}.${suffix}.tmp`;
+  try {
+    fs.writeFileSync(tmpPath, content, 'utf-8');
+    fs.renameSync(tmpPath, filePath);
+  } catch (err) {
+    try {
+      if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    } catch {
+      // Best effort cleanup only.
+    }
+    throw err;
+  }
 }
 
 /**

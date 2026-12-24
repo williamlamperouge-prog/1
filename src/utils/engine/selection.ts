@@ -68,6 +68,16 @@ export function pruneInvalidSelections(
   let currentScenarioId = selectedScenarioId;
   const powerIndex = buildPowerIndex(POWER_OPTIONS, overrides);
   const settingIndex = buildSettingIndex(SETTING_MODIFIER_OPTIONS, overrides);
+  const customIndex = buildSectionEntryIndex(customEntries, overrides);
+  const customPowerIndex = new Map<string, SectionEntryOption>();
+  const customSettingIndex = new Map<string, SectionEntryOption>();
+  const customScenarioIndex = new Map<string, SectionEntryOption>();
+  for (const raw of customEntries) {
+    const resolved = customIndex.get(raw.id) ?? raw;
+    if (resolved.section === 'powers') customPowerIndex.set(resolved.id, resolved);
+    else if (resolved.section === 'setting') customSettingIndex.set(resolved.id, resolved);
+    else if (resolved.section === 'scenario') customScenarioIndex.set(resolved.id, resolved);
+  }
   const removedIds: string[] = [];
 
   let changed = true;
@@ -98,7 +108,7 @@ export function pruneInvalidSelections(
 
     const nextPowerIds: string[] = [];
     for (const id of currentPowerIds) {
-      const pwr = powerIndex.get(id);
+      const pwr = powerIndex.get(id) ?? customPowerIndex.get(id);
       if (!pwr) continue;
       const check = areRequirementsMet(
         pwr,
@@ -121,7 +131,7 @@ export function pruneInvalidSelections(
 
     const nextSettingIds: string[] = [];
     for (const id of currentSettingIds) {
-      const mod = settingIndex.get(id);
+      const mod = settingIndex.get(id) ?? customSettingIndex.get(id);
       if (!mod) continue;
       const check = areRequirementsMet(
         mod,
@@ -143,7 +153,10 @@ export function pruneInvalidSelections(
     currentSettingIds = nextSettingIds;
 
     if (currentScenarioId) {
-      const scen = findScenarioById(currentScenarioId, overrides);
+      const scen =
+        findScenarioById(currentScenarioId, overrides) ??
+        customScenarioIndex.get(currentScenarioId) ??
+        null;
       if (scen) {
         const check = areRequirementsMet(
           scen,
@@ -975,9 +988,26 @@ export function toggleSettingModifierSelection(
         state.selectedScenarioId, state.customSectionEntries);
       if (!check.met) return state;
     }
+    const nextSettingIds = [...state.selectedSettingModifierIds, modifierId];
+    const prunedAfterAdd = pruneInvalidSelections(
+      state.selectedOptionIds,
+      state.optionRanks,
+      optionIndex,
+      activeOrigin,
+      state.selectedPowerIds,
+      entryIds,
+      state.entryOverrides,
+      nextSettingIds,
+      state.selectedScenarioId,
+      state.customSectionEntries
+    );
     return {
       ...state,
-      selectedSettingModifierIds: [...state.selectedSettingModifierIds, modifierId],
+      selectedSettingModifierIds: prunedAfterAdd.selectedSettingModifierIds,
+      selectedOptionIds: prunedAfterAdd.selectedOptionIds,
+      selectedPowerIds: prunedAfterAdd.selectedPowerIds,
+      selectedScenarioId: prunedAfterAdd.selectedScenarioId,
+      optionRanks: prunedAfterAdd.optionRanks,
     };
   }
 
@@ -1009,28 +1039,54 @@ export function selectScenario(
   franchises: FranchiseEntry[] = []
 ): BuildState {
   const nextId = state.selectedScenarioId === scenarioId ? null : scenarioId;
+  const allGroups = [...groups, ...state.customGroups];
+  const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
+  const activeOrigin = getActiveOrigins(state, franchises);
+  const entryIds = collectAllSelectedEntryIds(state);
+
   if (nextId) {
-    const scen = findScenarioById(nextId, state.entryOverrides);
+    const customScenario = state.customSectionEntries.find(
+      (e) => e.id === nextId && e.section === 'scenario'
+    );
+    const scen =
+      findScenarioById(nextId, state.entryOverrides) ??
+      (customScenario ? applySectionEntryOverride(customScenario, state.entryOverrides) : null);
     if (scen?.requires && scen.requires.length > 0) {
-      const allGroups = [...groups, ...state.customGroups];
-      const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
-      const activeOrigin = getActiveOrigins(state, franchises);
       const check = areRequirementsMet(
         scen,
         state.selectedOptionIds,
         optionIndex,
         activeOrigin,
         state.selectedPowerIds,
-        collectAllSelectedEntryIds(state),
+        entryIds,
         state.entryOverrides,
         state.selectedSettingModifierIds,
-        state.selectedScenarioId, state.customSectionEntries);
+        state.selectedScenarioId,
+        state.customSectionEntries
+      );
       if (!check.met) return state;
     }
   }
+
+  const pruned = pruneInvalidSelections(
+    state.selectedOptionIds,
+    state.optionRanks,
+    optionIndex,
+    activeOrigin,
+    state.selectedPowerIds,
+    entryIds,
+    state.entryOverrides,
+    state.selectedSettingModifierIds,
+    nextId,
+    state.customSectionEntries
+  );
   return {
     ...state,
-    selectedScenarioId: nextId,
+    selectedScenarioId: pruned.selectedScenarioId,
+    selectedOptionIds: pruned.selectedOptionIds,
+    selectedPowerIds: pruned.selectedPowerIds,
+    selectedSettingModifierIds: pruned.selectedSettingModifierIds,
+    optionRanks: pruned.optionRanks,
   };
 }
 

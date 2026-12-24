@@ -7,7 +7,7 @@
  * `meta-*` keys so they automatically participate in undo/redo, Edits Backup,
  * localStorage persistence, and dev-server PERSISTED_EDITS write-back.
  */
-import type { EntryOverride } from '../types/cyoa';
+import type { EntryOverride, SectionEntryOption } from '../types/cyoa';
 import { readJson, StorageKeys, writeJson } from './storage';
 
 export const sectionOverrideKey = (sectionId: string) => `meta-section:${sectionId}`;
@@ -62,6 +62,122 @@ export interface CustomSectionRecord {
   title: string;
   description: string;
   isCustom: true;
+}
+
+export interface CustomSectionScopeConfig {
+  overrideKeyPrefix: string;
+  idPrefixes: readonly string[];
+  entrySection: 'powers' | 'setting';
+  fallbackLabel: string;
+  fallbackDescription: string;
+}
+
+export const CUSTOM_SECTION_SCOPE_CONFIG: Record<CustomSectionScope, CustomSectionScopeConfig> = {
+  powers: {
+    overrideKeyPrefix: 'meta-power-cat:',
+    idPrefixes: ['custom-pwr-cat-'],
+    entrySection: 'powers',
+    fallbackLabel: 'Custom Power Domain',
+    fallbackDescription: 'Custom power domain section.',
+  },
+  oop: {
+    overrideKeyPrefix: 'meta-oop-sec:',
+    idPrefixes: ['custom-oop-sec-'],
+    entrySection: 'powers',
+    fallbackLabel: 'Custom Objects Section',
+    fallbackDescription: 'Custom Objects of Power section.',
+  },
+  setting: {
+    overrideKeyPrefix: 'meta-setting-cat:',
+    idPrefixes: ['custom-set-cat-', 'custom-setting-cat-'],
+    entrySection: 'setting',
+    fallbackLabel: 'Custom Setting Section',
+    fallbackDescription: 'Custom setting modifier section.',
+  },
+};
+
+export interface ReconcileCustomSectionsInput {
+  scope: CustomSectionScope;
+  localSections: readonly CustomSectionRecord[];
+  entryOverrides?: Record<string, EntryOverride>;
+  customSectionEntries?: readonly SectionEntryOption[];
+  deletedIds?: readonly string[];
+  builtInIds?: readonly string[];
+}
+
+function matchesCustomSectionPrefix(id: string, idPrefixes: readonly string[]): boolean {
+  return idPrefixes.some((prefix) => id.startsWith(prefix));
+}
+
+export function fallbackCustomSectionTitle(id: string, fallbackLabel: string): string {
+  const trimmed = id.trim();
+  const suffix = trimmed.split('-').pop() ?? '';
+  if (suffix && suffix.length <= 6 && suffix !== trimmed) {
+    return `${fallbackLabel} (${suffix})`;
+  }
+  return fallbackLabel;
+}
+
+/**
+ * Reconciles custom sections from localStorage records, persisted `meta-*`
+ * entry overrides, and orphaned `customSectionEntries` referencing custom IDs.
+ * Excludes any tombstoned or built-in IDs so sections never duplicate or
+ * resurrect after explicit deletion.
+ */
+export function reconcileCustomSections({
+  scope,
+  localSections,
+  entryOverrides,
+  customSectionEntries,
+  deletedIds,
+  builtInIds,
+}: ReconcileCustomSectionsInput): CustomSectionRecord[] {
+  const config = CUSTOM_SECTION_SCOPE_CONFIG[scope];
+  const dead = new Set(deletedIds ?? []);
+  const builtIn = new Set(builtInIds ?? []);
+  const byId = new Map<string, CustomSectionRecord>();
+
+  const register = (id: string, baseTitle?: string, baseDescription?: string) => {
+    if (!id || dead.has(id) || builtIn.has(id) || byId.has(id)) return;
+    const ov = entryOverrides?.[config.overrideKeyPrefix + id];
+    const overrideTitle = ov?.title?.trim();
+    const title =
+      overrideTitle ||
+      baseTitle?.trim() ||
+      fallbackCustomSectionTitle(id, config.fallbackLabel);
+    const description =
+      ov?.description !== undefined
+        ? ov.description
+        : baseDescription !== undefined
+        ? baseDescription
+        : config.fallbackDescription;
+    byId.set(id, { id, title, description, isCustom: true });
+  };
+
+  for (const section of localSections) {
+    register(section.id, section.title, section.description);
+  }
+
+  if (entryOverrides) {
+    for (const [key, ov] of Object.entries(entryOverrides)) {
+      if (!key.startsWith(config.overrideKeyPrefix)) continue;
+      const id = key.slice(config.overrideKeyPrefix.length);
+      if (!matchesCustomSectionPrefix(id, config.idPrefixes)) continue;
+      register(id, ov.title, ov.description);
+    }
+  }
+
+  if (customSectionEntries) {
+    for (const entry of customSectionEntries) {
+      if (entry.section !== config.entrySection) continue;
+      if (dead.has(entry.id)) continue;
+      const categoryId = entry.category?.trim();
+      if (!categoryId || !matchesCustomSectionPrefix(categoryId, config.idPrefixes)) continue;
+      register(categoryId);
+    }
+  }
+
+  return Array.from(byId.values());
 }
 
 type CustomSectionsMap = Partial<Record<CustomSectionScope, CustomSectionRecord[]>>;

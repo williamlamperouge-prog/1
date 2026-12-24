@@ -167,11 +167,7 @@ describe('App close flush', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Insert Choice' }));
 
     await waitFor(() => {
-      const saved = JSON.parse(localStorage.getItem('multiverse_codex_build_v1') ?? '{}');
-      const savedTitles = (saved.customGroups ?? []).flatMap(
-        (g: { options: { title: string }[] }) => g.options.map((o) => o.title)
-      );
-      expect(savedTitles).toContain('Closing Choice');
+      expect(screen.queryByRole('button', { name: 'Insert Choice' })).toBeNull();
     });
 
     window.dispatchEvent(new Event('pagehide'));

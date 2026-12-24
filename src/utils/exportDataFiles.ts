@@ -46,6 +46,26 @@ export interface ExportedDataFile {
   tombstoneCount: number;
 }
 
+export function resolveMetaOverrideDataFile(entryId: string): DataFileKey | null {
+  if (entryId.startsWith('meta-franchise:')) return 'franchiseOrigins';
+  if (
+    entryId.startsWith('meta-power-cat:') ||
+    entryId.startsWith('meta-oop-sec:') ||
+    entryId.startsWith('meta-setting-cat:')
+  ) {
+    return 'powersAndSetting';
+  }
+  if (entryId.startsWith('meta-section:')) return 'sectionsCatalog';
+  if (
+    entryId.startsWith('meta-group:') ||
+    entryId.startsWith('meta-chapter:') ||
+    entryId.startsWith('meta-comp-mod:')
+  ) {
+    return 'cyoaGroups';
+  }
+  return null;
+}
+
 export function buildDataFileEditsBlock(edits: PersistedEdits): string {
   return [
     EDITS_BLOCK_START + ' -- Auto-written by the dev server when in-app edits change. Do not edit manually. */',
@@ -54,11 +74,18 @@ export function buildDataFileEditsBlock(edits: PersistedEdits): string {
   ].join('\n');
 }
 
+/**
+ * Replaces the trailing PERSISTED_EDITS block anchored to the end of the file
+ * so literal marker text inside catalog descriptions can never hijack slicing.
+ */
 export function replaceDataFileEditsBlock(source: string, block: string): string {
-  const startIdx = source.indexOf(EDITS_BLOCK_START);
-  const endIdx = source.indexOf(EDITS_BLOCK_END);
+  const startIdx = source.lastIndexOf(EDITS_BLOCK_START);
+  const endIdx = source.lastIndexOf(EDITS_BLOCK_END);
   if (startIdx !== -1 && endIdx !== -1 && endIdx > startIdx) {
-    return source.slice(0, startIdx) + block + source.slice(endIdx + EDITS_BLOCK_END.length);
+    const trailing = source.slice(endIdx + EDITS_BLOCK_END.length);
+    if (/^\s*$/.test(trailing)) {
+      return source.slice(0, startIdx) + block + trailing;
+    }
   }
   return source.replace(/\s*$/, '') + '\n\n' + block + '\n';
 }
@@ -76,11 +103,14 @@ export function partitionEditsByDataFile(
   };
 
   for (const [entryId, override] of Object.entries(overrides)) {
-    let target: DataFileKey = 'cyoaGroups';
-    for (const key of DATA_FILE_PRIORITY) {
-      if (entryIdsByFile[key].has(entryId)) {
-        target = key;
-        break;
+    const metaTarget = resolveMetaOverrideDataFile(entryId);
+    let target: DataFileKey = metaTarget ?? 'cyoaGroups';
+    if (!metaTarget) {
+      for (const key of DATA_FILE_PRIORITY) {
+        if (entryIdsByFile[key].has(entryId)) {
+          target = key;
+          break;
+        }
       }
     }
     buckets[target][entryId] = override;

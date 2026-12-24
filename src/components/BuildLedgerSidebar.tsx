@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import { Trash2, X } from 'lucide-react';
 import type { BuildMetrics, BuildState, CyoaGroup, FranchiseEntry } from '../types/cyoa';
 import {
+  applySectionEntryOverride,
   buildOptionIndex,
   buildPowerIndex,
   buildSectionEntryIndex,
@@ -66,16 +67,29 @@ export const BuildLedgerSidebar: React.FC<BuildLedgerSidebarProps> = ({
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
   const powerIndex = buildPowerIndex(POWER_OPTIONS, state.entryOverrides);
   const settingIndex = buildSettingIndex(SETTING_MODIFIER_OPTIONS, state.entryOverrides);
-  const entryIndex = buildSectionEntryIndex(SECTION_ENTRIES, state.entryOverrides);
-
-  const difficulty = findDifficultyById(state.selectedDifficultyId, state.entryOverrides);
-  const originHits = getActiveOriginHits(state, franchises);
-  const maxOriginSlots = getMaxOriginSlots(state);
-  const scenario = findScenarioById(state.selectedScenarioId, state.entryOverrides);
-  const powersOrigin = findSectionEntryById(
-    state.selectedPowersOriginId,
+  const entryIndex = buildSectionEntryIndex(
+    [...SECTION_ENTRIES, ...state.customSectionEntries],
     state.entryOverrides
   );
+
+  const findCustomEntry = (id: string | null, section: string) => {
+    if (!id) return null;
+    const raw = state.customSectionEntries.find((e) => e.id === id && e.section === section);
+    return raw ? applySectionEntryOverride(raw, state.entryOverrides) : null;
+  };
+
+  const difficulty = findDifficultyById(state.selectedDifficultyId, state.entryOverrides);
+  const customDifficulty = difficulty
+    ? null
+    : findCustomEntry(state.selectedDifficultyId, 'difficulty');
+  const originHits = getActiveOriginHits(state, franchises);
+  const maxOriginSlots = getMaxOriginSlots(state);
+  const scenario =
+    findScenarioById(state.selectedScenarioId, state.entryOverrides) ??
+    findCustomEntry(state.selectedScenarioId, 'scenario');
+  const powersOrigin =
+    findSectionEntryById(state.selectedPowersOriginId, state.entryOverrides) ??
+    findCustomEntry(state.selectedPowersOriginId, 'powers-origin');
 
   const nonPowersOriginEntryIds = collectAllSelectedEntryIds(state).filter(
     (id) => id !== state.selectedPowersOriginId
@@ -146,7 +160,7 @@ export const BuildLedgerSidebar: React.FC<BuildLedgerSidebarProps> = ({
           </button>
         </div>
         <p className="mt-1 text-sm font-medium text-[#F3F4F6]">
-          {difficulty ? difficulty.title : 'Custom Pool'}
+          {difficulty ? difficulty.title : customDifficulty ? customDifficulty.title : 'Custom Pool'}
         </p>
         <p className="font-mono text-xs text-[#CBD5E1]">
           {metrics.drawbackMultiplier}× Drawbacks · {metrics.scenarioMultiplier}× Scenarios
@@ -323,7 +337,23 @@ export const BuildLedgerSidebar: React.FC<BuildLedgerSidebarProps> = ({
             })}
 
             {state.selectedSettingModifierIds.map((id) => {
-              const mod = settingIndex.get(id);
+              const builtIn = settingIndex.get(id);
+              const custom = builtIn ? null : findCustomEntry(id, 'setting');
+              const mod = builtIn
+                ? {
+                    title: builtIn.title,
+                    category: builtIn.category as string,
+                    primaryTag: builtIn.primaryTag,
+                    cpDelta: builtIn.cpDelta,
+                  }
+                : custom
+                ? {
+                    title: custom.title,
+                    category: custom.category ?? 'Custom',
+                    primaryTag: custom.categoryLabel || 'Custom',
+                    cpDelta: custom.cpDelta,
+                  }
+                : null;
               if (!mod) return null;
               const effectiveDelta = scalePositive(mod.cpDelta, metrics.drawbackMultiplier);
               return (
@@ -353,7 +383,13 @@ export const BuildLedgerSidebar: React.FC<BuildLedgerSidebarProps> = ({
             })}
 
             {state.selectedPowerIds.map((id) => {
-              const pwr = powerIndex.get(id);
+              const builtIn = powerIndex.get(id);
+              const custom = builtIn ? null : findCustomEntry(id, 'powers');
+              const pwr = builtIn
+                ? { title: builtIn.title, cpDelta: builtIn.cpDelta }
+                : custom
+                ? { title: custom.title, cpDelta: custom.cpDelta }
+                : null;
               if (!pwr) return null;
               return (
                 <li

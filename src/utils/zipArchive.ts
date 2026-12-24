@@ -3,6 +3,8 @@ export interface ZipEntryInput {
   content: string;
 }
 
+const MAX_ZIP_ENTRIES = 65535;
+
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256);
   for (let i = 0; i < 256; i++) {
@@ -23,19 +25,50 @@ export function crc32(bytes: Uint8Array): number {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
+/** Encodes a JS Date into MS-DOS 16-bit time & date fields (clamped to >= 1980). */
+export function encodeDosDateTime(date: Date): { dosTime: number; dosDate: number } {
+  const year = Math.min(2107, Math.max(1980, date.getFullYear()));
+  const month = date.getMonth() + 1;
+  const day = date.getDate();
+  const hours = date.getHours();
+  const minutes = date.getMinutes();
+  const seconds = Math.floor(date.getSeconds() / 2);
+  const dosTime = ((hours & 0x1f) << 11) | ((minutes & 0x3f) << 5) | (seconds & 0x1f);
+  const dosDate = (((year - 1980) & 0x7f) << 9) | ((month & 0x0f) << 5) | (day & 0x1f);
+  return { dosTime, dosDate };
+}
+
 /**
  * Builds a standard Store-compressed (method 0) ZIP archive from UTF-8 entries
  * with zero runtime dependencies. Compatible with Windows Explorer, macOS
  * Archive Utility, 7-Zip, and Info-ZIP.
  */
-export function createZipBytes(entries: ZipEntryInput[]): Uint8Array<ArrayBuffer> {
+export function createZipBytes(
+  entries: ZipEntryInput[],
+  timestamp: Date = new Date()
+): Uint8Array<ArrayBuffer> {
+  if (entries.length > MAX_ZIP_ENTRIES) {
+    throw new Error(`ZIP archive exceeds maximum entry count (${MAX_ZIP_ENTRIES}).`);
+  }
+
+  const seenPaths = new Set<string>();
   const encoder = new TextEncoder();
   const localParts: Uint8Array[] = [];
   const centralParts: Uint8Array[] = [];
+  const { dosTime, dosDate } = encodeDosDateTime(timestamp);
   let offset = 0;
 
   for (const entry of entries) {
-    const nameBytes = encoder.encode(entry.path);
+    const normalizedPath = entry.path.replace(/\\/g, '/').replace(/^\/+/, '');
+    if (!normalizedPath) {
+      throw new Error('ZIP entry path cannot be empty.');
+    }
+    if (seenPaths.has(normalizedPath)) {
+      throw new Error(`Duplicate ZIP entry path: ${normalizedPath}`);
+    }
+    seenPaths.add(normalizedPath);
+
+    const nameBytes = encoder.encode(normalizedPath);
     const dataBytes = encoder.encode(entry.content);
     const crc = crc32(dataBytes);
 
@@ -45,8 +78,8 @@ export function createZipBytes(entries: ZipEntryInput[]): Uint8Array<ArrayBuffer
     lv.setUint16(4, 20, true); // Version needed to extract (2.0)
     lv.setUint16(6, 0x0800, true); // UTF-8 filename flag
     lv.setUint16(8, 0, true); // Compression method: 0 (store)
-    lv.setUint16(10, 0, true); // Mod time
-    lv.setUint16(12, 0x5421, true); // Mod date (1980-01-01..2022)
+    lv.setUint16(10, dosTime, true); // Mod time
+    lv.setUint16(12, dosDate, true); // Mod date
     lv.setUint32(14, crc, true);
     lv.setUint32(18, dataBytes.length, true);
     lv.setUint32(22, dataBytes.length, true);
@@ -62,8 +95,8 @@ export function createZipBytes(entries: ZipEntryInput[]): Uint8Array<ArrayBuffer
     cv.setUint16(6, 20, true); // Version needed
     cv.setUint16(8, 0x0800, true); // UTF-8 flag
     cv.setUint16(10, 0, true); // Compression: store
-    cv.setUint16(12, 0, true); // Mod time
-    cv.setUint16(14, 0x5421, true); // Mod date
+    cv.setUint16(12, dosTime, true); // Mod time
+    cv.setUint16(14, dosDate, true); // Mod date
     cv.setUint32(16, crc, true);
     cv.setUint32(20, dataBytes.length, true);
     cv.setUint32(24, dataBytes.length, true);

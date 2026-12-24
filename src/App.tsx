@@ -723,7 +723,9 @@ function AppShell({
         <EditsBackupModal
           isOpen={backupOpen}
           slice={editsSlice}
+          buildState={buildState}
           onImport={handlers.handleImportEditsSlice}
+          onApplyBackup={handlers.handleApplyBackupState}
           onClose={() => setBackupOpen(false)}
         />
       )}

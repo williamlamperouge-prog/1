@@ -79,4 +79,33 @@ describe('useBuildPersistence disconnect and recovery', () => {
     const body = JSON.parse(String((secondSaveCall[1] as RequestInit | undefined)?.body));
     expect(body.entryOverrides['diff-standard']).toEqual({ title: 'Edited Title' });
   });
+
+  it('stops polling /__codex-ping after a 404 confirms a static host', async () => {
+    let pingCount = 0;
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/__codex-ping')) {
+        pingCount += 1;
+        return Promise.resolve(new Response('not found', { status: 404 }));
+      }
+      return Promise.resolve(new Response('null', { status: 200 }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderHook(() =>
+      useBuildPersistence({ setTransientNotice: vi.fn(), setStickyNotice: vi.fn() })
+    );
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2100);
+      await flushPromises();
+    });
+    expect(pingCount).toBe(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(6000);
+      await flushPromises();
+    });
+    expect(pingCount).toBe(1);
+  });
 });

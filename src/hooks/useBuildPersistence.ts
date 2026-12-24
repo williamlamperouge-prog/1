@@ -11,11 +11,15 @@ import {
 } from '../utils/cyoaEngine';
 import { extractEditsSlice } from '../utils/editsHistory';
 import {
+  shapeCustomInputMap,
   shapeDeletedIds,
   shapeGroupList,
   shapeOverrideMap,
+  shapeRankMap,
   shapeSectionEntryList,
+  shapeStringArray,
 } from '../utils/persistedEditsSchema';
+import { saveRecoveryPayload } from '../utils/backupSnapshotStore';
 import { buildRequiresIdIndex, normalizeRequiresToIds } from '../utils/requireIds';
 import {
   onStorageError,
@@ -69,7 +73,7 @@ export const DEFAULT_BUILD_STATE: BuildState = {
   customInputs: {},
   customGroups: shapeGroupList(PERSISTED_EDITS.customGroups),
   customSectionEntries: shapeSectionEntryList(PERSISTED_EDITS.customSectionEntries),
-  deletedIds: [],
+  deletedIds: shapeDeletedIds(PERSISTED_EDITS.deletedIds),
   entryOverrides: entryOverrideMapOrEmpty({
     ...CONSTANTS_PERSISTED_EDITS.entryOverrides,
     ...SECTIONS_PERSISTED_EDITS.entryOverrides,
@@ -79,31 +83,7 @@ export const DEFAULT_BUILD_STATE: BuildState = {
   }),
 };
 
-function stringArrayOrEmpty(val: unknown): string[] {
-  return Array.isArray(val) ? val.filter((x): x is string => typeof x === 'string') : [];
-}
-
-/** Rank values must be finite numbers >= 1; anything else is dropped. */
-function shapeRankMap(val: unknown): Record<string, number> {
-  if (!isRecord(val)) return {};
-  const out: Record<string, number> = {};
-  for (const [key, value] of Object.entries(val)) {
-    if (typeof value === 'number' && Number.isFinite(value)) {
-      out[key] = Math.max(1, Math.round(value));
-    }
-  }
-  return out;
-}
-
-/** Custom free-text input values must be strings; anything else is dropped. */
-function shapeCustomInputMap(val: unknown): Record<string, string> {
-  if (!isRecord(val)) return {};
-  const out: Record<string, string> = {};
-  for (const [key, value] of Object.entries(val)) {
-    if (typeof value === 'string') out[key] = value;
-  }
-  return out;
-}
+const MAX_BEACON_BYTES = 60_000;
 
 interface InitialLoadResult {
   state: BuildState;
@@ -120,13 +100,13 @@ function loadInitialState(): InitialLoadResult {
   try {
     parsed = JSON.parse(raw) as Partial<BuildState> & { schemaVersion?: number };
   } catch {
-    // Keep the unreadable payload around instead of letting the next save
-    // overwrite the only copy of the user's data.
-    writeRaw(STORAGE_KEY + '.corrupt', raw);
+    // Keep the unreadable payload around under a rotated key instead of
+    // overwriting an earlier recoverable copy.
+    saveRecoveryPayload('corrupt', raw);
     return { state: DEFAULT_BUILD_STATE, corrupt: true, newerVersion: false };
   }
   if (typeof parsed.schemaVersion === 'number' && parsed.schemaVersion > PERSISTED_SCHEMA_VERSION) {
-    writeRaw(STORAGE_KEY + '.future', raw);
+    saveRecoveryPayload('future', raw);
     return { state: DEFAULT_BUILD_STATE, corrupt: false, newerVersion: true };
   }
   const requiresIndex = buildRequiresIdIndex();
@@ -139,8 +119,8 @@ function loadInitialState(): InitialLoadResult {
   };
   const selectedOriginId =
     typeof parsed.selectedOriginId === 'string' ? parsed.selectedOriginId : null;
-  const selectedExtraOriginIds = stringArrayOrEmpty(parsed.selectedExtraOriginIds).filter(
-    (id, idx, arr) => id !== selectedOriginId && arr.indexOf(id) === idx
+  const selectedExtraOriginIds = shapeStringArray(parsed.selectedExtraOriginIds).filter(
+    (id) => id !== selectedOriginId
   );
   const state: BuildState = {
     characterName:
@@ -165,15 +145,15 @@ function loadInitialState(): InitialLoadResult {
       typeof parsed.selectedScenarioId === 'string'
         ? parsed.selectedScenarioId
         : null,
-    selectedMetaIds: stringArrayOrEmpty(parsed.selectedMetaIds),
-    selectedCharacterIds: stringArrayOrEmpty(parsed.selectedCharacterIds),
-    selectedPowerIds: stringArrayOrEmpty(parsed.selectedPowerIds),
-    selectedSkillIds: stringArrayOrEmpty(parsed.selectedSkillIds),
-    selectedItemIds: stringArrayOrEmpty(parsed.selectedItemIds),
-    selectedCompanionIds: stringArrayOrEmpty(parsed.selectedCompanionIds),
-    selectedMissionIds: stringArrayOrEmpty(parsed.selectedMissionIds),
-    selectedSettingModifierIds: stringArrayOrEmpty(parsed.selectedSettingModifierIds),
-    selectedOptionIds: stringArrayOrEmpty(parsed.selectedOptionIds),
+    selectedMetaIds: shapeStringArray(parsed.selectedMetaIds),
+    selectedCharacterIds: shapeStringArray(parsed.selectedCharacterIds),
+    selectedPowerIds: shapeStringArray(parsed.selectedPowerIds),
+    selectedSkillIds: shapeStringArray(parsed.selectedSkillIds),
+    selectedItemIds: shapeStringArray(parsed.selectedItemIds),
+    selectedCompanionIds: shapeStringArray(parsed.selectedCompanionIds),
+    selectedMissionIds: shapeStringArray(parsed.selectedMissionIds),
+    selectedSettingModifierIds: shapeStringArray(parsed.selectedSettingModifierIds),
+    selectedOptionIds: shapeStringArray(parsed.selectedOptionIds),
     optionRanks: shapeRankMap(parsed.optionRanks),
     customInputs: shapeCustomInputMap(parsed.customInputs),
     customGroups: shapeGroupList(parsed.customGroups),
@@ -195,6 +175,26 @@ function loadInitialState(): InitialLoadResult {
     ...entry,
     requires: normalizeRequiresToIds(entry.requires, requiresIndex),
   }));
+  const deadIds = new Set(state.deletedIds ?? []);
+  const referencedCategories = new Set(
+    state.customSectionEntries
+      .filter((entry) => !deadIds.has(entry.id) && typeof entry.category === 'string')
+      .map((entry) => entry.category as string)
+  );
+  for (const [key, seedOverride] of Object.entries(POWERS_PERSISTED_EDITS.entryOverrides)) {
+    if (!key.startsWith('meta-oop-sec:')) continue;
+    const sectionId = key.slice('meta-oop-sec:'.length);
+    if (
+      referencedCategories.has(sectionId) &&
+      !deadIds.has(sectionId) &&
+      !(key in (state.entryOverrides ?? {}))
+    ) {
+      state.entryOverrides = {
+        ...state.entryOverrides,
+        [key]: { ...seedOverride },
+      };
+    }
+  }
   return { state, corrupt: false, newerVersion: false };
 }
 
@@ -296,11 +296,13 @@ export function useBuildPersistence({
   const buildStateRef = useRef(buildState);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveEndpointUnavailable = useRef(false);
+  const staticHostConfirmedRef = useRef(false);
   const needsEndpointFlushRef = useRef(false);
   const saveEditsToEndpointRef = useRef<((state: BuildState) => void) | null>(null);
   const lastSavedEditsRef = useRef<string>(
     JSON.stringify(extractEditsSlice(initialLoad.nextState))
   );
+  const lastAttemptedEditsRef = useRef<string>(lastSavedEditsRef.current);
 
   useEffect(() => {
     buildStateRef.current = buildState;
@@ -341,6 +343,7 @@ export function useBuildPersistence({
         customSectionEntries: state.customSectionEntries,
         deletedIds: state.deletedIds ?? [],
       });
+      const editsKey = JSON.stringify(extractEditsSlice(state));
       fetch('/__codex-save', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -348,6 +351,7 @@ export function useBuildPersistence({
       })
         .then(async (res) => {
           if (res.ok) {
+            lastSavedEditsRef.current = editsKey;
             needsEndpointFlushRef.current = false;
             return;
           }
@@ -388,8 +392,8 @@ export function useBuildPersistence({
       });
       if (saved) removeKey(StorageKeys.UNSAVED_CHANGES);
       const editsKey = JSON.stringify(extractEditsSlice(state));
-      if (editsKey === lastSavedEditsRef.current) return;
-      lastSavedEditsRef.current = editsKey;
+      if (editsKey === lastAttemptedEditsRef.current) return;
+      lastAttemptedEditsRef.current = editsKey;
       saveEditsToEndpoint(state);
     };
 
@@ -429,7 +433,9 @@ export function useBuildPersistence({
     };
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
-        saveEndpointUnavailable.current = false;
+        if (!staticHostConfirmedRef.current) {
+          saveEndpointUnavailable.current = false;
+        }
         flushedOnCloseRef.current = false;
       }
     };
@@ -446,34 +452,53 @@ export function useBuildPersistence({
         ...state,
       });
       if (saved) removeKey(StorageKeys.UNSAVED_CHANGES);
-      if (saveEndpointUnavailable.current) return;
-      const payload = JSON.stringify({
-        entryOverrides: state.entryOverrides ?? {},
-        customGroups: state.customGroups,
-        customSectionEntries: state.customSectionEntries,
-        deletedIds: state.deletedIds ?? [],
-      });
-      try {
-        const blob = new Blob([payload], { type: 'application/json' });
-        if (typeof navigator.sendBeacon === 'function') {
-          navigator.sendBeacon('/__codex-save', blob);
-          if (!import.meta.env.DEV) {
-            navigator.sendBeacon('/__codex-shutdown');
-          }
-          return;
+      if (saveEndpointUnavailable.current || staticHostConfirmedRef.current) return;
+      const editsSlice = extractEditsSlice(state);
+      const editsKey = JSON.stringify(editsSlice);
+      const hasPendingEdits = editsKey !== lastSavedEditsRef.current || needsEndpointFlushRef.current;
+      if (!hasPendingEdits) {
+        if (!import.meta.env.DEV && typeof navigator.sendBeacon === 'function') {
+          navigator.sendBeacon('/__codex-shutdown');
         }
-        fetch('/__codex-save', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: payload,
-          keepalive: true,
-        }).catch(() => {
-          // Best effort only; localStorage already holds the edits.
-        });
-        if (!import.meta.env.DEV) {
-          fetch('/__codex-shutdown', { method: 'POST', keepalive: true }).catch(() => {
-            // Best effort only; the launcher also exits on its quiet-period timeout.
+        return;
+      }
+      const payload = JSON.stringify(editsSlice);
+      const payloadBytes =
+        typeof TextEncoder !== 'undefined'
+          ? new TextEncoder().encode(payload).length
+          : payload.length;
+      try {
+        // sendBeacon silently fails over ~64 KB; only use it when within budget,
+        // and fall back to fetch (retrying without keepalive if the browser rejects
+        // an oversized keepalive body) so large catalogs still flush on close.
+        const sentBeacon =
+          payloadBytes <= MAX_BEACON_BYTES && typeof navigator.sendBeacon === 'function'
+            ? navigator.sendBeacon('/__codex-save', new Blob([payload], { type: 'application/json' }))
+            : false;
+        if (!sentBeacon) {
+          fetch('/__codex-save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: payload,
+            keepalive: true,
+          }).catch(() => {
+            fetch('/__codex-save', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: payload,
+            }).catch(() => {
+              // Best effort only; localStorage already holds the edits.
+            });
           });
+        }
+        if (!import.meta.env.DEV) {
+          if (typeof navigator.sendBeacon === 'function') {
+            navigator.sendBeacon('/__codex-shutdown');
+          } else {
+            fetch('/__codex-shutdown', { method: 'POST', keepalive: true }).catch(() => {
+              // Best effort only; the launcher also exits on its quiet-period timeout.
+            });
+          }
         }
       } catch {
         // Best effort only; localStorage already holds the edits.
@@ -499,22 +524,34 @@ export function useBuildPersistence({
     ) {
       return;
     }
+    let stopped = false;
     const timer = setInterval(() => {
+      if (stopped) return;
       fetch('/__codex-ping')
         .then((res) => {
           if (res.ok) {
+            staticHostConfirmedRef.current = false;
             saveEndpointUnavailable.current = false;
             if (needsEndpointFlushRef.current) {
               needsEndpointFlushRef.current = false;
               saveEditsToEndpointRef.current?.(buildStateRef.current);
             }
+          } else if (res.status === 404 || res.status === 405) {
+            // Confirmed static host without a local write-back server; stop polling.
+            staticHostConfirmedRef.current = true;
+            saveEndpointUnavailable.current = true;
+            stopped = true;
+            clearInterval(timer);
           }
         })
         .catch(() => {
           // Server not running or temporarily unreachable.
         });
     }, 2000);
-    return () => clearInterval(timer);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
   }, []);
 
   useEffect(() => {

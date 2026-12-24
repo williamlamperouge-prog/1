@@ -53,6 +53,8 @@ import {
   updateEntryOverride,
 } from '../utils/cyoaEngine';
 import { applyEditsSlice } from '../utils/editsHistory';
+import { createBackupEnvelope, normalizeEditsSliceRequires } from '../utils/backupEngine';
+import { saveSnapshot, writeLastBackupMeta } from '../utils/backupSnapshotStore';
 import { applyStateTombstones, applyTombstonesToGroups, withTombstones } from '../utils/tombstones';
 import { DEFAULT_BUILD_STATE } from './useBuildPersistence';
 
@@ -230,6 +232,18 @@ export function useBuildHandlers({
       setTransientNotice(`Cannot select "${label}": requirements are not met.`);
       return;
     }
+    const removedIds = [
+      ...buildState.selectedOptionIds.filter((id) => !next.selectedOptionIds.includes(id)),
+      ...buildState.selectedPowerIds.filter((id) => !next.selectedPowerIds.includes(id)),
+      ...buildState.selectedSettingModifierIds.filter(
+        (id) => !next.selectedSettingModifierIds.includes(id)
+      ),
+    ];
+    if (removedIds.length > 0) {
+      setTransientNotice(
+        `Dependent selection removed: ${removedIds.map(getTitleById).join(', ')}`
+      );
+    }
     setBuildState(next);
   };
 
@@ -303,6 +317,18 @@ export function useBuildHandlers({
   };
 
   const handleResetBuild = () => {
+    const snapshotTarget = buildState;
+    void createBackupEnvelope(snapshotTarget, 'full')
+      .then((envelope) =>
+        saveSnapshot(envelope, {
+          label: `Before reset (${snapshotTarget.characterName || 'Character'})`,
+          reason: 'pre-reset',
+          deduplicate: true,
+        })
+      )
+      .catch(() => {
+        // Non-blocking safety snapshot.
+      });
     setBuildState((prev) => ({
       ...DEFAULT_BUILD_STATE,
       customGroups: prev.customGroups,
@@ -310,7 +336,9 @@ export function useBuildHandlers({
       entryOverrides: prev.entryOverrides,
       deletedIds: prev.deletedIds,
     }));
-    setTransientNotice('Character build reset to Standard 50 CP baseline. Forged entries and edits were kept.');
+    setTransientNotice(
+      'Character build reset to Standard 50 CP baseline. Safety snapshot saved; forged entries and edits were kept.'
+    );
   };
 
   const handleAddCustomOption = (targetGroupId: string, option: CyoaOption) => {
@@ -496,24 +524,71 @@ export function useBuildHandlers({
     void onDeleteImage?.(optionId);
   };
 
+  const capturePreImportSnapshot = (source: BuildState, label: string) => {
+    void createBackupEnvelope(source, 'full')
+      .then((envelope) =>
+        saveSnapshot(envelope, { label, reason: 'pre-import', deduplicate: true })
+      )
+      .catch(() => {
+        // Non-blocking safety snapshot.
+      });
+  };
+
   const handleImportBuildState = (imported: BuildState) => {
+    capturePreImportSnapshot(buildState, 'Before build JSON import');
+    const normalizedEdits = normalizeEditsSliceRequires({
+      entryOverrides: imported.entryOverrides ?? {},
+      customGroups: imported.customGroups,
+      customSectionEntries: imported.customSectionEntries,
+      deletedIds: imported.deletedIds ?? buildState.deletedIds ?? [],
+    });
+    const combined: BuildState = {
+      ...imported,
+      ...normalizedEdits,
+    };
     setBuildState(
       pruneOrphanedStateKeys(
-        applyStateTombstones(imported),
-        applyTombstonesToGroups(CYOA_GROUPS, imported.deletedIds)
+        applyStateTombstones(combined),
+        applyTombstonesToGroups(CYOA_GROUPS, combined.deletedIds)
       )
     );
-    setTransientNotice('Imported character build from JSON.');
+    writeLastBackupMeta({ exportedAt: new Date().toISOString(), action: 'import' });
+    setTransientNotice('Imported character build from JSON. Safety snapshot saved.');
   };
 
   const handleImportEditsSlice = (slice: EditsSlice) => {
+    capturePreImportSnapshot(buildState, 'Before edits backup import');
+    const normalizedSlice = normalizeEditsSliceRequires(slice);
     setBuildState((prev) =>
       pruneOrphanedStateKeys(
-        applyStateTombstones(applyEditsSlice(prev, slice)),
-        applyTombstonesToGroups(CYOA_GROUPS, slice.deletedIds)
+        applyStateTombstones(applyEditsSlice(prev, normalizedSlice)),
+        applyTombstonesToGroups(CYOA_GROUPS, normalizedSlice.deletedIds)
       )
     );
-    setTransientNotice('Imported persisted edits from backup file.');
+    writeLastBackupMeta({ exportedAt: new Date().toISOString(), action: 'import' });
+    setTransientNotice('Imported persisted edits from backup file. Safety snapshot saved.');
+  };
+
+  const handleApplyBackupState = (nextState: BuildState, summaryText: string) => {
+    capturePreImportSnapshot(buildState, 'Before backup restore');
+    const normalizedEdits = normalizeEditsSliceRequires({
+      entryOverrides: nextState.entryOverrides ?? {},
+      customGroups: nextState.customGroups,
+      customSectionEntries: nextState.customSectionEntries,
+      deletedIds: nextState.deletedIds ?? [],
+    });
+    const finalState: BuildState = {
+      ...nextState,
+      ...normalizedEdits,
+    };
+    setBuildState(
+      pruneOrphanedStateKeys(
+        applyStateTombstones(finalState),
+        applyTombstonesToGroups(CYOA_GROUPS, finalState.deletedIds)
+      )
+    );
+    writeLastBackupMeta({ exportedAt: new Date().toISOString(), action: 'import' });
+    setTransientNotice(summaryText);
   };
 
   return {
@@ -557,5 +632,6 @@ export function useBuildHandlers({
     handleDeleteCustomOption,
     handleImportBuildState,
     handleImportEditsSlice,
+    handleApplyBackupState,
   };
 }

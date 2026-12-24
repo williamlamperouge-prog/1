@@ -129,3 +129,48 @@ test('createZipBytes writes valid local headers, central directory, and EOCD sig
   assert.ok(decoded.includes('src/data/cyoaGroups.ts'));
   assert.ok(decoded.includes('hello — unicode'));
 });
+
+test('buildExportedDataFiles routes meta-* overrides to owning catalog files and anchors replacement to trailing block', () => {
+  const templatesWithLiteralMarker = {
+    ...sampleTemplates,
+    powersAndSetting:
+      'export const NOTE = "/* PERSISTED_EDITS_START fake */";\n/* PERSISTED_EDITS_START */\nexport const PERSISTED_EDITS = {};\n/* PERSISTED_EDITS_END */\n',
+  };
+  const files = buildExportedDataFiles(
+    {
+      entryOverrides: {
+        'meta-franchise:dune': { title: 'Dune Header' },
+        'meta-power-cat:kinetic': { title: 'Kinetic Header' },
+        'meta-section:perks': { title: 'Perks Header' },
+      },
+      customGroups: [],
+      customSectionEntries: [],
+      deletedIds: [],
+    },
+    templatesWithLiteralMarker,
+    sampleIds
+  );
+  const byKey = Object.fromEntries(files.map((f) => [f.key, f]));
+  assert.equal(byKey.franchiseOrigins.overrideCount, 1);
+  assert.equal(byKey.powersAndSetting.overrideCount, 1);
+  assert.equal(byKey.sectionsCatalog.overrideCount, 1);
+  assert.equal(byKey.cyoaGroups.overrideCount, 0);
+  // Ensure the literal string inside NOTE was preserved untouched.
+  assert.ok(byKey.powersAndSetting.content.includes('export const NOTE = "/* PERSISTED_EDITS_START fake */";'));
+});
+
+test('createZipBytes writes real DOS date/time and rejects duplicate paths', () => {
+  const fixedDate = new Date(2026, 11, 24, 14, 30, 0);
+  const zip = createZipBytes([{ path: 'a.txt', content: 'hi' }], fixedDate);
+  const view = new DataView(zip.buffer);
+  const dosDate = view.getUint16(12, true);
+  assert.notEqual(dosDate, 0x5421);
+  assert.equal(((dosDate >> 9) & 0x7f) + 1980, 2026);
+  assert.throws(() =>
+    createZipBytes([
+      { path: 'dup.txt', content: '1' },
+      { path: 'dup.txt', content: '2' },
+    ])
+  );
+});
+

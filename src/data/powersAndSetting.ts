@@ -1652,6 +1652,14 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "description": "TBD",
       "createdAt": "2026-12-21T03:10:03.068Z",
       "updatedAt": "2026-12-21T03:10:12.607Z"
+    },
+    "meta-oop-sec:custom-oop-sec-mxy1dzho-w9ls": {
+      "title": "Ponyplay Gear",
+      "description": "Bridles, blinders, masks, plumes, reins, and carts."
+    },
+    "meta-oop-sec:custom-oop-sec-mxy1fqhy-nzv7": {
+      "title": "Gags",
+      "description": "Restraint gags and mouthpieces."
     }
   },
   "customGroups": [],

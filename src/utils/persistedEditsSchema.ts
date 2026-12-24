@@ -1,19 +1,25 @@
 /**
- * Single source of truth for validating and canonicalizing persisted-edit
- * payloads, shared by BOTH the app (localStorage loads, sidecar merges, backup
- * imports) and the node-side write-back sanitizers
- * (scripts/persisted-edits-schema.ts). The rules therefore cannot drift.
+ * Single source of truth for validating and canonicalizing persisted-edit and
+ * build-selection payloads, shared by BOTH the app (localStorage loads,
+ * sidecar merges, backup imports, build sheet imports) and the node-side
+ * write-back sanitizers (scripts/persisted-edits-schema.ts).
  *
- * Validation uses zod. Unknown keys are stripped - this is how legacy fields
- * such as the redundant "id" inside entry overrides are dropped - and numbers
- * are canonicalized to rounded integers.
+ * Validation uses zod. Prototype-pollution keys are always stripped, malformed
+ * overrides are dropped instead of turning into empty objects, duplicate custom
+ * IDs are deduplicated, and numbers are canonicalized to finite integers.
  */
 import { z } from 'zod';
 import { CYOA_CHAPTER_VALUES, CYOA_TAG_VALUES, ENTRY_SECTIONS } from '../data/constants';
 import type { CyoaGroup, CyoaOption, CyoaTag, EntryOverride, SectionEntryOption } from '../types/cyoa';
 
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 export function isRecord(val: unknown): val is Record<string, unknown> {
   return typeof val === 'object' && val !== null && !Array.isArray(val);
+}
+
+export function isSafeRecordKey(key: string): boolean {
+  return key.length > 0 && !UNSAFE_KEYS.has(key);
 }
 
 const stringArray = z.array(z.string());
@@ -50,13 +56,42 @@ export function shapeEntryOverride(val: unknown): EntryOverride {
   return out;
 }
 
-export function shapeOverrideMap(val: unknown): Record<string, EntryOverride> {
-  if (!isRecord(val)) return {};
+export function shapeOverrideMapWithStats(val: unknown): {
+  map: Record<string, EntryOverride>;
+  skipped: number;
+  blockedKeys: string[];
+} {
+  if (!isRecord(val)) return { map: {}, skipped: val === undefined ? 0 : 1, blockedKeys: [] };
   const map: Record<string, EntryOverride> = {};
+  let skipped = 0;
+  const blockedKeys: string[] = [];
   for (const [key, value] of Object.entries(val)) {
-    map[key] = shapeEntryOverride(value);
+    if (!isSafeRecordKey(key)) {
+      blockedKeys.push(key);
+      skipped += 1;
+      continue;
+    }
+    if (!isRecord(value)) {
+      skipped += 1;
+      continue;
+    }
+    const parsed = entryOverrideSchema.safeParse(value);
+    if (!parsed.success) {
+      skipped += 1;
+      continue;
+    }
+    const shaped = shapeEntryOverride(parsed.data);
+    if (Object.keys(shaped).length === 0) {
+      skipped += 1;
+      continue;
+    }
+    map[key] = shaped;
   }
-  return map;
+  return { map, skipped, blockedKeys };
+}
+
+export function shapeOverrideMap(val: unknown): Record<string, EntryOverride> {
+  return shapeOverrideMapWithStats(val).map;
 }
 
 const cyoaOptionSchema = z.object({
@@ -80,6 +115,7 @@ export function shapeCyoaOption(val: unknown): CyoaOption | null {
   const parsed = cyoaOptionSchema.safeParse(val);
   if (!parsed.success) return null;
   const raw = parsed.data;
+  if (!isSafeRecordKey(raw.id)) return null;
   const option: CyoaOption = {
     id: raw.id,
     title: raw.title,
@@ -116,16 +152,23 @@ export function shapeCyoaGroup(val: unknown): CyoaGroup | null {
   const parsed = cyoaGroupSchema.safeParse(val);
   if (!parsed.success) return null;
   const raw = parsed.data;
+  if (!isSafeRecordKey(raw.id)) return null;
   if (!(CYOA_CHAPTER_VALUES as readonly string[]).includes(raw.chapter)) return null;
+  const seenOptionIds = new Set<string>();
+  const options: CyoaOption[] = [];
+  for (const option of raw.options) {
+    const shaped = shapeCyoaOption(option);
+    if (!shaped || seenOptionIds.has(shaped.id)) continue;
+    seenOptionIds.add(shaped.id);
+    options.push(shaped);
+  }
   const group: CyoaGroup = {
     id: raw.id,
     number: raw.number,
     title: raw.title,
     subtitle: raw.subtitle,
     chapter: raw.chapter as CyoaGroup['chapter'],
-    options: raw.options
-      .map((option) => shapeCyoaOption(option))
-      .filter((option): option is CyoaOption => option !== null),
+    options,
   };
   if (raw.polarity) group.polarity = raw.polarity;
   if (raw.isCustom) group.isCustom = true;
@@ -153,6 +196,7 @@ export function shapeSectionEntry(val: unknown): SectionEntryOption | null {
   const parsed = sectionEntrySchema.safeParse(val);
   if (!parsed.success) return null;
   const raw = parsed.data;
+  if (!isSafeRecordKey(raw.id)) return null;
   if (!(ENTRY_SECTIONS as readonly string[]).includes(raw.section)) return null;
   const entry: SectionEntryOption = {
     id: raw.id,
@@ -173,30 +217,198 @@ export function shapeSectionEntry(val: unknown): SectionEntryOption | null {
   return entry;
 }
 
+export function shapeGroupListWithStats(val: unknown): {
+  groups: CyoaGroup[];
+  skipped: number;
+  deduped: number;
+} {
+  if (!Array.isArray(val)) return { groups: [], skipped: val === undefined ? 0 : 1, deduped: 0 };
+  const groups: CyoaGroup[] = [];
+  const seen = new Set<string>();
+  let skipped = 0;
+  let deduped = 0;
+  for (const rawGroup of val) {
+    const shaped = shapeCyoaGroup(rawGroup);
+    if (!shaped) {
+      skipped += 1;
+      continue;
+    }
+    if (seen.has(shaped.id)) {
+      deduped += 1;
+      continue;
+    }
+    seen.add(shaped.id);
+    groups.push(shaped);
+  }
+  return { groups, skipped, deduped };
+}
+
 export function shapeGroupList(val: unknown): CyoaGroup[] {
-  if (!Array.isArray(val)) return [];
-  return val
-    .map((group) => shapeCyoaGroup(group))
-    .filter((group): group is CyoaGroup => group !== null);
+  return shapeGroupListWithStats(val).groups;
+}
+
+export function shapeSectionEntryListWithStats(val: unknown): {
+  entries: SectionEntryOption[];
+  skipped: number;
+  deduped: number;
+} {
+  if (!Array.isArray(val)) return { entries: [], skipped: val === undefined ? 0 : 1, deduped: 0 };
+  const entries: SectionEntryOption[] = [];
+  const seen = new Set<string>();
+  let skipped = 0;
+  let deduped = 0;
+  for (const rawEntry of val) {
+    const shaped = shapeSectionEntry(rawEntry);
+    if (!shaped) {
+      skipped += 1;
+      continue;
+    }
+    if (seen.has(shaped.id)) {
+      deduped += 1;
+      continue;
+    }
+    seen.add(shaped.id);
+    entries.push(shaped);
+  }
+  return { entries, skipped, deduped };
 }
 
 export function shapeSectionEntryList(val: unknown): SectionEntryOption[] {
-  if (!Array.isArray(val)) return [];
-  return val
-    .map((entry) => shapeSectionEntry(entry))
-    .filter((entry): entry is SectionEntryOption => entry !== null);
+  return shapeSectionEntryListWithStats(val).entries;
 }
 
-/** Deduplicated tombstone list: non-empty unique string ids. */
+/** Deduplicated tombstone list: non-empty unique safe string ids. */
 export function shapeDeletedIds(val: unknown): string[] {
   if (!Array.isArray(val)) return [];
   const out: string[] = [];
   const seen = new Set<string>();
   for (const item of val) {
-    if (typeof item !== 'string' || !item.trim()) continue;
-    if (seen.has(item)) continue;
+    if (typeof item !== 'string') continue;
+    const trimmed = item.trim();
+    if (!trimmed || !isSafeRecordKey(trimmed)) continue;
+    if (seen.has(trimmed)) continue;
+    seen.add(trimmed);
+    out.push(trimmed);
+  }
+  return out;
+}
+
+/** Deduplicated list of safe non-empty strings. */
+export function shapeStringArray(val: unknown): string[] {
+  if (!Array.isArray(val)) return [];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const item of val) {
+    if (typeof item !== 'string') continue;
+    if (!item || !isSafeRecordKey(item) || seen.has(item)) continue;
     seen.add(item);
     out.push(item);
   }
   return out;
+}
+
+/** Rank values must be finite numbers >= 1; unsafe keys and invalid values are dropped. */
+export function shapeRankMap(val: unknown): Record<string, number> {
+  if (!isRecord(val)) return {};
+  const out: Record<string, number> = {};
+  for (const [key, value] of Object.entries(val)) {
+    if (!isSafeRecordKey(key)) continue;
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      out[key] = Math.max(1, Math.round(value));
+    }
+  }
+  return out;
+}
+
+/** Custom free-text input values must be strings; unsafe keys and invalid values are dropped. */
+export function shapeCustomInputMap(val: unknown): Record<string, string> {
+  if (!isRecord(val)) return {};
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(val)) {
+    if (!isSafeRecordKey(key)) continue;
+    if (typeof value === 'string') out[key] = value;
+  }
+  return out;
+}
+
+export interface BuildBackupPayload {
+  characterName: string;
+  startingBudget: number;
+  selectedDifficultyId: string | null;
+  selectedOriginId: string | null;
+  selectedExtraOriginIds: string[];
+  selectedPowersOriginId: string | null;
+  selectedScenarioId: string | null;
+  selectedMetaIds: string[];
+  selectedCharacterIds: string[];
+  selectedPowerIds: string[];
+  selectedSkillIds: string[];
+  selectedItemIds: string[];
+  selectedCompanionIds: string[];
+  selectedMissionIds: string[];
+  selectedSettingModifierIds: string[];
+  selectedOptionIds: string[];
+  optionRanks: Record<string, number>;
+  customInputs: Record<string, string>;
+}
+
+/** Validates and normalizes the active build selections & custom inputs payload. */
+export function shapeBuildPayload(
+  val: unknown,
+  fallback: Partial<BuildBackupPayload> = {}
+): BuildBackupPayload {
+  const rec = isRecord(val) ? val : {};
+  const selectedOriginId =
+    typeof rec.selectedOriginId === 'string' && isSafeRecordKey(rec.selectedOriginId)
+      ? rec.selectedOriginId
+      : rec.selectedOriginId === null
+        ? null
+        : fallback.selectedOriginId ?? null;
+  const selectedExtraOriginIds = shapeStringArray(rec.selectedExtraOriginIds).filter(
+    (id) => id !== selectedOriginId
+  );
+  const rawBudget = rec.startingBudget;
+  const startingBudget =
+    typeof rawBudget === 'number' && Number.isFinite(rawBudget)
+      ? Math.round(rawBudget)
+      : fallback.startingBudget ?? 50;
+
+  return {
+    characterName:
+      typeof rec.characterName === 'string'
+        ? rec.characterName
+        : fallback.characterName ?? 'Aurelia Vance',
+    startingBudget,
+    selectedDifficultyId:
+      typeof rec.selectedDifficultyId === 'string' && rec.selectedDifficultyId.trim()
+        ? rec.selectedDifficultyId
+        : rec.selectedDifficultyId === null
+          ? null
+          : fallback.selectedDifficultyId ?? 'diff-standard',
+    selectedOriginId,
+    selectedExtraOriginIds,
+    selectedPowersOriginId:
+      typeof rec.selectedPowersOriginId === 'string' && isSafeRecordKey(rec.selectedPowersOriginId)
+        ? rec.selectedPowersOriginId
+        : rec.selectedPowersOriginId === null
+          ? null
+          : fallback.selectedPowersOriginId ?? null,
+    selectedScenarioId:
+      typeof rec.selectedScenarioId === 'string' && isSafeRecordKey(rec.selectedScenarioId)
+        ? rec.selectedScenarioId
+        : rec.selectedScenarioId === null
+          ? null
+          : fallback.selectedScenarioId ?? null,
+    selectedMetaIds: shapeStringArray(rec.selectedMetaIds),
+    selectedCharacterIds: shapeStringArray(rec.selectedCharacterIds),
+    selectedPowerIds: shapeStringArray(rec.selectedPowerIds),
+    selectedSkillIds: shapeStringArray(rec.selectedSkillIds),
+    selectedItemIds: shapeStringArray(rec.selectedItemIds),
+    selectedCompanionIds: shapeStringArray(rec.selectedCompanionIds),
+    selectedMissionIds: shapeStringArray(rec.selectedMissionIds),
+    selectedSettingModifierIds: shapeStringArray(rec.selectedSettingModifierIds),
+    selectedOptionIds: shapeStringArray(rec.selectedOptionIds),
+    optionRanks: shapeRankMap(rec.optionRanks),
+    customInputs: shapeCustomInputMap(rec.customInputs),
+  };
 }
