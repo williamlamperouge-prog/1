@@ -136,7 +136,7 @@ internal static class Program
     private static readonly string[] OverrideKeys = new string[]
     {
         "title", "universe", "primaryTag", "requires", "description",
-        "cpDelta", "maxRank", "rankLabels",
+        "cpDelta", "maxRank", "rankLabels", "createdAt", "updatedAt",
     };
     private static readonly string[] OptionKeys = new string[]
     {
@@ -1069,15 +1069,52 @@ internal static class Program
         return result;
     }
 
+    private static readonly Regex BlockStartLineRegex =
+        new Regex(@"^/\* PERSISTED_EDITS_START\b[^\r\n]*$", RegexOptions.Multiline);
+    private static readonly Regex BlockEndLineRegex =
+        new Regex(@"^/\* PERSISTED_EDITS_END \*/[ \t]*$", RegexOptions.Multiline);
+
+    private static bool TryFindEditsBlockRange(string source, out int startIdx, out int endAfterIdx)
+    {
+        startIdx = -1;
+        endAfterIdx = -1;
+        MatchCollection endMatches = BlockEndLineRegex.Matches(source);
+        if (endMatches.Count == 0)
+        {
+            return false;
+        }
+        Match lastEnd = endMatches[endMatches.Count - 1];
+        int afterEnd = lastEnd.Index + lastEnd.Length;
+        string trailing = source.Substring(afterEnd);
+        if (trailing.Trim().Length != 0)
+        {
+            return false;
+        }
+        MatchCollection startMatches = BlockStartLineRegex.Matches(source.Substring(0, lastEnd.Index));
+        if (startMatches.Count == 0)
+        {
+            return false;
+        }
+        Match lastStart = startMatches[startMatches.Count - 1];
+        string inner = source.Substring(lastStart.Index, lastEnd.Index - lastStart.Index);
+        if (inner.IndexOf("export const PERSISTED_EDITS", StringComparison.Ordinal) < 0)
+        {
+            return false;
+        }
+        startIdx = lastStart.Index;
+        endAfterIdx = afterEnd;
+        return true;
+    }
+
     private static string StripEditsBlock(string source)
     {
-        int startIdx = source.IndexOf(BlockStart, StringComparison.Ordinal);
-        int endIdx = source.IndexOf(BlockEnd, StringComparison.Ordinal);
-        if (startIdx < 0 || endIdx < 0 || endIdx <= startIdx)
+        int startIdx;
+        int endAfterIdx;
+        if (!TryFindEditsBlockRange(source, out startIdx, out endAfterIdx))
         {
             return source;
         }
-        return source.Substring(0, startIdx) + source.Substring(endIdx + BlockEnd.Length);
+        return source.Substring(0, startIdx) + source.Substring(endAfterIdx);
     }
 
     private static HashSet<string> CollectEntryIds(string source)
@@ -1103,11 +1140,11 @@ internal static class Program
 
     private static string ReplaceEditsBlock(string source, string block)
     {
-        int startIdx = source.IndexOf(BlockStart, StringComparison.Ordinal);
-        int endIdx = source.IndexOf(BlockEnd, StringComparison.Ordinal);
-        if (startIdx >= 0 && endIdx >= 0 && endIdx > startIdx)
+        int startIdx;
+        int endAfterIdx;
+        if (TryFindEditsBlockRange(source, out startIdx, out endAfterIdx))
         {
-            return source.Substring(0, startIdx) + block + source.Substring(endIdx + BlockEnd.Length);
+            return source.Substring(0, startIdx) + block + source.Substring(endAfterIdx);
         }
         return source.TrimEnd() + "\n\n" + block + "\n";
     }
@@ -1210,7 +1247,7 @@ internal static class Program
 
     private static void WriteSourceFile(string path, string content)
     {
-        string tmpPath = path + ".tmp";
+        string tmpPath = path + "." + Process.GetCurrentProcess().Id + "-" + Guid.NewGuid().ToString("N") + ".tmp";
         var utf8NoBom = new UTF8Encoding(false);
         try
         {
@@ -1307,13 +1344,17 @@ internal static class Program
             }
             foreach (var kv in overrides)
             {
-                string target = "cyoaGroups.ts";
-                foreach (string name in DataFileNames)
+                string metaTarget = ResolveMetaTarget(kv.Key);
+                string target = metaTarget ?? "cyoaGroups.ts";
+                if (metaTarget == null)
                 {
-                    if (idsByFile.ContainsKey(name) && idsByFile[name].Contains(kv.Key))
+                    foreach (string name in DataFileNames)
                     {
-                        target = name;
-                        break;
+                        if (idsByFile.ContainsKey(name) && idsByFile[name].Contains(kv.Key))
+                        {
+                            target = name;
+                            break;
+                        }
                     }
                 }
                 buckets[target][kv.Key] = kv.Value;
@@ -1355,6 +1396,31 @@ internal static class Program
         {
             return "save failed: " + ex.GetType().Name + ": " + ex.Message;
         }
+    }
+
+    private static string ResolveMetaTarget(string entryId)
+    {
+        if (entryId.StartsWith("meta-franchise:", StringComparison.Ordinal))
+        {
+            return "franchiseOrigins.ts";
+        }
+        if (entryId.StartsWith("meta-power-cat:", StringComparison.Ordinal)
+            || entryId.StartsWith("meta-oop-sec:", StringComparison.Ordinal)
+            || entryId.StartsWith("meta-setting-cat:", StringComparison.Ordinal))
+        {
+            return "powersAndSetting.ts";
+        }
+        if (entryId.StartsWith("meta-section:", StringComparison.Ordinal))
+        {
+            return "sectionsCatalog.ts";
+        }
+        if (entryId.StartsWith("meta-group:", StringComparison.Ordinal)
+            || entryId.StartsWith("meta-chapter:", StringComparison.Ordinal)
+            || entryId.StartsWith("meta-comp-mod:", StringComparison.Ordinal))
+        {
+            return "cyoaGroups.ts";
+        }
+        return null;
     }
 
     private static void SendJson(NetworkStream stream, int status, Dictionary<string, object> payload)

@@ -1,6 +1,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { execFile } from 'child_process';
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
@@ -33,7 +34,30 @@ import {
 } from './scripts/card-images-schema.ts';
 
 const CYOA_GROUPS_SOURCE = path.resolve(import.meta.dirname, 'src/data/cyoaGroups.ts');
+const WRITE_TOKEN_HEADER = 'x-codex-write-token';
+const WRITE_TOKEN_META = 'codex-write-token';
+
+function isValidWriteToken(provided: string | string[] | undefined, expected: string): boolean {
+  const raw = Array.isArray(provided) ? provided[0] : provided;
+  if (typeof raw !== 'string') return false;
+  const trimmed = raw.trim();
+  if (!trimmed) return false;
+  const a = Buffer.from(trimmed, 'utf-8');
+  const b = Buffer.from(expected, 'utf-8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
 export default defineConfig(() => {
+  const sessionWriteToken = crypto.randomBytes(24).toString('hex');
+  const allowProxyHost =
+    process.env.CODEX_DEV_HOST === '0.0.0.0' ||
+    process.env.VITE_ALLOW_EXTERNAL_HOST === 'true' ||
+    process.env.DISABLE_HMR === 'true' ||
+    Boolean(process.env.K_SERVICE || process.env.CLOUD_RUN_JOB || process.env.AI_STUDIO);
+  const devHost = process.env.CODEX_DEV_HOST || (allowProxyHost ? '0.0.0.0' : '127.0.0.1');
+  const allowedHosts: true | string[] = allowProxyHost ? true : ['localhost', '127.0.0.1'];
+
   return {
     base: './',
     plugins: [
@@ -47,20 +71,32 @@ export default defineConfig(() => {
       {
         name: 'persist-codex-edits',
         apply: 'serve',
+        transformIndexHtml(html) {
+          const metaTag = `<meta name="${WRITE_TOKEN_META}" content="${sessionWriteToken}" />`;
+          return html.replace('</head>', `    ${metaTag}\n  </head>`);
+        },
         configureServer(server) {
+          const isAuthorizedWrite = (headers: {
+            origin?: string | string[];
+            host?: string | string[];
+            'x-forwarded-host'?: string | string[];
+            [key: string]: string | string[] | undefined;
+          }): boolean =>
+            isSameOriginRequest(headers) &&
+            isValidWriteToken(headers[WRITE_TOKEN_HEADER], sessionWriteToken);
+
           server.middlewares.use('/__codex-save', (req, res) => {
             if (req.method !== 'POST') {
               res.statusCode = 405;
               res.end();
               return;
             }
-            // Same-origin enforcement supporting both direct Host and proxied
-            // X-Forwarded-Host headers so preview proxies work while CSRF
-            // requests from other origins are rejected.
-            if (!isSameOriginRequest(req.headers)) {
+            // Enforce both same-origin (supporting preview X-Forwarded-Host)
+            // and the ephemeral per-session write token on every mutation.
+            if (!isAuthorizedWrite(req.headers)) {
               res.statusCode = 403;
               res.setHeader('Content-Type', 'application/json');
-              res.end('{"ok":false,"error":"cross-origin request rejected"}');
+              res.end('{"ok":false,"error":"unauthorized write request rejected"}');
               return;
             }
             let body = '';
@@ -164,7 +200,7 @@ export default defineConfig(() => {
               res.end(JSON.stringify(body));
             };
 
-            const isSameOrigin = (): boolean => isSameOriginRequest(req.headers);
+            const isAuthorized = (): boolean => isAuthorizedWrite(req.headers);
 
             const rawUrl = typeof req.url === 'string' ? req.url : '/';
             const parsedUrl = new URL(rawUrl, 'http://localhost');
@@ -211,8 +247,8 @@ export default defineConfig(() => {
 
             // DELETE /__codex-images?entryId=...
             if (req.method === 'DELETE') {
-              if (!isSameOrigin()) {
-                sendJson(403, { ok: false, error: 'cross-origin request rejected' });
+              if (!isAuthorized()) {
+                sendJson(403, { ok: false, error: 'unauthorized write request rejected' });
                 return;
               }
               const entryId = parsedUrl.searchParams.get('entryId');
@@ -237,8 +273,8 @@ export default defineConfig(() => {
 
             // POST /__codex-images -> save blob or external URL + focal metadata
             if (req.method === 'POST') {
-              if (!isSameOrigin()) {
-                sendJson(403, { ok: false, error: 'cross-origin request rejected' });
+              if (!isAuthorized()) {
+                sendJson(403, { ok: false, error: 'unauthorized write request rejected' });
                 return;
               }
               let body = '';
@@ -456,6 +492,8 @@ export default defineConfig(() => {
       },
     ],
     build: {
+      // Kept intentionally high so the single-file offline HTML bundle and
+      // Windows .exe launcher work with zero external asset requests (L2).
       assetsInlineLimit: 10 * 1024 * 1024,
       cssCodeSplit: false,
       rolldownOptions: {
@@ -474,9 +512,9 @@ export default defineConfig(() => {
       },
     },
     server: {
-      host: '0.0.0.0',
+      host: devHost,
       port: 3000,
-      allowedHosts: true as const,
+      allowedHosts,
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',

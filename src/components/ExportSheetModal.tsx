@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Check, Copy, Download, Upload, X } from 'lucide-react';
 import type { BuildState, CyoaGroup, FranchiseEntry } from '../types/cyoa';
 import { exportBuildMarkdown } from '../utils/cyoaEngine';
@@ -29,9 +29,11 @@ export const ExportSheetModal: React.FC<ExportSheetModalProps> = ({
   onImportState,
 }) => {
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState<string | null>(null);
   const [importText, setImportText] = useState('');
   const [importError, setImportError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
+  const markdownPreRef = useRef<HTMLPreElement | null>(null);
 
   const markdown = useMemo(
     () => (isOpen ? exportBuildMarkdown(state, groups, franchises) : ''),
@@ -40,13 +42,36 @@ export const ExportSheetModal: React.FC<ExportSheetModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleCopyMarkdown = async () => {
+  const selectMarkdownPreview = () => {
+    const preEl = markdownPreRef.current;
+    if (!preEl || typeof window === 'undefined' || !window.getSelection) return;
     try {
+      const selection = window.getSelection();
+      if (!selection) return;
+      const range = document.createRange();
+      range.selectNodeContents(preEl);
+      selection.removeAllRanges();
+      selection.addRange(range);
+    } catch {
+      // Leave text selectable manually if the browser blocks selection APIs.
+    }
+  };
+
+  const handleCopyMarkdown = async () => {
+    setCopyError(null);
+    try {
+      if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
+        throw new Error('Clipboard API unavailable');
+      }
       await navigator.clipboard.writeText(markdown);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);
+      selectMarkdownPreview();
+      setCopyError(
+        'Could not copy automatically — the Markdown text has been selected so you can press Ctrl+C (Cmd+C).'
+      );
     }
   };
 
@@ -97,6 +122,7 @@ export const ExportSheetModal: React.FC<ExportSheetModalProps> = ({
     <ModalShell
       isOpen={isOpen}
       onClose={() => {
+        setCopyError(null);
         setImportError(null);
         onClose();
       }}
@@ -118,6 +144,7 @@ export const ExportSheetModal: React.FC<ExportSheetModalProps> = ({
         <button
           type="button"
           onClick={() => {
+            setCopyError(null);
             setImportError(null);
             onClose();
           }}
@@ -157,7 +184,16 @@ export const ExportSheetModal: React.FC<ExportSheetModalProps> = ({
           </div>
         </div>
 
-        <pre className="mt-2 max-h-60 overflow-auto rounded border border-[#856414] bg-[#0B0F19] p-4 font-mono text-xs leading-relaxed text-[#E5E7EB] whitespace-pre-wrap">
+        {copyError && (
+          <p role="alert" className="mt-2 text-xs font-medium text-[#FB923C]">
+            {copyError}
+          </p>
+        )}
+
+        <pre
+          ref={markdownPreRef}
+          className="mt-2 max-h-60 overflow-auto rounded border border-[#856414] bg-[#0B0F19] p-4 font-mono text-xs leading-relaxed text-[#E5E7EB] whitespace-pre-wrap select-text"
+        >
           {markdown}
         </pre>
       </div>

@@ -1,4 +1,5 @@
 import rawManifest from '../data/images/manifest.json';
+import { withCodexWriteTokenHeader } from './writeToken';
 
 export const CODEX_IMAGES_ENDPOINT = '/__codex-images';
 
@@ -346,7 +347,7 @@ export async function saveBlobToDevFolder(
     const response = await fetcher(CODEX_IMAGES_ENDPOINT, {
       method: 'POST',
       credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
+      headers: withCodexWriteTokenHeader({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         entryId,
         mode: 'blob',
@@ -408,7 +409,7 @@ export async function saveUrlToDevFolder(
     const response = await fetcher(CODEX_IMAGES_ENDPOINT, {
       method: 'POST',
       credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
+      headers: withCodexWriteTokenHeader({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         entryId,
         mode: 'url',
@@ -463,6 +464,7 @@ export async function deleteFromDevFolder(
       {
         method: 'DELETE',
         credentials: 'same-origin',
+        headers: withCodexWriteTokenHeader(),
       }
     );
     if (!response.ok) {

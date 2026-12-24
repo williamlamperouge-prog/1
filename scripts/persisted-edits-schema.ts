@@ -148,13 +148,32 @@ export function partitionEntryOverrides(
   return buckets;
 }
 
-function replaceEditsBlock(source: string, block: string): string {
-  const startIdx = source.lastIndexOf(EDITS_BLOCK_START);
-  const endIdx = source.lastIndexOf(EDITS_BLOCK_END);
-  if (startIdx !== -1 && endIdx !== -1 && endIdx > startIdx) {
-    const trailing = source.slice(endIdx + EDITS_BLOCK_END.length);
+const EDITS_START_LINE_RE = /^\/\* PERSISTED_EDITS_START\b[^\r\n]*$/gm;
+const EDITS_END_LINE_RE = /^\/\* PERSISTED_EDITS_END \*\/[ \t]*$/gm;
+
+/**
+ * Replaces the trailing PERSISTED_EDITS block only when both start and end
+ * markers sit on their own lines at column 0 with only whitespace after the
+ * end marker. Because JSON.stringify escapes newlines as `\n`, literal marker
+ * text inside a card field can never match a column-0 marker line.
+ */
+export function replaceEditsBlock(source: string, block: string): string {
+  const endMatches = [...source.matchAll(EDITS_END_LINE_RE)];
+  const lastEnd = endMatches[endMatches.length - 1];
+  if (lastEnd && lastEnd.index !== undefined) {
+    const endStartIdx = lastEnd.index;
+    const endAfterIdx = endStartIdx + lastEnd[0].length;
+    const trailing = source.slice(endAfterIdx);
     if (/^\s*$/.test(trailing)) {
-      return source.slice(0, startIdx) + block + trailing;
+      const startMatches = [...source.slice(0, endStartIdx).matchAll(EDITS_START_LINE_RE)];
+      const lastStart = startMatches[startMatches.length - 1];
+      if (lastStart && lastStart.index !== undefined) {
+        const startIdx = lastStart.index;
+        const inner = source.slice(startIdx, endStartIdx);
+        if (inner.includes('export const PERSISTED_EDITS')) {
+          return source.slice(0, startIdx) + block + trailing;
+        }
+      }
     }
   }
   return source.replace(/\s*$/, '') + '\n\n' + block + '\n';

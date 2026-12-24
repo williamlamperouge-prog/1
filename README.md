@@ -11,11 +11,13 @@ all origins, plus a Custom Forge for authoring your own chapters.
   your starting CP, drawback multiplier, and scenario multiplier; every origin,
   power, entry, scenario, and setting modifier adjusts the budget via `cpDelta`.
   The running total, tags granted, and warnings come from
-  `calculateBuildMetrics` in `src/utils/cyoaEngine.ts:1184`.
+  `calculateBuildMetrics` in `src/utils/engine/metrics.ts` (re-exported from
+  `src/utils/cyoaEngine.ts`).
 - **Prerequisite engine** — options declare `requires: string[]` prerequisites
   and `grantsTags: string[]`; `collectGrantedTokens` and `areRequirementsMet`
-  (`src/utils/cyoaEngine.ts:315`, `src/utils/cyoaEngine.ts:387`) gate every
-  selection and prune stale selections when requirements are lost.
+  in `src/utils/engine/requirements.ts` (re-exported from
+  `src/utils/cyoaEngine.ts`) gate every selection and prune stale selections
+  when requirements are lost.
 - **Sections** — meta, difficulty, scenario, character, perks, drawbacks,
   powers & origin, powers, skills, items, companions, missions, and setting
   (`SectionId` in `src/types/cyoa.ts`), browsed from a hub.
@@ -31,9 +33,9 @@ all origins, plus a Custom Forge for authoring your own chapters.
   entry as `entryOverrides` (`CustomForgeView`, `InlineEditField`,
   `updateEntryOverride`/`clearEntryOverride`).
 - **Settings menu** — top-left header menu with an Id / Name List, an ID Editor
-  (rename any entry ID, including built-ins via id overrides), text scaling
-  (75–150%), and Show/Hide toggles for the inline card editor and prerequisite
-  rows (`SettingsMenu`, `IdRegistryModal`, `UiPreferences`).
+  (rename custom entry and option IDs; built-in IDs cannot be renamed via
+  overrides), text scaling (75–150%), and Show/Hide toggles for the inline card
+  editor and prerequisite rows (`SettingsMenu`, `IdRegistryModal`, `UiPreferences`).
 - **Build summary & export** — ledger sidebar, summary view, and an export
   sheet that copies a Markdown character sheet (`exportBuildMarkdown`) to the
   clipboard and downloads/imports the full build state as JSON
@@ -107,9 +109,9 @@ npm run lint
 npm test
 ```
 
-`npm run lint` is a strict `tsc --noEmit` pass. Tests use Node's built-in
-`node:test` runner executed through `tsx`, covering the engine: requirement
-checks, selection toggles, overrides, metrics, and data-catalog invariants.
+`npm run lint` is a strict `tsc --noEmit` pass. `npm test` runs both Node's
+built-in `node:test` runner (via `tsx`) for engine/data/bundle suites and
+Vitest for UI, hook, and regression tests.
 
 ## Project structure
 
@@ -124,7 +126,8 @@ checks, selection toggles, overrides, metrics, and data-catalog invariants.
     ├── App.tsx                   State orchestration, workspace tabs, localStorage
     ├── types/cyoa.ts             BuildState, option & section types, tags, categories
     ├── utils/
-    │   ├── cyoaEngine.ts         Selection, prerequisites, overrides, metrics, export
+    │   ├── cyoaEngine.ts         Barrel re-export for split src/utils/engine/* modules
+    │   ├── engine/               Selection, prerequisites, overrides, metrics, export
     │   └── cyoaEngine.test.ts    Engine unit tests (node:test + tsx)
     ├── data/                     Static catalogs
     │   ├── cyoaGroups.ts         31 option groups (perks, drawbacks, skills, …)

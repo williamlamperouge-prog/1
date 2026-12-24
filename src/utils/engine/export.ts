@@ -44,23 +44,31 @@ export function exportBuildMarkdown(
   const metrics = calculateBuildMetrics(state, groups, franchises);
   const activeOriginHits = getActiveOriginHits(state, franchises);
   const scenario = findScenarioById(state.selectedScenarioId, state.entryOverrides);
-  const customScenario = scenario
+  const rawCustomScenario = scenario
     ? null
     : state.customSectionEntries.find(
         (e) => e.id === state.selectedScenarioId && e.section === 'scenario'
       ) ?? null;
+  const customScenario = rawCustomScenario
+    ? applySectionEntryOverride(rawCustomScenario, state.entryOverrides)
+    : null;
   const difficulty = findDifficultyById(state.selectedDifficultyId, state.entryOverrides);
-  const customDifficulty = difficulty
+  const rawCustomDifficulty = difficulty
     ? null
     : state.customSectionEntries.find(
         (e) => e.id === state.selectedDifficultyId && e.section === 'difficulty'
       ) ?? null;
+  const customDifficulty = rawCustomDifficulty
+    ? applySectionEntryOverride(rawCustomDifficulty, state.entryOverrides)
+    : null;
+  const rawCustomPowersOrigin = state.customSectionEntries.find(
+    (e) => e.id === state.selectedPowersOriginId && e.section === 'powers-origin'
+  );
   const powersOrigin =
     findSectionEntryById(state.selectedPowersOriginId, state.entryOverrides) ??
-    state.customSectionEntries.find(
-      (e) => e.id === state.selectedPowersOriginId && e.section === 'powers-origin'
-    ) ??
-    null;
+    (rawCustomPowersOrigin
+      ? applySectionEntryOverride(rawCustomPowersOrigin, state.entryOverrides)
+      : null);
 
   const lines: string[] = [];
   lines.push(`# ${state.characterName.trim() || 'Unnamed Character'} — Multiverse Codex Build`);
@@ -149,10 +157,11 @@ export function exportBuildMarkdown(
         lines.push(`- **${mod.title}** (${mod.category}${tagNote}) · ${formatCpDelta(mod.cpDelta)}`);
         continue;
       }
-      const customMod = state.customSectionEntries.find(
+      const rawCustomMod = state.customSectionEntries.find(
         (e) => e.id === id && e.section === 'setting'
       );
-      if (customMod) {
+      if (rawCustomMod) {
+        const customMod = applySectionEntryOverride(rawCustomMod, state.entryOverrides);
         lines.push(
           `- **${customMod.title}** (${customMod.category ?? 'Custom'} · custom) · ${formatCpDelta(customMod.cpDelta)}`
         );
@@ -169,10 +178,11 @@ export function exportBuildMarkdown(
         lines.push(`- **${pwr.title}** (${pwr.category}) · ${formatCpDelta(pwr.cpDelta)}`);
         continue;
       }
-      const customPower = state.customSectionEntries.find(
+      const rawCustomPower = state.customSectionEntries.find(
         (e) => e.id === id && e.section === 'powers'
       );
-      if (customPower) {
+      if (rawCustomPower) {
+        const customPower = applySectionEntryOverride(rawCustomPower, state.entryOverrides);
         lines.push(
           `- **${customPower.title}** (${customPower.category ?? 'Custom'} · custom) · ${formatCpDelta(customPower.cpDelta)}`
         );
@@ -181,7 +191,7 @@ export function exportBuildMarkdown(
     lines.push('');
   }
 
-  lines.push('## Perks, Drawbacks & Drawbacks Meta');
+  lines.push('## Perks & Drawbacks');
   if (state.selectedOptionIds.length === 0) {
     lines.push('No perks or drawbacks selected yet.');
   } else {

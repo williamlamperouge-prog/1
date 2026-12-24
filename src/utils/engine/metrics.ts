@@ -50,10 +50,15 @@ export function calculateBuildMetrics(
   const scenario = findScenarioById(state.selectedScenarioId, state.entryOverrides);
   let rawScenarioDelta = scenario?.cpDelta ?? 0;
   if (!scenario && state.selectedScenarioId) {
-    const customScenario = state.customSectionEntries.find(
+    const rawCustomScenario = state.customSectionEntries.find(
       (e) => e.id === state.selectedScenarioId && e.section === 'scenario'
     );
-    if (customScenario) rawScenarioDelta = customScenario.cpDelta;
+    if (rawCustomScenario) {
+      rawScenarioDelta = applySectionEntryOverride(
+        rawCustomScenario,
+        state.entryOverrides
+      ).cpDelta;
+    }
   }
   const scenarioDelta =
     rawScenarioDelta > 0

@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CYOA_GROUPS, PERSISTED_EDITS } from '../data/cyoaGroups';
 import { PERSISTED_EDITS as CONSTANTS_PERSISTED_EDITS } from '../data/constants';
 import { PERSISTED_EDITS as FRANCHISE_PERSISTED_EDITS } from '../data/franchiseOrigins';
 import { PERSISTED_EDITS as POWERS_PERSISTED_EDITS } from '../data/powersAndSetting';
 import { PERSISTED_EDITS as SECTIONS_PERSISTED_EDITS } from '../data/sectionsCatalog';
-import type { BuildState, EntryOverride } from '../types/cyoa';
+import type { BuildState, CyoaGroup, EntryOverride } from '../types/cyoa';
 import {
   pruneOrphanedStateKeys,
   pruneOrphanedStateKeysWithReport,
@@ -30,6 +30,7 @@ import {
   writeRaw,
 } from '../utils/storage';
 import { applyStateTombstones, applyTombstonesToGroups } from '../utils/tombstones';
+import { getCodexWriteToken, withCodexWriteTokenHeader } from '../utils/writeToken';
 
 const STORAGE_KEY = StorageKeys.BUILD_STATE;
 
@@ -84,30 +85,196 @@ export const DEFAULT_BUILD_STATE: BuildState = {
 };
 
 const MAX_BEACON_BYTES = 60_000;
+const DEV_SAVE_MAX_RETRIES = 3;
+const DEV_SAVE_BASE_BACKOFF_MS = 1000;
+
+export interface PendingSyncConflict {
+  source: 'files' | 'tab';
+  incomingState: BuildState;
+  changedCount: number;
+  message: string;
+}
+
+function parseTimestampMs(value: unknown): number {
+  if (typeof value !== 'string' || !value) return 0;
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+function getRecordUpdatedAt(record: unknown): number {
+  if (!record || typeof record !== 'object') return 0;
+  const obj = record as Record<string, unknown>;
+  return parseTimestampMs(obj.updatedAt) || parseTimestampMs(obj.createdAt);
+}
+
+/**
+ * Compares the browser's saved edits against the file-backed catalog edits and
+ * reports items that exist in the data files (not deleted locally) or carry a
+ * strictly newer updatedAt timestamp.
+ */
+export function detectFileEditsConflict(
+  local: BuildState,
+  fileBaseline: BuildState
+): { hasConflict: boolean; changedCount: number } {
+  const localDeleted = new Set(local.deletedIds ?? []);
+  let changedCount = 0;
+
+  const localOverrides = local.entryOverrides ?? {};
+  for (const [key, fileOverride] of Object.entries(fileBaseline.entryOverrides ?? {})) {
+    const rawId = key.includes(':') ? key.slice(key.indexOf(':') + 1) : key;
+    if (localDeleted.has(key) || localDeleted.has(rawId)) continue;
+    const localOverride = localOverrides[key];
+    if (!localOverride) {
+      changedCount += 1;
+    } else if (getRecordUpdatedAt(fileOverride) > getRecordUpdatedAt(localOverride)) {
+      changedCount += 1;
+    }
+  }
+
+  const localEntriesById = new Map(local.customSectionEntries.map((e) => [e.id, e]));
+  for (const fileEntry of fileBaseline.customSectionEntries) {
+    if (localDeleted.has(fileEntry.id)) continue;
+    const localEntry = localEntriesById.get(fileEntry.id);
+    if (!localEntry) {
+      changedCount += 1;
+    } else if (getRecordUpdatedAt(fileEntry) > getRecordUpdatedAt(localEntry)) {
+      changedCount += 1;
+    }
+  }
+
+  const localGroupsById = new Map(local.customGroups.map((g) => [g.id, g]));
+  for (const fileGroup of fileBaseline.customGroups) {
+    if (localDeleted.has(fileGroup.id)) continue;
+    const localGroup = localGroupsById.get(fileGroup.id);
+    if (!localGroup) {
+      changedCount += 1;
+      continue;
+    }
+    const localOpts = new Map(localGroup.options.map((o) => [o.id, o]));
+    for (const fileOpt of fileGroup.options) {
+      if (localDeleted.has(fileOpt.id)) continue;
+      const localOpt = localOpts.get(fileOpt.id);
+      if (!localOpt || getRecordUpdatedAt(fileOpt) > getRecordUpdatedAt(localOpt)) {
+        changedCount += 1;
+      }
+    }
+  }
+
+  for (const id of fileBaseline.deletedIds ?? []) {
+    if (!localDeleted.has(id)) {
+      changedCount += 1;
+    }
+  }
+
+  return { hasConflict: changedCount > 0, changedCount };
+}
+
+function pickByTimestamp<T>(
+  current: T,
+  incoming: T,
+  preferIncomingOnTie: boolean
+): T {
+  const currentTs = getRecordUpdatedAt(current);
+  const incomingTs = getRecordUpdatedAt(incoming);
+  if (incomingTs > currentTs) return incoming;
+  if (currentTs > incomingTs) return current;
+  return preferIncomingOnTie ? incoming : current;
+}
+
+/**
+ * Merges two BuildState edits slices by ID and updatedAt timestamp without
+ * silently discarding either side's distinct entries.
+ */
+export function mergeEditsByTimestamp(
+  current: BuildState,
+  incoming: BuildState,
+  source: 'files' | 'tab'
+): BuildState {
+  const preferIncomingOnTie = source === 'tab';
+  const mergedDeleted = Array.from(
+    new Set([...(current.deletedIds ?? []), ...(incoming.deletedIds ?? [])])
+  );
+  const dead = new Set(mergedDeleted);
+
+  const currentOverrides = current.entryOverrides ?? {};
+  const incomingOverrides = incoming.entryOverrides ?? {};
+  const mergedOverrides: Record<string, EntryOverride> = { ...currentOverrides };
+  for (const [key, inc] of Object.entries(incomingOverrides)) {
+    const rawId = key.includes(':') ? key.slice(key.indexOf(':') + 1) : key;
+    if (dead.has(key) || dead.has(rawId)) continue;
+    const cur = mergedOverrides[key];
+    mergedOverrides[key] = cur ? pickByTimestamp(cur, inc, preferIncomingOnTie) : inc;
+  }
+
+  const entriesById = new Map(current.customSectionEntries.map((e) => [e.id, e]));
+  for (const inc of incoming.customSectionEntries) {
+    if (dead.has(inc.id)) continue;
+    const cur = entriesById.get(inc.id);
+    entriesById.set(inc.id, cur ? pickByTimestamp(cur, inc, preferIncomingOnTie) : inc);
+  }
+
+  const groupsById = new Map<string, CyoaGroup>(
+    current.customGroups.map((g) => [g.id, g])
+  );
+  for (const incGroup of incoming.customGroups) {
+    if (dead.has(incGroup.id)) continue;
+    const curGroup = groupsById.get(incGroup.id);
+    if (!curGroup) {
+      groupsById.set(incGroup.id, {
+        ...incGroup,
+        options: incGroup.options.filter((o) => !dead.has(o.id)),
+      });
+      continue;
+    }
+    const optsById = new Map(curGroup.options.map((o) => [o.id, o]));
+    for (const incOpt of incGroup.options) {
+      if (dead.has(incOpt.id)) continue;
+      const curOpt = optsById.get(incOpt.id);
+      optsById.set(incOpt.id, curOpt ? pickByTimestamp(curOpt, incOpt, preferIncomingOnTie) : incOpt);
+    }
+    groupsById.set(incGroup.id, {
+      ...curGroup,
+      options: Array.from(optsById.values()),
+    });
+  }
+
+  const sameEdits =
+    JSON.stringify(extractEditsSlice(current)) === JSON.stringify(extractEditsSlice(incoming));
+  const baseForSelections = source === 'tab' && sameEdits ? incoming : current;
+
+  const merged: BuildState = {
+    ...baseForSelections,
+    entryOverrides: mergedOverrides,
+    customGroups: Array.from(groupsById.values()),
+    customSectionEntries: Array.from(entriesById.values()),
+    deletedIds: mergedDeleted,
+  };
+  return pruneOrphanedStateKeys(
+    applyStateTombstones(merged),
+    applyTombstonesToGroups(CYOA_GROUPS, merged.deletedIds)
+  );
+}
 
 interface InitialLoadResult {
   state: BuildState;
+  /** True when state came from persisted localStorage rather than fresh defaults. */
+  hadSavedState: boolean;
   /** The stored payload was unreadable; a raw backup was kept under STORAGE_KEY + '.corrupt'. */
   corrupt: boolean;
   /** The payload was written by a newer app version; raw data was preserved under STORAGE_KEY + '.future'. */
   newerVersion: boolean;
 }
 
-function loadInitialState(): InitialLoadResult {
-  const raw = readRaw(STORAGE_KEY);
-  if (!raw) return { state: DEFAULT_BUILD_STATE, corrupt: false, newerVersion: false };
+function parseBuildStateJson(raw: string): BuildState | 'corrupt' | 'future' {
   let parsed: Partial<BuildState> & { schemaVersion?: number };
   try {
     parsed = JSON.parse(raw) as Partial<BuildState> & { schemaVersion?: number };
   } catch {
-    // Keep the unreadable payload around under a rotated key instead of
-    // overwriting an earlier recoverable copy.
-    saveRecoveryPayload('corrupt', raw);
-    return { state: DEFAULT_BUILD_STATE, corrupt: true, newerVersion: false };
+    return 'corrupt';
   }
+  if (!isRecord(parsed)) return 'corrupt';
   if (typeof parsed.schemaVersion === 'number' && parsed.schemaVersion > PERSISTED_SCHEMA_VERSION) {
-    saveRecoveryPayload('future', raw);
-    return { state: DEFAULT_BUILD_STATE, corrupt: false, newerVersion: true };
+    return 'future';
   }
   const requiresIndex = buildRequiresIdIndex();
   const withNormalizedRequires = (overrides: Record<string, EntryOverride>) => {
@@ -175,6 +342,24 @@ function loadInitialState(): InitialLoadResult {
     ...entry,
     requires: normalizeRequiresToIds(entry.requires, requiresIndex),
   }));
+  return state;
+}
+
+function loadInitialState(): InitialLoadResult {
+  const raw = readRaw(STORAGE_KEY);
+  if (!raw) {
+    return { state: DEFAULT_BUILD_STATE, hadSavedState: false, corrupt: false, newerVersion: false };
+  }
+  const parsed = parseBuildStateJson(raw);
+  if (parsed === 'corrupt') {
+    saveRecoveryPayload('corrupt', raw);
+    return { state: DEFAULT_BUILD_STATE, hadSavedState: false, corrupt: true, newerVersion: false };
+  }
+  if (parsed === 'future') {
+    saveRecoveryPayload('future', raw);
+    return { state: DEFAULT_BUILD_STATE, hadSavedState: false, corrupt: false, newerVersion: true };
+  }
+  const state = parsed;
   const deadIds = new Set(state.deletedIds ?? []);
   const referencedCategories = new Set(
     state.customSectionEntries
@@ -195,7 +380,7 @@ function loadInitialState(): InitialLoadResult {
       };
     }
   }
-  return { state, corrupt: false, newerVersion: false };
+  return { state, hadSavedState: true, corrupt: false, newerVersion: false };
 }
 
 export interface SidecarMergeReport {
@@ -289,12 +474,32 @@ export function useBuildPersistence({
       tombstoned,
       applyTombstonesToGroups(CYOA_GROUPS, tombstoned.deletedIds)
     );
-    return { ...pruned, corrupt: loaded.corrupt, newerVersion: loaded.newerVersion };
+    const fileConflict = loaded.hadSavedState
+      ? detectFileEditsConflict(pruned.nextState, DEFAULT_BUILD_STATE)
+      : { hasConflict: false, changedCount: 0 };
+    return {
+      ...pruned,
+      corrupt: loaded.corrupt,
+      newerVersion: loaded.newerVersion,
+      fileConflict,
+    };
   });
 
   const [buildState, setBuildState] = useState<BuildState>(initialLoad.nextState);
+  const [pendingConflict, setPendingConflict] = useState<PendingSyncConflict | null>(() => {
+    if (!initialLoad.fileConflict.hasConflict) return null;
+    const count = initialLoad.fileConflict.changedCount;
+    return {
+      source: 'files',
+      incomingState: DEFAULT_BUILD_STATE,
+      changedCount: count,
+      message: `Data files contain ${count} newer or additional ${count === 1 ? 'edit' : 'edits'} not in your browser save. Choose whether to merge them in or keep your current browser state.`,
+    };
+  });
   const buildStateRef = useRef(buildState);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const devRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const devRetryAttemptRef = useRef(0);
   const saveEndpointUnavailable = useRef(false);
   const staticHostConfirmedRef = useRef(false);
   const needsEndpointFlushRef = useRef(false);
@@ -307,6 +512,33 @@ export function useBuildPersistence({
   useEffect(() => {
     buildStateRef.current = buildState;
   }, [buildState]);
+
+  const resolveConflictMerge = useCallback(() => {
+    setPendingConflict((conflict) => {
+      if (!conflict) return null;
+      setBuildState((prev) =>
+        mergeEditsByTimestamp(prev, conflict.incomingState, conflict.source)
+      );
+      setTransientNotice(
+        conflict.source === 'files'
+          ? 'Merged newer data-file edits into your current build.'
+          : 'Merged changes from the other browser tab.'
+      );
+      return null;
+    });
+  }, [setTransientNotice]);
+
+  const resolveConflictKeep = useCallback(() => {
+    setPendingConflict((conflict) => {
+      if (!conflict) return null;
+      setTransientNotice(
+        conflict.source === 'files'
+          ? 'Kept your current browser state.'
+          : 'Kept this tab’s current state.'
+      );
+      return null;
+    });
+  }, [setTransientNotice]);
 
   useEffect(
     () =>
@@ -331,6 +563,21 @@ export function useBuildPersistence({
       return window.location.protocol === 'http:' || window.location.protocol === 'https:';
     };
 
+    const scheduleDevRetry = (detail: string) => {
+      if (!import.meta.env.DEV || staticHostConfirmedRef.current) return false;
+      if (devRetryAttemptRef.current >= DEV_SAVE_MAX_RETRIES) return false;
+      const delay = DEV_SAVE_BASE_BACKOFF_MS * 2 ** devRetryAttemptRef.current;
+      devRetryAttemptRef.current += 1;
+      if (devRetryTimerRef.current) clearTimeout(devRetryTimerRef.current);
+      devRetryTimerRef.current = setTimeout(() => {
+        devRetryTimerRef.current = null;
+        if (staticHostConfirmedRef.current || saveEndpointUnavailable.current) return;
+        saveEditsToEndpoint(buildStateRef.current);
+      }, delay);
+      void detail;
+      return true;
+    };
+
     const saveEditsToEndpoint = (state: BuildState) => {
       if (!isSaveEndpointOrigin()) return;
       if (saveEndpointUnavailable.current) {
@@ -346,16 +593,24 @@ export function useBuildPersistence({
       const editsKey = JSON.stringify(extractEditsSlice(state));
       fetch('/__codex-save', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: withCodexWriteTokenHeader({ 'Content-Type': 'application/json' }),
         body: payload,
       })
         .then(async (res) => {
           if (res.ok) {
+            devRetryAttemptRef.current = 0;
+            if (devRetryTimerRef.current) {
+              clearTimeout(devRetryTimerRef.current);
+              devRetryTimerRef.current = null;
+            }
             lastSavedEditsRef.current = editsKey;
             needsEndpointFlushRef.current = false;
             return;
           }
-          saveEndpointUnavailable.current = true;
+          if (res.status === 404 || res.status === 405) {
+            staticHostConfirmedRef.current = true;
+            saveEndpointUnavailable.current = true;
+          }
           needsEndpointFlushRef.current = true;
           let detail = '';
           try {
@@ -364,16 +619,23 @@ export function useBuildPersistence({
           } catch {
             // Response body was not JSON; keep the generic notice.
           }
+          if (import.meta.env.DEV && res.status >= 500 && scheduleDevRetry(detail)) {
+            return;
+          }
+          saveEndpointUnavailable.current = true;
           setStickyNotice(
             'Edits could not be saved to the data files; they remain in this browser only. Use "Edits Backup" to export them.' +
               detail
           );
         })
         .catch((err) => {
-          saveEndpointUnavailable.current = true;
           needsEndpointFlushRef.current = true;
           const detail =
             err instanceof Error && err.message ? ' (' + err.message + ')' : ' (network error)';
+          if (import.meta.env.DEV && scheduleDevRetry(detail)) {
+            return;
+          }
+          saveEndpointUnavailable.current = true;
           setStickyNotice(
             'Edits could not be saved to the data files' +
               detail +
@@ -394,6 +656,11 @@ export function useBuildPersistence({
       const editsKey = JSON.stringify(extractEditsSlice(state));
       if (editsKey === lastAttemptedEditsRef.current) return;
       lastAttemptedEditsRef.current = editsKey;
+      devRetryAttemptRef.current = 0;
+      if (devRetryTimerRef.current) {
+        clearTimeout(devRetryTimerRef.current);
+        devRetryTimerRef.current = null;
+      }
       saveEditsToEndpoint(state);
     };
 
@@ -403,6 +670,15 @@ export function useBuildPersistence({
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     };
   }, [buildState, setStickyNotice]);
+
+  useEffect(() => {
+    return () => {
+      if (devRetryTimerRef.current) {
+        clearTimeout(devRetryTimerRef.current);
+        devRetryTimerRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (initialLoad.corrupt) {
@@ -435,6 +711,7 @@ export function useBuildPersistence({
       if (document.visibilityState === 'visible') {
         if (!staticHostConfirmedRef.current) {
           saveEndpointUnavailable.current = false;
+          devRetryAttemptRef.current = 0;
         }
         flushedOnCloseRef.current = false;
       }
@@ -468,23 +745,27 @@ export function useBuildPersistence({
           ? new TextEncoder().encode(payload).length
           : payload.length;
       try {
-        // sendBeacon silently fails over ~64 KB; only use it when within budget,
-        // and fall back to fetch (retrying without keepalive if the browser rejects
-        // an oversized keepalive body) so large catalogs still flush on close.
+        // sendBeacon cannot attach custom headers like x-codex-write-token and
+        // silently fails over ~64 KB; use fetch(keepalive) whenever a session
+        // token is active or the payload exceeds the beacon budget.
+        const writeToken = getCodexWriteToken();
         const sentBeacon =
-          payloadBytes <= MAX_BEACON_BYTES && typeof navigator.sendBeacon === 'function'
+          !writeToken &&
+          payloadBytes <= MAX_BEACON_BYTES &&
+          typeof navigator.sendBeacon === 'function'
             ? navigator.sendBeacon('/__codex-save', new Blob([payload], { type: 'application/json' }))
             : false;
         if (!sentBeacon) {
+          const headers = withCodexWriteTokenHeader({ 'Content-Type': 'application/json' });
           fetch('/__codex-save', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers,
             body: payload,
             keepalive: true,
           }).catch(() => {
             fetch('/__codex-save', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers,
               body: payload,
             }).catch(() => {
               // Best effort only; localStorage already holds the edits.
@@ -585,9 +866,32 @@ export function useBuildPersistence({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== STORAGE_KEY || !event.newValue) return;
+      const incoming = parseBuildStateJson(event.newValue);
+      if (incoming === 'corrupt' || incoming === 'future') return;
+      const current = buildStateRef.current;
+      if (JSON.stringify(incoming) === JSON.stringify(current)) return;
+      const diff = detectFileEditsConflict(current, incoming);
+      setPendingConflict({
+        source: 'tab',
+        incomingState: incoming,
+        changedCount: diff.changedCount,
+        message:
+          'Another browser tab saved changes to your build. Choose whether to merge them into this tab or keep your current state.',
+      });
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
   return {
     buildState,
     setBuildState,
     buildStateRef,
+    pendingConflict,
+    resolveConflictMerge,
+    resolveConflictKeep,
   };
 }

@@ -51,21 +51,36 @@ function AppShell({
 }: AppShellProps) {
   const { showLedger, hideHeroBanner } = useUiPreferences();
   const { removeImage, rekeyImage } = useCardImages();
-  const { buildState, setBuildState, buildStateRef } = useBuildPersistence({
+  const {
+    buildState,
+    setBuildState,
+    buildStateRef,
+    pendingConflict,
+    resolveConflictMerge,
+    resolveConflictKeep,
+  } = useBuildPersistence({
     setTransientNotice,
     setStickyNotice,
   });
-  const { editsSlice, canUndo, canRedo, handleUndo, handleRedo } = useEditsHistory({
+  const {
+    editsSlice,
+    canUndo,
+    canRedo,
+    handleUndo,
+    handleRedo,
+    deferDeleteImage,
+  } = useEditsHistory({
     buildState,
     buildStateRef,
     setBuildState,
     setTransientNotice,
+    onDeleteImage: removeImage,
   });
   const handlers = useBuildHandlers({
     buildState,
     setBuildState,
     setTransientNotice,
-    onDeleteImage: removeImage,
+    onDeleteImage: deferDeleteImage,
     onRekeyImage: rekeyImage,
   });
 
@@ -259,6 +274,33 @@ function AppShell({
           onChangeBudget={handlers.handleChangeBudget}
           onNavigateCharacter={() => ensureSectionOpen('character')}
         />
+      )}
+
+      {pendingConflict && (
+        <div
+          role="alert"
+          className="mx-auto mt-4 max-w-[1440px] px-4 sm:px-8"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-[#FB923C]/80 bg-[#1B1308] px-4 py-3 text-xs text-[#FED7AA]">
+            <span className="font-medium">{pendingConflict.message}</span>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={resolveConflictMerge}
+                className="rounded border border-[#FACC15] bg-[#1B2B5C] px-3 py-1.5 font-semibold text-[#FACC15] hover:bg-[#1E3A8A]"
+              >
+                Merge Changes
+              </button>
+              <button
+                type="button"
+                onClick={resolveConflictKeep}
+                className="rounded border border-[#856414] bg-black px-3 py-1.5 font-medium text-[#F3F4F6] hover:border-[#FACC15]"
+              >
+                Keep Current
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {notice && (

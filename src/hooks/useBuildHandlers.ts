@@ -316,19 +316,39 @@ export function useBuildHandlers({
     setBuildState(result.nextState);
   };
 
-  const handleResetBuild = () => {
-    const snapshotTarget = buildState;
-    void createBackupEnvelope(snapshotTarget, 'full')
-      .then((envelope) =>
-        saveSnapshot(envelope, {
-          label: `Before reset (${snapshotTarget.characterName || 'Character'})`,
-          reason: 'pre-reset',
-          deduplicate: true,
-        })
-      )
-      .catch(() => {
-        // Non-blocking safety snapshot.
+  const saveSafetySnapshot = async (
+    source: BuildState,
+    label: string,
+    reason: 'pre-reset' | 'pre-import'
+  ): Promise<'saved' | 'memory' | 'failed'> => {
+    try {
+      const envelope = await createBackupEnvelope(source, 'full');
+      const saved = await saveSnapshot(envelope, {
+        label,
+        reason,
+        deduplicate: true,
       });
+      return saved.persisted ? 'saved' : 'memory';
+    } catch {
+      return 'failed';
+    }
+  };
+
+  const snapshotStatusSuffix = (status: 'saved' | 'memory' | 'failed'): string => {
+    if (status === 'saved') return 'Safety snapshot saved.';
+    if (status === 'memory') {
+      return 'Warning: safety snapshot is in memory only (persistent storage unavailable).';
+    }
+    return 'Warning: could not save safety snapshot.';
+  };
+
+  const handleResetBuild = async () => {
+    const snapshotTarget = buildState;
+    const status = await saveSafetySnapshot(
+      snapshotTarget,
+      `Before reset (${snapshotTarget.characterName || 'Character'})`,
+      'pre-reset'
+    );
     setBuildState((prev) => ({
       ...DEFAULT_BUILD_STATE,
       customGroups: prev.customGroups,
@@ -337,7 +357,7 @@ export function useBuildHandlers({
       deletedIds: prev.deletedIds,
     }));
     setTransientNotice(
-      'Character build reset to Standard 50 CP baseline. Safety snapshot saved; forged entries and edits were kept.'
+      `Character build reset to Standard 50 CP baseline. ${snapshotStatusSuffix(status)} Forged entries and edits were kept.`
     );
   };
 
@@ -524,18 +544,12 @@ export function useBuildHandlers({
     void onDeleteImage?.(optionId);
   };
 
-  const capturePreImportSnapshot = (source: BuildState, label: string) => {
-    void createBackupEnvelope(source, 'full')
-      .then((envelope) =>
-        saveSnapshot(envelope, { label, reason: 'pre-import', deduplicate: true })
-      )
-      .catch(() => {
-        // Non-blocking safety snapshot.
-      });
-  };
-
-  const handleImportBuildState = (imported: BuildState) => {
-    capturePreImportSnapshot(buildState, 'Before build JSON import');
+  const handleImportBuildState = async (imported: BuildState) => {
+    const status = await saveSafetySnapshot(
+      buildState,
+      'Before build JSON import',
+      'pre-import'
+    );
     const normalizedEdits = normalizeEditsSliceRequires({
       entryOverrides: imported.entryOverrides ?? {},
       customGroups: imported.customGroups,
@@ -553,11 +567,17 @@ export function useBuildHandlers({
       )
     );
     writeLastBackupMeta({ exportedAt: new Date().toISOString(), action: 'import' });
-    setTransientNotice('Imported character build from JSON. Safety snapshot saved.');
+    setTransientNotice(
+      `Imported character build from JSON. ${snapshotStatusSuffix(status)}`
+    );
   };
 
-  const handleImportEditsSlice = (slice: EditsSlice) => {
-    capturePreImportSnapshot(buildState, 'Before edits backup import');
+  const handleImportEditsSlice = async (slice: EditsSlice) => {
+    const status = await saveSafetySnapshot(
+      buildState,
+      'Before edits backup import',
+      'pre-import'
+    );
     const normalizedSlice = normalizeEditsSliceRequires(slice);
     setBuildState((prev) =>
       pruneOrphanedStateKeys(
@@ -566,11 +586,17 @@ export function useBuildHandlers({
       )
     );
     writeLastBackupMeta({ exportedAt: new Date().toISOString(), action: 'import' });
-    setTransientNotice('Imported persisted edits from backup file. Safety snapshot saved.');
+    setTransientNotice(
+      `Imported persisted edits from backup file. ${snapshotStatusSuffix(status)}`
+    );
   };
 
-  const handleApplyBackupState = (nextState: BuildState, summaryText: string) => {
-    capturePreImportSnapshot(buildState, 'Before backup restore');
+  const handleApplyBackupState = async (nextState: BuildState, summaryText: string) => {
+    const status = await saveSafetySnapshot(
+      buildState,
+      'Before backup restore',
+      'pre-import'
+    );
     const normalizedEdits = normalizeEditsSliceRequires({
       entryOverrides: nextState.entryOverrides ?? {},
       customGroups: nextState.customGroups,
@@ -588,7 +614,11 @@ export function useBuildHandlers({
       )
     );
     writeLastBackupMeta({ exportedAt: new Date().toISOString(), action: 'import' });
-    setTransientNotice(summaryText);
+    setTransientNotice(
+      status === 'saved'
+        ? summaryText
+        : `${summaryText} ${snapshotStatusSuffix(status)}`
+    );
   };
 
   return {

@@ -305,6 +305,8 @@ function readRecoveryIndex(): RecoveryIndexEntry[] {
   );
 }
 
+let recoveryKeyCounter = 0;
+
 /**
  * Saves an unreadable or future-version payload under a rotated timestamped
  * key so a subsequent error never overwrites an earlier recoverable copy.
@@ -312,7 +314,9 @@ function readRecoveryIndex(): RecoveryIndexEntry[] {
 export function saveRecoveryPayload(kind: 'corrupt' | 'future', rawText: string): string {
   const baseKey = `${StorageKeys.BUILD_STATE}.${kind}`;
   const timestamp = new Date().toISOString();
-  const rotatedKey = `${baseKey}.${Date.now()}`;
+  recoveryKeyCounter += 1;
+  const suffix = Math.random().toString(36).slice(2, 6);
+  const rotatedKey = `${baseKey}.${Date.now()}-${recoveryKeyCounter}-${suffix}`;
   writeRaw(baseKey, rawText); // Keep legacy fixed key updated for tooling compatibility.
   writeRaw(rotatedKey, rawText);
 

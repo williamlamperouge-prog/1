@@ -43,6 +43,27 @@ import {
 } from './lookups';
 import { normalizeToken } from './formatting';
 
+function applyPrunedEntryIds(state: BuildState, keptEntryIds: string[]) {
+  const kept = new Set(keptEntryIds);
+  return {
+    selectedMetaIds: state.selectedMetaIds.filter((id) => kept.has(id)),
+    selectedCharacterIds: state.selectedCharacterIds.filter((id) => kept.has(id)),
+    selectedSkillIds: state.selectedSkillIds.filter((id) => kept.has(id)),
+    selectedItemIds: state.selectedItemIds.filter((id) => kept.has(id)),
+    selectedCompanionIds: state.selectedCompanionIds.filter((id) => kept.has(id)),
+    selectedMissionIds: state.selectedMissionIds.filter((id) => kept.has(id)),
+  };
+}
+
+const PRUNABLE_ENTRY_SECTIONS = new Set<EntrySectionType>([
+  'meta',
+  'character',
+  'skills',
+  'items',
+  'companions',
+  'missions',
+]);
+
 export function pruneInvalidSelections(
   selectedOptionIds: string[],
   optionRanks: Record<string, number>,
@@ -58,6 +79,7 @@ export function pruneInvalidSelections(
   selectedOptionIds: string[];
   selectedPowerIds: string[];
   selectedSettingModifierIds: string[];
+  selectedEntryIds: string[];
   selectedScenarioId: string | null;
   optionRanks: Record<string, number>;
   removedIds: string[];
@@ -65,9 +87,11 @@ export function pruneInvalidSelections(
   let currentIds = [...selectedOptionIds];
   let currentPowerIds = [...selectedPowerIds];
   let currentSettingIds = [...selectedSettingModifierIds];
+  let currentEntryIds = [...selectedEntryIds];
   let currentScenarioId = selectedScenarioId;
   const powerIndex = buildPowerIndex(POWER_OPTIONS, overrides);
   const settingIndex = buildSettingIndex(SETTING_MODIFIER_OPTIONS, overrides);
+  const sectionEntryIndex = buildSectionEntryIndex([...SECTION_ENTRIES, ...customEntries], overrides);
   const customIndex = buildSectionEntryIndex(customEntries, overrides);
   const customPowerIndex = new Map<string, SectionEntryOption>();
   const customSettingIndex = new Map<string, SectionEntryOption>();
@@ -93,7 +117,7 @@ export function pruneInvalidSelections(
         optionIndex,
         activeOrigin,
         currentPowerIds,
-        selectedEntryIds,
+        currentEntryIds,
         overrides,
         currentSettingIds,
         currentScenarioId, customEntries);
@@ -116,7 +140,7 @@ export function pruneInvalidSelections(
         optionIndex,
         activeOrigin,
         currentPowerIds,
-        selectedEntryIds,
+        currentEntryIds,
         overrides,
         currentSettingIds,
         currentScenarioId, customEntries);
@@ -139,7 +163,7 @@ export function pruneInvalidSelections(
         optionIndex,
         activeOrigin,
         currentPowerIds,
-        selectedEntryIds,
+        currentEntryIds,
         overrides,
         currentSettingIds,
         currentScenarioId, customEntries);
@@ -151,6 +175,34 @@ export function pruneInvalidSelections(
       }
     }
     currentSettingIds = nextSettingIds;
+
+    const nextEntryIds: string[] = [];
+    for (const id of currentEntryIds) {
+      const entry = sectionEntryIndex.get(id);
+      if (!entry || !PRUNABLE_ENTRY_SECTIONS.has(entry.section)) {
+        nextEntryIds.push(id);
+        continue;
+      }
+      const check = areRequirementsMet(
+        entry,
+        currentIds,
+        optionIndex,
+        activeOrigin,
+        currentPowerIds,
+        currentEntryIds,
+        overrides,
+        currentSettingIds,
+        currentScenarioId,
+        customEntries
+      );
+      if (check.met) {
+        nextEntryIds.push(id);
+      } else {
+        removedIds.push(id);
+        changed = true;
+      }
+    }
+    currentEntryIds = nextEntryIds;
 
     if (currentScenarioId) {
       const scen =
@@ -164,7 +216,7 @@ export function pruneInvalidSelections(
           optionIndex,
           activeOrigin,
           currentPowerIds,
-          selectedEntryIds,
+          currentEntryIds,
           overrides,
           currentSettingIds,
           currentScenarioId, customEntries);
@@ -188,6 +240,7 @@ export function pruneInvalidSelections(
     selectedOptionIds: currentIds,
     selectedPowerIds: currentPowerIds,
     selectedSettingModifierIds: currentSettingIds,
+    selectedEntryIds: currentEntryIds,
     selectedScenarioId: currentScenarioId,
     optionRanks: nextRanks,
     removedIds,
@@ -252,6 +305,7 @@ export function toggleOptionSelection(
     return {
       nextState: {
         ...state,
+        ...applyPrunedEntryIds(state, prunedAfterAdd.selectedEntryIds),
         selectedOptionIds: prunedAfterAdd.selectedOptionIds,
         selectedPowerIds: prunedAfterAdd.selectedPowerIds,
         selectedSettingModifierIds: prunedAfterAdd.selectedSettingModifierIds,
@@ -294,6 +348,7 @@ export function toggleOptionSelection(
   return {
     nextState: {
       ...state,
+      ...applyPrunedEntryIds(state, pruned.selectedEntryIds),
       selectedOriginId: trimmedOrigins.selectedOriginId,
       selectedExtraOriginIds: trimmedOrigins.selectedExtraOriginIds,
       selectedOptionIds: pruned.selectedOptionIds,
@@ -358,6 +413,7 @@ export function togglePowerSelection(
     return {
       nextState: {
         ...state,
+        ...applyPrunedEntryIds(state, prunedAfterAdd.selectedEntryIds),
         selectedOptionIds: prunedAfterAdd.selectedOptionIds,
         selectedPowerIds: prunedAfterAdd.selectedPowerIds,
         selectedSettingModifierIds: prunedAfterAdd.selectedSettingModifierIds,
@@ -383,6 +439,7 @@ export function togglePowerSelection(
   return {
     nextState: {
       ...state,
+      ...applyPrunedEntryIds(state, pruned.selectedEntryIds),
       selectedOptionIds: pruned.selectedOptionIds,
       selectedPowerIds: pruned.selectedPowerIds,
       selectedSettingModifierIds: pruned.selectedSettingModifierIds,
@@ -512,6 +569,7 @@ function toggleCustomSectionEntry(
 
   let current: BuildState = {
     ...nextStatePrePrune,
+    ...applyPrunedEntryIds(nextStatePrePrune, pruned.selectedEntryIds),
     selectedOptionIds: pruned.selectedOptionIds,
     selectedPowerIds: pruned.selectedPowerIds,
     selectedSettingModifierIds: pruned.selectedSettingModifierIds,
@@ -638,7 +696,7 @@ function renameRecordKey<T>(
   from: string,
   to: string
 ): Record<string, T> {
-  if (!(from in record)) return record;
+  if (!(from in record) || to in record) return record;
   const next: Record<string, T> = {};
   for (const [key, value] of Object.entries(record)) {
     next[key === from ? to : key] = value;
@@ -675,6 +733,9 @@ export function renameCustomSectionEntry(
     selectedDifficultyId:
       state.selectedDifficultyId === entryId ? trimmed : state.selectedDifficultyId,
     customInputs: renameRecordKey(state.customInputs, entryId, trimmed),
+    entryOverrides: state.entryOverrides
+      ? renameRecordKey(state.entryOverrides, entryId, trimmed)
+      : state.entryOverrides,
   };
 }
 
@@ -697,6 +758,9 @@ export function renameCustomOption(
     ),
     optionRanks: renameRecordKey(state.optionRanks, optionId, trimmed),
     customInputs: renameRecordKey(state.customInputs, optionId, trimmed),
+    entryOverrides: state.entryOverrides
+      ? renameRecordKey(state.entryOverrides, optionId, trimmed)
+      : state.entryOverrides,
   };
 }
 
@@ -781,6 +845,7 @@ export function toggleSectionEntry(
   return {
     nextState: {
       ...nextStatePrePrune,
+      ...applyPrunedEntryIds(nextStatePrePrune, pruned.selectedEntryIds),
       selectedOptionIds: pruned.selectedOptionIds,
       selectedPowerIds: pruned.selectedPowerIds,
       selectedSettingModifierIds: pruned.selectedSettingModifierIds,
@@ -821,6 +886,7 @@ export function selectPowersOrigin(
   return {
     nextState: {
       ...nextStatePrePrune,
+      ...applyPrunedEntryIds(nextStatePrePrune, pruned.selectedEntryIds),
       selectedOptionIds: pruned.selectedOptionIds,
       selectedPowerIds: pruned.selectedPowerIds,
       selectedSettingModifierIds: pruned.selectedSettingModifierIds,
@@ -885,6 +951,7 @@ export function updateEntryOverride(
   return {
     nextState: {
       ...nextStatePrePrune,
+      ...applyPrunedEntryIds(nextStatePrePrune, pruned.selectedEntryIds),
       selectedOptionIds: pruned.selectedOptionIds,
       selectedPowerIds: pruned.selectedPowerIds,
       selectedSettingModifierIds: pruned.selectedSettingModifierIds,
@@ -937,6 +1004,7 @@ export function clearEntryOverride(
   return {
     nextState: {
       ...nextStatePrePrune,
+      ...applyPrunedEntryIds(nextStatePrePrune, pruned.selectedEntryIds),
       selectedOptionIds: pruned.selectedOptionIds,
       selectedPowerIds: pruned.selectedPowerIds,
       selectedSettingModifierIds: pruned.selectedSettingModifierIds,
@@ -1003,6 +1071,7 @@ export function toggleSettingModifierSelection(
     );
     return {
       ...state,
+      ...applyPrunedEntryIds(state, prunedAfterAdd.selectedEntryIds),
       selectedSettingModifierIds: prunedAfterAdd.selectedSettingModifierIds,
       selectedOptionIds: prunedAfterAdd.selectedOptionIds,
       selectedPowerIds: prunedAfterAdd.selectedPowerIds,
@@ -1024,6 +1093,7 @@ export function toggleSettingModifierSelection(
     state.selectedScenarioId, state.customSectionEntries);
   return {
     ...state,
+    ...applyPrunedEntryIds(state, pruned.selectedEntryIds),
     selectedSettingModifierIds: pruned.selectedSettingModifierIds,
     selectedOptionIds: pruned.selectedOptionIds,
     selectedPowerIds: pruned.selectedPowerIds,
@@ -1082,6 +1152,7 @@ export function selectScenario(
   );
   return {
     ...state,
+    ...applyPrunedEntryIds(state, pruned.selectedEntryIds),
     selectedScenarioId: pruned.selectedScenarioId,
     selectedOptionIds: pruned.selectedOptionIds,
     selectedPowerIds: pruned.selectedPowerIds,
@@ -1138,6 +1209,7 @@ export function setOptionRank(
       state.selectedScenarioId, state.customSectionEntries);
     return {
       ...state,
+      ...applyPrunedEntryIds(state, pruned.selectedEntryIds),
       selectedOriginId: trimmedOrigins.selectedOriginId,
       selectedExtraOriginIds: trimmedOrigins.selectedExtraOriginIds,
       selectedOptionIds: pruned.selectedOptionIds,
@@ -1202,6 +1274,7 @@ export function setOptionRank(
 
   return {
     ...state,
+    ...(pruned ? applyPrunedEntryIds(state, pruned.selectedEntryIds) : {}),
     selectedOriginId: trimmedOrigins.selectedOriginId,
     selectedExtraOriginIds: trimmedOrigins.selectedExtraOriginIds,
     selectedOptionIds: pruned ? pruned.selectedOptionIds : nextSelected,
@@ -1311,6 +1384,7 @@ export function selectOrigin(
   return {
     nextState: {
       ...state,
+      ...applyPrunedEntryIds(state, pruned.selectedEntryIds),
       selectedOriginId: nextPrimaryId,
       selectedExtraOriginIds: nextExtraIds,
       selectedOptionIds: pruned.selectedOptionIds,
@@ -1436,6 +1510,7 @@ function pruneAfterCustomChange(
     state.selectedScenarioId, state.customSectionEntries);
   const nextState: BuildState = {
     ...state,
+    ...applyPrunedEntryIds(state, pruned.selectedEntryIds),
     selectedOptionIds: pruned.selectedOptionIds,
     selectedPowerIds: pruned.selectedPowerIds,
     selectedSettingModifierIds: pruned.selectedSettingModifierIds,
