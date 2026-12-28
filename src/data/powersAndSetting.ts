@@ -1574,7 +1574,7 @@ export const LORE_GLOSSARY: LoreTermEntry[] = [
   },
 ];
 
-/* PERSISTED_EDITS_START -- Auto-written by the dev server when in-app edits change. Do not edit manually. */
+/* PERSISTED_EDITS_START -- Auto-written by the MultiverseCodex exe when in-app edits change. Do not edit manually. */
 export const PERSISTED_EDITS: PersistedEdits = {
   "entryOverrides": {
     "pwr-codex-sanctum": {
@@ -1652,6 +1652,18 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "description": "TBD",
       "createdAt": "2026-12-21T03:10:03.068Z",
       "updatedAt": "2026-12-21T03:10:12.607Z"
+    },
+    "pwr-Magic-Mystic-1": {
+      "universe": "D&D/Pathfinder",
+      "createdAt": "2026-12-22T22:14:38.610Z",
+      "updatedAt": "2026-12-22T22:14:38.610Z"
+    },
+    "pwr-Esoteric-Abstract-1": {
+      "title": "Abnormal (Medaka Box)",
+      "universe": "Medaka Box",
+      "description": "TBD",
+      "createdAt": "2026-12-23T13:10:28.121Z",
+      "updatedAt": "2026-12-23T13:10:46.203Z"
     },
     "meta-oop-sec:custom-oop-sec-mxy1dzho-w9ls": {
       "title": "Ponyplay Gear",

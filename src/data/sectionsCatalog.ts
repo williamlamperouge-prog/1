@@ -457,7 +457,7 @@ export const SECTION_ENTRIES: SectionEntryOption[] = [
   },
 ];
 
-/* PERSISTED_EDITS_START -- Auto-written by the dev server when in-app edits change. Do not edit manually. */
+/* PERSISTED_EDITS_START -- Auto-written by the MultiverseCodex exe when in-app edits change. Do not edit manually. */
 export const PERSISTED_EDITS: PersistedEdits = {
   "entryOverrides": {},
   "customGroups": [],
