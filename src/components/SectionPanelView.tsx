@@ -22,15 +22,28 @@ import {
   parsePrerequisitesInput,
   parseStartingCpInput,
 } from '../utils/cyoaEngine';
-import { insertCardIdAt } from '../utils/cardOrder';
-import { resolveSectionHeader, sectionOverrideKey } from '../utils/sectionLayout';
+import { insertCardIdAt, removeCardIdsFromOrder } from '../utils/cardOrder';
+import { applyTombstonesById } from '../utils/tombstones';
+import {
+  addCustomSection,
+  loadCustomSections,
+  makeCustomSectionId,
+  reconcileCustomSections,
+  removeCustomSection,
+  resolveSectionHeader,
+  SECTION_ORDER_KEYS,
+  sectionOverrideKey,
+  type CustomSectionRecord,
+} from '../utils/sectionLayout';
 import { useCatalogSelectionContext } from '../hooks/useCatalogSelectors';
 import { CatalogSectionHeader } from './catalog/CatalogSectionHeader';
 import { CustomSectionEntryCard } from './CustomSectionEntryCard';
 import { InlineEditField } from './InlineEditField';
+import { InsertSectionStrip } from './InsertSectionStrip';
 import { CardDescription } from './CardDescription';
 import { ReorderableCardGrid } from './ReorderableCardGrid';
 import { QuickAddChoiceModal, type QuickAddDraft } from './QuickAddChoiceModal';
+import { QuickAddSectionModal, type QuickAddSectionDraft } from './QuickAddSectionModal';
 import { useUiPreferences } from './UiPreferences';
 import { CardImageSlot } from './CardImageSlot';
 import {
@@ -91,12 +104,26 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
   const { showEditor, lockCardEditing } = useUiPreferences();
   const canEditCard = showEditor && !lockCardEditing;
   const [quickAddIndex, setQuickAddIndex] = useState<number | null>(null);
+  const [quickAddSectionIndex, setQuickAddSectionIndex] = useState<number | null>(null);
   const [lockFilter, setLockFilter] = useState<LockStateFilter>('all');
+  const [customSections, setCustomSections] = useState<CustomSectionRecord[]>(() =>
+    loadCustomSections('difficulty')
+  );
   const {
     optionIndex,
     activeOrigins: activeOrigin,
     entryIds: selectedAllEntries,
   } = useCatalogSelectionContext(state, groups, franchises);
+
+  const liveDifficulties = applyTombstonesById(DIFFICULTY_OPTIONS, state.deletedIds);
+  const reconciledSections = reconcileCustomSections({
+    scope: 'difficulty',
+    localSections: customSections,
+    entryOverrides: state.entryOverrides,
+    customSectionEntries: state.customSectionEntries,
+    deletedIds: state.deletedIds,
+    builtInIds: [],
+  });
 
   const handleQuickAddCreate = (draft: QuickAddDraft) => {
     if (quickAddIndex === null) return;
@@ -106,17 +133,19 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
       section: 'difficulty',
       title: draft.title,
       universe: draft.universe,
-      categoryLabel: 'Custom',
+      categoryLabel: draft.categoryLabel ?? 'Custom',
       cpDelta: draft.cpDelta,
       description: draft.description,
       isCustom: true,
     };
     if (draft.requires.length > 0) entry.requires = draft.requires;
+    if (draft.grantsTags && draft.grantsTags.length > 0) entry.grantsTags = draft.grantsTags;
+    if (draft.customInputLabel) entry.customInputLabel = draft.customInputLabel;
     onAddCustomSectionEntry?.(entry);
     insertCardIdAt(
       'section:difficulty',
       [
-        ...DIFFICULTY_OPTIONS.map((d) => d.id),
+        ...liveDifficulties.map((d) => d.id),
         ...state.customSectionEntries
           .filter((e) => e.section === 'difficulty')
           .map((e) => e.id),
@@ -125,6 +154,34 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
       quickAddIndex
     );
     setQuickAddIndex(null);
+  };
+
+  const handleQuickAddSectionCreate = (draft: QuickAddSectionDraft) => {
+    if (quickAddSectionIndex === null) return;
+    const id = makeCustomSectionId('custom-diff-sec');
+    const description = draft.subtitle || 'Custom difficulty section.';
+    const nextList = addCustomSection('difficulty', {
+      id,
+      title: draft.title,
+      description,
+      isCustom: true,
+    });
+    setCustomSections(nextList);
+    onUpdateOverride(sectionOverrideKey(id), { title: draft.title, description });
+    insertCardIdAt(
+      SECTION_ORDER_KEYS.difficulties,
+      reconciledSections.map((s) => s.id),
+      id,
+      quickAddSectionIndex
+    );
+    setQuickAddSectionIndex(null);
+  };
+
+  const handleDeleteCustomSection = (id: string) => {
+    const nextList = removeCustomSection('difficulty', id);
+    setCustomSections(nextList);
+    onClearOverride(sectionOverrideKey(id));
+    removeCardIdsFromOrder(SECTION_ORDER_KEYS.difficulties, [id]);
   };
 
   const diffHeaderKey = sectionOverrideKey('difficulty');
@@ -161,10 +218,18 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
       </div>
 
       <div className="mt-4">
+        <InsertSectionStrip
+          ariaLabel="Insert a difficulty section before difficulties"
+          label="Insert section here"
+          onInsert={() => setQuickAddSectionIndex(0)}
+        />
+      </div>
+
+      <div className="mt-4">
         <ReorderableCardGrid
           orderKey="section:difficulty"
           items={[
-            ...DIFFICULTY_OPTIONS.map((rawDiff) => {
+            ...liveDifficulties.map((rawDiff) => {
               const diff = applyDifficultyOverride(rawDiff, state.entryOverrides);
               const isSelected = state.selectedDifficultyId === diff.id;
               const hasOverride = Boolean(state.entryOverrides?.[diff.id]);
@@ -402,8 +467,10 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
                       missingRequirements={reqCheck.met ? [] : reqCheck.missing}
                       forbiddenRequirements={reqCheck.forbidden}
                       requirementSummary={reqCheck.summary}
+                      hasOverride={Boolean(state.entryOverrides?.[entry.id])}
                       onToggle={onToggleCustomEntry}
                       onDelete={onDeleteCustomEntry}
+                      onClearOverride={onClearOverride}
                       onUpdate={onUpdateCustomSectionEntry}
                     />
                   ),
@@ -416,6 +483,74 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
         />
       </div>
 
+      {reconciledSections.length > 0 && (
+        <div className="mt-6 space-y-4">
+          {reconciledSections.map((sec, idx) => {
+            const secKey = sectionOverrideKey(sec.id);
+            const resolved = resolveSectionHeader(state.entryOverrides, secKey, {
+              eyebrow: '',
+              title: sec.title,
+              subtitle: sec.description,
+            });
+            return (
+              <div
+                key={sec.id}
+                className="rounded-md border border-dashed border-[#856414] bg-black/60 p-4"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-display text-xl font-semibold text-[#FACC15]">
+                      <InlineEditField
+                        testId={`edit-difficulty-sec-title-${sec.id}`}
+                        editScope="section"
+                        value={resolved.title}
+                        fieldLabel="Section Title"
+                        mode="text"
+                        onCommit={(nextVal) => onUpdateOverride(secKey, { title: nextVal })}
+                      />
+                    </h3>
+                    <div className="mt-0.5 text-xs text-[#CBD5E1]">
+                      <InlineEditField
+                        testId={`edit-difficulty-sec-desc-${sec.id}`}
+                        editScope="section"
+                        value={resolved.subtitle}
+                        fieldLabel="Section Description"
+                        mode="textarea"
+                        allowEmpty
+                        block
+                        onCommit={(nextVal) => onUpdateOverride(secKey, { description: nextVal })}
+                      />
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteCustomSection(sec.id)}
+                    className="rounded border border-[#856414] px-2 py-0.5 text-[10px] font-medium text-[#CBD5E1] hover:border-[#FB923C] hover:text-[#FB923C]"
+                  >
+                    Remove Section
+                  </button>
+                </div>
+                <div className="mt-3">
+                  <InsertSectionStrip
+                    ariaLabel={`Insert a difficulty section after ${resolved.title}`}
+                    label="Insert section here"
+                    onInsert={() => setQuickAddSectionIndex(idx + 1)}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="mt-4">
+        <InsertSectionStrip
+          ariaLabel="Insert a difficulty section after difficulties"
+          label="Insert section here"
+          onInsert={() => setQuickAddSectionIndex(reconciledSections.length)}
+        />
+      </div>
+
       <QuickAddChoiceModal
         isOpen={quickAddIndex !== null}
         heading={
@@ -425,6 +560,20 @@ export const DifficultySectionPanel: React.FC<DifficultySectionProps> = ({
         }
         onClose={() => setQuickAddIndex(null)}
         onCreate={handleQuickAddCreate}
+      />
+
+      <QuickAddSectionModal
+        isOpen={quickAddSectionIndex !== null}
+        modalTitle="Insert Difficulty Section"
+        heading={
+          quickAddSectionIndex !== null
+            ? `Insert a custom difficulty section at position ${quickAddSectionIndex + 1}.`
+            : ''
+        }
+        titlePlaceholder="e.g., Alternate Rulesets"
+        subtitlePlaceholder="Describe the difficulty modifiers in this section..."
+        onClose={() => setQuickAddSectionIndex(null)}
+        onCreate={handleQuickAddSectionCreate}
       />
     </section>
   );
@@ -469,9 +618,14 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
   const canEditCard = showEditor && !lockCardEditing;
   const [quickAddIndex, setQuickAddIndex] = useState<number | null>(null);
   const [lockFilter, setLockFilter] = useState<LockStateFilter>('all');
-  const entries = SECTION_ENTRIES.filter((e) => e.section === section).map((e) =>
-    applySectionEntryOverride(e, state.entryOverrides)
+  const entries = applyTombstonesById(
+    SECTION_ENTRIES.filter((e) => e.section === section),
+    state.deletedIds
+  ).map((e) => applySectionEntryOverride(e, state.entryOverrides));
+  const customEntriesForSection = state.customSectionEntries.filter(
+    (e) => e.section === section
   );
+  const totalOptionCount = entries.length + customEntriesForSection.length;
   const {
     optionIndex,
     activeOrigins: activeOrigin,
@@ -507,20 +661,20 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
       section,
       title: draft.title,
       universe: draft.universe,
-      categoryLabel: 'Custom',
+      categoryLabel: draft.categoryLabel ?? 'Custom',
       cpDelta: draft.cpDelta,
       description: draft.description,
       isCustom: true,
     };
     if (draft.requires.length > 0) entry.requires = draft.requires;
+    if (draft.grantsTags && draft.grantsTags.length > 0) entry.grantsTags = draft.grantsTags;
+    if (draft.customInputLabel) entry.customInputLabel = draft.customInputLabel;
     onAddCustomSectionEntry?.(entry);
     insertCardIdAt(
       `section:${section}`,
       [
         ...entries.map((e) => e.id),
-        ...state.customSectionEntries
-          .filter((e) => e.section === section)
-          .map((e) => e.id),
+        ...customEntriesForSection.map((e) => e.id),
       ],
       id,
       quickAddIndex
@@ -552,7 +706,7 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
         onUpdateOverride={onUpdateOverride}
         actions={
           <span className="font-mono text-xs text-[#CA8A04]">
-            {entries.length} {entries.length === 1 ? 'option' : 'options'}
+            {totalOptionCount} {totalOptionCount === 1 ? 'option' : 'options'}
           </span>
         }
       />
@@ -841,8 +995,12 @@ export const EntrySectionPanel: React.FC<GenericEntrySectionProps> = ({
                       missingRequirements={reqCheck.met ? [] : reqCheck.missing}
                       forbiddenRequirements={reqCheck.forbidden}
                       requirementSummary={reqCheck.summary}
+                      customValue={state.customInputs[entry.id] ?? ''}
+                      hasOverride={Boolean(state.entryOverrides?.[entry.id])}
                       onToggle={onToggleCustomEntry}
                       onDelete={onDeleteCustomEntry}
+                      onChangeCustomInput={onChangeCustomInput}
+                      onClearOverride={onClearOverride}
                       onUpdate={onUpdateCustomSectionEntry}
                     />
                   ),

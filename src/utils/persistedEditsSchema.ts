@@ -33,6 +33,9 @@ const entryOverrideSchema = z.object({
   cpDelta: z.number().finite().optional(),
   maxRank: z.number().finite().optional(),
   rankLabels: stringArray.optional(),
+  drawbackMultiplier: z.number().finite().min(0).optional(),
+  scenarioMultiplier: z.number().finite().min(0).optional(),
+  grantsTags: stringArray.optional(),
   // Provenance timestamps (set by the engine on create/update).
   createdAt: z.string().optional(),
   updatedAt: z.string().optional(),
@@ -51,6 +54,13 @@ export function shapeEntryOverride(val: unknown): EntryOverride {
   if (raw.cpDelta !== undefined) out.cpDelta = Math.round(raw.cpDelta);
   if (raw.maxRank !== undefined) out.maxRank = Math.max(1, Math.round(raw.maxRank));
   if (raw.rankLabels !== undefined) out.rankLabels = raw.rankLabels;
+  if (raw.drawbackMultiplier !== undefined && Number.isFinite(raw.drawbackMultiplier) && raw.drawbackMultiplier >= 0) {
+    out.drawbackMultiplier = raw.drawbackMultiplier;
+  }
+  if (raw.scenarioMultiplier !== undefined && Number.isFinite(raw.scenarioMultiplier) && raw.scenarioMultiplier >= 0) {
+    out.scenarioMultiplier = raw.scenarioMultiplier;
+  }
+  if (raw.grantsTags !== undefined) out.grantsTags = raw.grantsTags;
   if (raw.createdAt !== undefined) out.createdAt = raw.createdAt;
   if (raw.updatedAt !== undefined) out.updatedAt = raw.updatedAt;
   return out;
@@ -189,6 +199,10 @@ const sectionEntrySchema = z.object({
   grantsTags: stringArray.optional(),
   customInputLabel: z.string().optional(),
   customInputPlaceholder: z.string().optional(),
+  drawbackMultiplier: z.number().finite().min(0).optional(),
+  scenarioMultiplier: z.number().finite().min(0).optional(),
+  maxRank: z.number().finite().optional(),
+  rankLabels: stringArray.optional(),
   isCustom: z.literal(true).optional(),
 });
 
@@ -213,6 +227,14 @@ export function shapeSectionEntry(val: unknown): SectionEntryOption | null {
   if (raw.grantsTags !== undefined) entry.grantsTags = raw.grantsTags;
   if (raw.customInputLabel !== undefined) entry.customInputLabel = raw.customInputLabel;
   if (raw.customInputPlaceholder !== undefined) entry.customInputPlaceholder = raw.customInputPlaceholder;
+  if (raw.drawbackMultiplier !== undefined && Number.isFinite(raw.drawbackMultiplier) && raw.drawbackMultiplier >= 0) {
+    entry.drawbackMultiplier = raw.drawbackMultiplier;
+  }
+  if (raw.scenarioMultiplier !== undefined && Number.isFinite(raw.scenarioMultiplier) && raw.scenarioMultiplier >= 0) {
+    entry.scenarioMultiplier = raw.scenarioMultiplier;
+  }
+  if (raw.maxRank !== undefined) entry.maxRank = Math.max(1, Math.round(raw.maxRank));
+  if (raw.rankLabels !== undefined) entry.rankLabels = raw.rankLabels;
   if (raw.isCustom) entry.isCustom = true;
   return entry;
 }

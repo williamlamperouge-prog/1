@@ -24,6 +24,7 @@ import {
   getMaxOriginSlots,
   combineGroups,
 } from '../utils/cyoaEngine';
+import { applyTombstonesById } from '../utils/tombstones';
 import { LoreText } from './LoreText';
 
 interface BuildSummaryViewProps {
@@ -61,11 +62,18 @@ export const BuildSummaryView: React.FC<BuildSummaryViewProps> = ({
     combineGroups(groups, state.customGroups),
     state.entryOverrides
   );
+  const deadSet = new Set(state.deletedIds ?? []);
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
-  const powerIndex = buildPowerIndex(POWER_OPTIONS, state.entryOverrides);
-  const settingIndex = buildSettingIndex(SETTING_MODIFIER_OPTIONS, state.entryOverrides);
+  const powerIndex = buildPowerIndex(
+    applyTombstonesById(POWER_OPTIONS, state.deletedIds),
+    state.entryOverrides
+  );
+  const settingIndex = buildSettingIndex(
+    applyTombstonesById(SETTING_MODIFIER_OPTIONS, state.deletedIds),
+    state.entryOverrides
+  );
   const entryIndex = buildSectionEntryIndex(
-    [...SECTION_ENTRIES, ...state.customSectionEntries],
+    [...applyTombstonesById(SECTION_ENTRIES, state.deletedIds), ...state.customSectionEntries],
     state.entryOverrides
   );
 
@@ -75,13 +83,19 @@ export const BuildSummaryView: React.FC<BuildSummaryViewProps> = ({
     return raw ? applySectionEntryOverride(raw, state.entryOverrides) : null;
   };
 
-  const difficulty = findDifficultyById(state.selectedDifficultyId, state.entryOverrides);
+  const difficulty =
+    state.selectedDifficultyId && !deadSet.has(state.selectedDifficultyId)
+      ? findDifficultyById(state.selectedDifficultyId, state.entryOverrides)
+      : null;
   const customDifficulty = difficulty
     ? null
     : findCustomEntry(state.selectedDifficultyId, 'difficulty');
   const originHits = getActiveOriginHits(state, franchises);
   const maxOriginSlots = getMaxOriginSlots(state);
-  const builtInScenario = findScenarioById(state.selectedScenarioId, state.entryOverrides);
+  const builtInScenario =
+    state.selectedScenarioId && !deadSet.has(state.selectedScenarioId)
+      ? findScenarioById(state.selectedScenarioId, state.entryOverrides)
+      : null;
   const customScenario = builtInScenario
     ? null
     : findCustomEntry(state.selectedScenarioId, 'scenario');
@@ -91,8 +105,9 @@ export const BuildSummaryView: React.FC<BuildSummaryViewProps> = ({
     ? { title: customScenario.title, summary: customScenario.description }
     : null;
   const powersOrigin =
-    findSectionEntryById(state.selectedPowersOriginId, state.entryOverrides) ??
-    findCustomEntry(state.selectedPowersOriginId, 'powers-origin');
+    (state.selectedPowersOriginId && !deadSet.has(state.selectedPowersOriginId)
+      ? findSectionEntryById(state.selectedPowersOriginId, state.entryOverrides)
+      : null) ?? findCustomEntry(state.selectedPowersOriginId, 'powers-origin');
 
   const selectedGroups = allGroups
     .map((group) => ({
@@ -207,9 +222,9 @@ export const BuildSummaryView: React.FC<BuildSummaryViewProps> = ({
                 <h4 className="font-display mt-1 text-xl font-semibold text-[#F3F4F6]">
                   {scenario.title}
                 </h4>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#CBD5E1]">
-                  {scenario.summary}
-                </p>
+                <div className="mt-1.5 text-xs leading-relaxed text-[#CBD5E1]">
+                  <LoreText text={scenario.summary} />
+                </div>
               </div>
               <button
                 type="button"
@@ -239,7 +254,7 @@ export const BuildSummaryView: React.FC<BuildSummaryViewProps> = ({
               onClick={() => onNavigateSection('character')}
               className="text-xs font-medium text-[#93C5FD] hover:text-[#FACC15] hover:underline"
             >
-              Browse 32 Franchises
+              Browse {franchises.length} {franchises.length === 1 ? 'Franchise' : 'Franchises'}
             </button>
           </div>
           {originHits.length > 0 ? (
@@ -383,23 +398,27 @@ export const BuildSummaryView: React.FC<BuildSummaryViewProps> = ({
 
       {/* Selected Powers & Setting Modifiers */}
       {(state.selectedPowerIds.length > 0 || state.selectedSettingModifierIds.length > 0) && (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <section className="rounded-md border border-[#CA8A04] bg-[#060910] p-6">
-            <div className="flex items-center justify-between border-b border-[#856414]/50 pb-3">
-              <h3 className="font-display text-2xl font-semibold text-[#FACC15]">
-                Powers ({state.selectedPowerIds.length})
-              </h3>
-              <button
-                type="button"
-                onClick={() => onNavigateSection('powers')}
-                className="text-xs font-medium text-[#93C5FD] hover:text-[#FACC15] hover:underline"
-              >
-                Browse Powers
-              </button>
-            </div>
-            {state.selectedPowerIds.length === 0 ? (
-              <p className="mt-4 text-sm text-[#94A3B8]">No powers selected.</p>
-            ) : (
+        <div
+          className={`grid grid-cols-1 gap-6 ${
+            state.selectedPowerIds.length > 0 && state.selectedSettingModifierIds.length > 0
+              ? 'md:grid-cols-2'
+              : ''
+          }`}
+        >
+          {state.selectedPowerIds.length > 0 && (
+            <section className="rounded-md border border-[#CA8A04] bg-[#060910] p-6">
+              <div className="flex items-center justify-between border-b border-[#856414]/50 pb-3">
+                <h3 className="font-display text-2xl font-semibold text-[#FACC15]">
+                  Powers ({state.selectedPowerIds.length})
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => onNavigateSection('powers')}
+                  className="text-xs font-medium text-[#93C5FD] hover:text-[#FACC15] hover:underline"
+                >
+                  Browse Powers
+                </button>
+              </div>
               <div className="mt-4 divide-y divide-[#856414]/40 rounded border border-[#856414]/60 bg-black">
                 {state.selectedPowerIds.map((id) => {
                   const builtIn = powerIndex.get(id);
@@ -414,6 +433,7 @@ export const BuildSummaryView: React.FC<BuildSummaryViewProps> = ({
                       }
                     : null;
                   if (!pwr) return null;
+                  const effective = scalePositive(pwr.cpDelta, metrics.drawbackMultiplier);
                   return (
                     <div key={id} className="flex items-start justify-between gap-3 p-3.5">
                       <div>
@@ -422,7 +442,7 @@ export const BuildSummaryView: React.FC<BuildSummaryViewProps> = ({
                         </p>
                         <p className="text-xs text-[#CBD5E1]">
                           {pwr.category} ·{' '}
-                          <span className="font-mono">{formatCpDelta(pwr.cpDelta)}</span>
+                          <span className="font-mono">{formatCpDelta(effective)}</span>
                         </p>
                       </div>
                       <button
@@ -437,25 +457,23 @@ export const BuildSummaryView: React.FC<BuildSummaryViewProps> = ({
                   );
                 })}
               </div>
-            )}
-          </section>
+            </section>
+          )}
 
-          <section className="rounded-md border border-[#CA8A04] bg-[#060910] p-6">
-            <div className="flex items-center justify-between border-b border-[#856414]/50 pb-3">
-              <h3 className="font-display text-2xl font-semibold text-[#FACC15]">
-                Setting &amp; Franchise Universes ({state.selectedSettingModifierIds.length})
-              </h3>
-              <button
-                type="button"
-                onClick={() => onNavigateSection('setting')}
-                className="text-xs font-medium text-[#93C5FD] hover:text-[#FACC15] hover:underline"
-              >
-                Browse Setting
-              </button>
-            </div>
-            {state.selectedSettingModifierIds.length === 0 ? (
-              <p className="mt-4 text-sm text-[#94A3B8]">No setting modifiers selected.</p>
-            ) : (
+          {state.selectedSettingModifierIds.length > 0 && (
+            <section className="rounded-md border border-[#CA8A04] bg-[#060910] p-6">
+              <div className="flex items-center justify-between border-b border-[#856414]/50 pb-3">
+                <h3 className="font-display text-2xl font-semibold text-[#FACC15]">
+                  Setting &amp; Franchise Universes ({state.selectedSettingModifierIds.length})
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => onNavigateSection('setting')}
+                  className="text-xs font-medium text-[#93C5FD] hover:text-[#FACC15] hover:underline"
+                >
+                  Browse Setting
+                </button>
+              </div>
               <div className="mt-4 divide-y divide-[#856414]/40 rounded border border-[#856414]/60 bg-black">
                 {state.selectedSettingModifierIds.map((id) => {
                   const builtIn = settingIndex.get(id);
@@ -501,8 +519,8 @@ export const BuildSummaryView: React.FC<BuildSummaryViewProps> = ({
                   );
                 })}
               </div>
-            )}
-          </section>
+            </section>
+          )}
         </div>
       )}
 

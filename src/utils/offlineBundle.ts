@@ -25,7 +25,7 @@ export function isSelfContainedOfflineHtml(html: string): boolean {
   if (!html || !html.includes('<div id="root"')) {
     return false;
   }
-  if (/<script\b[^>]*\bsrc=["'][^"']*\/src\/main\.tsx["']/i.test(html)) {
+  if (/<script\b[^>]*\bsrc=["'][^"']*(?:\/src\/main\.tsx|\/@vite\/client)["']/i.test(html)) {
     return false;
   }
   return /<script\b/i.test(html);
@@ -39,7 +39,7 @@ export function serializeCleanDocumentHtml(doc: Document | undefined = typeof do
   clone.removeAttribute('style');
   const root = clone.querySelector('#root');
   if (root) {
-    root.innerHTML = '';
+    root.replaceChildren();
   }
   return '<!doctype html>\n' + clone.outerHTML;
 }
@@ -75,9 +75,23 @@ export async function loadOfflineBundleHtml(
     return html;
   }
 
+  const fetchWithTimeout = async (url: string, init: RequestInit): Promise<Response> => {
+    if (typeof AbortController === 'undefined') {
+      return fetcher(url, init);
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    try {
+      return await fetcher(url, { ...init, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
   if (strategy === 'same-origin') {
     try {
-      const response = await fetcher(href, { credentials: 'same-origin' });
+      const fetchHref = href.split('#')[0];
+      const response = await fetchWithTimeout(fetchHref, { credentials: 'same-origin' });
       if (response.ok) {
         const html = await response.text();
         if (isSelfContainedOfflineHtml(html)) {
@@ -96,7 +110,7 @@ export async function loadOfflineBundleHtml(
   }
 
   const targetUrl = OFFLINE_BUNDLE_ENDPOINT;
-  const response = await fetcher(targetUrl, { credentials: 'same-origin', cache: 'no-store' });
+  const response = await fetchWithTimeout(targetUrl, { credentials: 'same-origin', cache: 'no-store' });
   if (!response.ok) {
     throw new Error(`Could not prepare offline app (${response.status}).`);
   }

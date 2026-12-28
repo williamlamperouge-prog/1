@@ -75,7 +75,12 @@ function findClosingDelimiter(
  * ~~strike~~, `code`, and \n line breaks) into structured AST nodes.
  * Unmatched markers gracefully fall back to literal text.
  */
-export function parseInlineMarkdown(input: string): InlineNode[] {
+const MAX_MARKDOWN_DEPTH = 8;
+
+export function parseInlineMarkdown(input: string, depth = 0): InlineNode[] {
+  if (depth >= MAX_MARKDOWN_DEPTH) {
+    return input ? [{ type: 'text', value: input }] : [];
+  }
   const nodes: InlineNode[] = [];
   let i = 0;
 
@@ -139,13 +144,16 @@ export function parseInlineMarkdown(input: string): InlineNode[] {
           children: [
             {
               type: 'italic',
-              children: parseInlineMarkdown(input.slice(i + 3, close)),
+              children: parseInlineMarkdown(input.slice(i + 3, close), depth + 1),
             },
           ],
         });
         i = close + 3;
         continue;
       }
+      appendText(nodes, '***');
+      i += 3;
+      continue;
     }
 
     // Bold: **...**
@@ -233,8 +241,13 @@ export function parseInlineMarkdown(input: string): InlineNode[] {
  * Parses safe Markdown blocks (paragraphs, bullet lists, numbered lists,
  * blockquotes, and line breaks) into a structured AST without generating raw HTML.
  */
-export function parseMarkdownBlocks(input: string): BlockNode[] {
+export function parseMarkdownBlocks(input: string, depth = 0): BlockNode[] {
   const normalized = input.replace(/\r\n?/g, '\n');
+  if (depth >= MAX_MARKDOWN_DEPTH) {
+    return normalized.trim()
+      ? [{ type: 'paragraph', children: parseInlineMarkdown(normalized, depth) }]
+      : [];
+  }
   const lines = normalized.split('\n');
   const blocks: BlockNode[] = [];
   let i = 0;
@@ -256,7 +269,7 @@ export function parseMarkdownBlocks(input: string): BlockNode[] {
         quoteLines.push(match ? match[1] : '');
         i += 1;
       }
-      const innerBlocks = parseMarkdownBlocks(quoteLines.join('\n'));
+      const innerBlocks = parseMarkdownBlocks(quoteLines.join('\n'), depth + 1);
       if (innerBlocks.length > 0) {
         blocks.push({ type: 'blockquote', blocks: innerBlocks });
       }

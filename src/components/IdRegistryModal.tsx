@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Download, Pencil, Search, X } from 'lucide-react';
-import type { BuildState, CyoaGroup } from '../types/cyoa';
+import type { BuildState, CyoaGroup, FranchiseEntry } from '../types/cyoa';
 import {
   DIFFICULTY_OPTIONS,
   SECTION_ENTRIES,
@@ -12,12 +12,18 @@ import {
 } from '../data/powersAndSetting';
 import { FRANCHISE_ORIGINS } from '../data/franchiseOrigins';
 import {
+  applyDifficultyOverride,
   applyIdOverrideToId,
+  applyOptionOverride,
+  applyOriginOverride,
   applyOverridesToGroups,
   applyPowerOverride,
+  applyScenarioOverride,
   applySectionEntryOverride,
+  applySettingOverride,
   combineGroups,
 } from '../utils/cyoaEngine';
+import { applyTombstonesById, applyTombstonesToGroups } from '../utils/tombstones';
 import { ModalShell } from './ModalShell';
 
 interface IdRow {
@@ -33,6 +39,7 @@ interface IdRegistryModalProps {
   mode: 'list' | 'editor';
   state: BuildState;
   groups: CyoaGroup[];
+  franchises?: FranchiseEntry[];
   onClose: () => void;
   onRenameCustomSectionEntry: (entryId: string, newId: string) => void;
   onRenameCustomOption: (optionId: string, newId: string) => void;
@@ -43,6 +50,7 @@ export const IdRegistryModal: React.FC<IdRegistryModalProps> = ({
   mode,
   state,
   groups,
+  franchises = FRANCHISE_ORIGINS,
   onClose,
   onRenameCustomSectionEntry,
   onRenameCustomOption,
@@ -62,7 +70,9 @@ export const IdRegistryModal: React.FC<IdRegistryModalProps> = ({
 
   const rows = useMemo<IdRow[]>(() => {
     const overrides = state.entryOverrides ?? {};
+    const deadIds = state.deletedIds;
     const all: IdRow[] = [];
+    const seenCustomOriginIds = new Set<string>();
     const push = (
       originalId: string,
       title: string,
@@ -78,39 +88,57 @@ export const IdRegistryModal: React.FC<IdRegistryModalProps> = ({
       });
     };
 
-    for (const group of combineGroups(groups, state.customGroups)) {
+    for (const group of applyTombstonesToGroups(combineGroups(groups, state.customGroups), deadIds)) {
       for (const option of group.options) {
+        const resolved = applyOptionOverride(option, overrides);
         push(
           option.id,
-          option.title,
+          resolved.title,
           group.isCustom ? `${group.title} (custom chapter)` : `${group.number}. ${group.title}`,
           option.isCustom ? 'custom-option' : 'builtin'
         );
       }
     }
-    for (const power of POWER_OPTIONS) push(power.id, power.title, 'Powers', 'builtin');
-    for (const mod of SETTING_MODIFIER_OPTIONS) {
-      push(mod.id, mod.title, 'Setting Modifiers', 'builtin');
+    for (const power of applyTombstonesById(POWER_OPTIONS, deadIds)) {
+      const resolved = applyPowerOverride(power, overrides);
+      push(power.id, resolved.title, 'Powers', 'builtin');
     }
-    for (const scenario of SCENARIO_OPTIONS) {
-      push(scenario.id, scenario.title, 'Scenarios', 'builtin');
+    for (const mod of applyTombstonesById(SETTING_MODIFIER_OPTIONS, deadIds)) {
+      const resolved = applySettingOverride(mod, overrides);
+      push(mod.id, resolved.title, 'Setting Modifiers', 'builtin');
     }
-    for (const diff of DIFFICULTY_OPTIONS) {
-      push(diff.id, diff.title, 'Difficulty', 'builtin');
+    for (const scenario of applyTombstonesById(SCENARIO_OPTIONS, deadIds)) {
+      const resolved = applyScenarioOverride(scenario, overrides);
+      push(scenario.id, resolved.title, 'Scenarios', 'builtin');
     }
-    for (const entry of SECTION_ENTRIES) {
-      push(entry.id, entry.title, 'Section Entries', 'builtin');
+    for (const diff of applyTombstonesById(DIFFICULTY_OPTIONS, deadIds)) {
+      const resolved = applyDifficultyOverride(diff, overrides);
+      push(diff.id, resolved.title, 'Difficulty', 'builtin');
     }
-    for (const franchise of FRANCHISE_ORIGINS) {
-      for (const origin of franchise.origins) {
-        push(origin.id, origin.title, `${franchise.name} origin`, 'builtin');
+    for (const entry of applyTombstonesById(SECTION_ENTRIES, deadIds)) {
+      const resolved = applySectionEntryOverride(entry, overrides);
+      push(entry.id, resolved.title, 'Section Entries', 'builtin');
+    }
+    for (const franchise of franchises) {
+      for (const origin of applyTombstonesById(franchise.origins, deadIds)) {
+        const resolved = applyOriginOverride(origin, overrides);
+        const isCustomOrigin = origin.id.startsWith('custom-sec-');
+        if (isCustomOrigin) seenCustomOriginIds.add(origin.id);
+        push(
+          origin.id,
+          resolved.title,
+          `${franchise.name} origin`,
+          isCustomOrigin ? 'custom-section' : 'builtin'
+        );
       }
     }
     for (const entry of state.customSectionEntries) {
-      push(entry.id, entry.title, `Custom · ${entry.section}`, 'custom-section');
+      if (seenCustomOriginIds.has(entry.id)) continue;
+      const resolved = applySectionEntryOverride(entry, overrides);
+      push(entry.id, resolved.title, `Custom · ${entry.section}`, 'custom-section');
     }
     return all;
-  }, [groups, state]);
+  }, [groups, franchises, state]);
 
   const effectiveIdSet = useMemo(
     () => new Set(rows.map((r) => r.effectiveId)),
@@ -141,8 +169,9 @@ export const IdRegistryModal: React.FC<IdRegistryModalProps> = ({
 
   const handleExportList = () => {
     const overrides = state.entryOverrides ?? {};
+    const deadIds = state.deletedIds;
     const effectiveGroups = applyOverridesToGroups(
-      combineGroups(groups, state.customGroups),
+      applyTombstonesToGroups(combineGroups(groups, state.customGroups), deadIds),
       overrides
     );
     const perks = effectiveGroups.flatMap((g) =>
@@ -156,19 +185,22 @@ export const IdRegistryModal: React.FC<IdRegistryModalProps> = ({
         .map((o) => formatEntryLine(o.title, o.universe, o.requires))
     );
     const powers = [
-      ...POWER_OPTIONS.map((p) => applyPowerOverride(p, overrides)).map((p) =>
-        formatEntryLine(p.title, p.universe, p.requires)
-      ),
+      ...applyTombstonesById(POWER_OPTIONS, deadIds)
+        .map((p) => applyPowerOverride(p, overrides))
+        .map((p) => formatEntryLine(p.title, p.universe, p.requires)),
       ...state.customSectionEntries
         .filter((e) => e.section === 'powers')
+        .map((e) => applySectionEntryOverride(e, overrides))
         .map((e) => formatEntryLine(e.title, e.universe, e.requires)),
     ];
     const items = [
-      ...SECTION_ENTRIES.filter((e) => e.section === 'items')
+      ...applyTombstonesById(SECTION_ENTRIES, deadIds)
+        .filter((e) => e.section === 'items')
         .map((e) => applySectionEntryOverride(e, overrides))
         .map((e) => formatEntryLine(e.title, e.universe, e.requires)),
       ...state.customSectionEntries
         .filter((e) => e.section === 'items')
+        .map((e) => applySectionEntryOverride(e, overrides))
         .map((e) => formatEntryLine(e.title, e.universe, e.requires)),
     ];
     const text = [
@@ -199,8 +231,9 @@ export const IdRegistryModal: React.FC<IdRegistryModalProps> = ({
 
   const handleExportListWithDescriptions = () => {
     const overrides = state.entryOverrides ?? {};
+    const deadIds = state.deletedIds;
     const effectiveGroups = applyOverridesToGroups(
-      combineGroups(groups, state.customGroups),
+      applyTombstonesToGroups(combineGroups(groups, state.customGroups), deadIds),
       overrides
     );
     const perks = effectiveGroups.flatMap((g) =>
@@ -222,13 +255,16 @@ export const IdRegistryModal: React.FC<IdRegistryModalProps> = ({
         ])
     );
     const powers = [
-      ...POWER_OPTIONS.map((p) => applyPowerOverride(p, overrides)).flatMap((p) => [
-        formatEntryLine(p.title, p.universe, p.requires),
-        ...(p.description?.trim() ? [p.description.trim()] : []),
-        '',
-      ]),
+      ...applyTombstonesById(POWER_OPTIONS, deadIds)
+        .map((p) => applyPowerOverride(p, overrides))
+        .flatMap((p) => [
+          formatEntryLine(p.title, p.universe, p.requires),
+          ...(p.description?.trim() ? [p.description.trim()] : []),
+          '',
+        ]),
       ...state.customSectionEntries
         .filter((e) => e.section === 'powers')
+        .map((e) => applySectionEntryOverride(e, overrides))
         .flatMap((e) => [
           formatEntryLine(e.title, e.universe, e.requires),
           ...(e.description?.trim() ? [e.description.trim()] : []),
@@ -236,7 +272,8 @@ export const IdRegistryModal: React.FC<IdRegistryModalProps> = ({
         ]),
     ];
     const items = [
-      ...SECTION_ENTRIES.filter((e) => e.section === 'items')
+      ...applyTombstonesById(SECTION_ENTRIES, deadIds)
+        .filter((e) => e.section === 'items')
         .map((e) => applySectionEntryOverride(e, overrides))
         .flatMap((e) => [
           formatEntryLine(e.title, e.universe, e.requires),
@@ -245,6 +282,7 @@ export const IdRegistryModal: React.FC<IdRegistryModalProps> = ({
         ]),
       ...state.customSectionEntries
         .filter((e) => e.section === 'items')
+        .map((e) => applySectionEntryOverride(e, overrides))
         .flatMap((e) => [
           formatEntryLine(e.title, e.universe, e.requires),
           ...(e.description?.trim() ? [e.description.trim()] : []),

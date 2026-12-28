@@ -1,27 +1,42 @@
-import React, { useMemo, useState } from 'react';
-import { Check, Lock, RotateCcw, Search } from 'lucide-react';
+import React, { useDeferredValue, useMemo, useState } from 'react';
+import { Check, Lock, RotateCcw, Search, Trash2 } from 'lucide-react';
 import type {
   BuildState,
   CyoaGroup,
   EntryOverride,
   FranchiseEntry,
   FranchiseOrigin,
+  SectionEntryOption,
 } from '../types/cyoa';
 import {
   applyOriginOverride,
   areRequirementsMet,
+  combineGroups,
+  evaluateRequirementsWithTokens,
   formatCpDelta,
+  formatRankEditValue,
   getMaxOriginSlots,
+  getMultiOriginPerkId,
+  MULTI_ORIGIN_PERK_ID,
   parseCpInput,
   parsePrerequisitesInput,
+  parseRankEditValue,
 } from '../utils/cyoaEngine';
 import { useCatalogSelectionContext } from '../hooks/useCatalogSelectors';
 import { selectFilteredFranchises } from '../utils/filterSelectors';
-import { franchiseOverrideKey, resolveSectionHeader, sectionOverrideKey } from '../utils/sectionLayout';
+import {
+  franchiseOverrideKey,
+  groupOverrideKey,
+  resolveSectionHeader,
+  sectionOverrideKey,
+} from '../utils/sectionLayout';
+import { insertCardIdAt } from '../utils/cardOrder';
 import { InlineEditField } from './InlineEditField';
 import { CardDescription } from './CardDescription';
 import { ReorderableCardGrid } from './ReorderableCardGrid';
 import { CardImageSlot } from './CardImageSlot';
+import { QuickAddChoiceModal, type QuickAddDraft } from './QuickAddChoiceModal';
+import { useUiPreferences } from './UiPreferences';
 import {
   LockStateFilterBar,
   matchesLockStateFilter,
@@ -47,6 +62,8 @@ interface FranchiseOriginsViewProps {
   onSelectOrigin: (originId: string) => void;
   onUpdateOverride: (entryId: string, patch: Partial<EntryOverride>) => void;
   onClearOverride: (entryId: string) => void;
+  onAddCustomSectionEntry?: (entry: SectionEntryOption) => void;
+  onDeleteCustomEntry?: (entryId: string) => void;
 }
 
 export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
@@ -56,46 +73,114 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
   onSelectOrigin,
   onUpdateOverride,
   onClearOverride,
+  onAddCustomSectionEntry,
+  onDeleteCustomEntry,
 }) => {
+  const { showEditor, showPrerequisites, lockCardEditing } = useUiPreferences();
+  const canEditCard = showEditor && !lockCardEditing;
   const [search, setSearch] = useState('');
+  const deferredSearch = useDeferredValue(search);
   const [listedOnly, setListedOnly] = useState(false);
   const [lockFilter, setLockFilter] = useState<LockStateFilter>('all');
+  const [quickAdd, setQuickAdd] = useState<{
+    franchiseId: string;
+    franchiseName: string;
+    index: number;
+  } | null>(null);
+
+  const customOriginIds = useMemo(
+    () =>
+      new Set(
+        state.customSectionEntries
+          .filter((e) => e.section === 'origin')
+          .map((e) => e.id)
+      ),
+    [state.customSectionEntries]
+  );
 
   const ctx = useCatalogSelectionContext(state, groups, franchises);
   const { optionIndex, entryIds, activeOriginIds, activeOrigins } = ctx;
   const maxOriginSlots = getMaxOriginSlots(state);
 
+  const multiOriginChapterTitle = useMemo(() => {
+    const perkId = getMultiOriginPerkId(state.entryOverrides);
+    const allGroups = combineGroups(groups, state.customGroups);
+    const containing = allGroups.find((g) =>
+      g.options.some((o) => o.id === perkId || o.id === MULTI_ORIGIN_PERK_ID)
+    );
+    if (!containing) return 'Drawbacks Meta';
+    const resolved = resolveSectionHeader(state.entryOverrides, groupOverrideKey(containing.id), {
+      eyebrow: containing.chapter,
+      title: containing.title,
+      subtitle: containing.subtitle,
+    });
+    return resolved.title;
+  }, [groups, state.customGroups, state.entryOverrides]);
+
+  const activeOriginIdSet = useMemo(() => new Set(activeOriginIds), [activeOriginIds]);
+
   const isOriginVisible = (rawOrigin: FranchiseOrigin): boolean => {
     const origin = applyOriginOverride(rawOrigin, state.entryOverrides);
     if (listedOnly && !origin.isListedArchetype) return false;
     if (lockFilter === 'all') return true;
-    const isSelected = activeOriginIds.includes(origin.id);
-    const reqCheck = areRequirementsMet(
-      origin,
-      state.selectedOptionIds,
-      optionIndex,
-      activeOrigins.filter((o) => o.id !== origin.id),
-      state.selectedPowerIds,
-      entryIds,
-      state.entryOverrides,
-      state.selectedSettingModifierIds,
-      state.selectedScenarioId,
-      state.customSectionEntries,
-    );
+    const isSelected = activeOriginIdSet.has(origin.id);
+    const reqCheck =
+      !isSelected && ctx.grantedTokens
+        ? evaluateRequirementsWithTokens(origin, ctx.grantedTokens)
+        : areRequirementsMet(
+            origin,
+            state.selectedOptionIds,
+            optionIndex,
+            activeOrigins.filter((o) => o.id !== origin.id),
+            state.selectedPowerIds,
+            entryIds,
+            state.entryOverrides,
+            state.selectedSettingModifierIds,
+            state.selectedScenarioId,
+            state.customSectionEntries
+          );
     return matchesLockStateFilter(lockFilter, isSelected, reqCheck.met);
   };
 
   const filteredFranchises = useMemo(
     () =>
       selectFilteredFranchises(franchises, {
-        search,
+        search: deferredSearch,
         listedOnly,
         lockFilter,
         state,
         ctx,
       }),
-    [franchises, search, listedOnly, lockFilter, state, ctx],
+    [franchises, deferredSearch, listedOnly, lockFilter, state, ctx],
   );
+
+  const handleQuickAddCreate = (draft: QuickAddDraft) => {
+    if (!quickAdd) return;
+    const id = `custom-sec-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    const entry: SectionEntryOption = {
+      id,
+      section: 'origin',
+      category: quickAdd.franchiseId,
+      title: draft.title,
+      universe: draft.universe,
+      categoryLabel: draft.categoryLabel ?? 'Origin',
+      cpDelta: draft.cpDelta,
+      description: draft.description,
+      isCustom: true,
+    };
+    if (draft.requires.length > 0) entry.requires = draft.requires;
+    if (draft.grantsTags && draft.grantsTags.length > 0) entry.grantsTags = draft.grantsTags;
+    if (draft.customInputLabel) entry.customInputLabel = draft.customInputLabel;
+    const targetFranchise = franchises.find((f) => f.id === quickAdd.franchiseId);
+    onAddCustomSectionEntry?.(entry);
+    insertCardIdAt(
+      `origins:${quickAdd.franchiseId}`,
+      (targetFranchise?.origins ?? []).map((o) => o.id),
+      id,
+      quickAdd.index
+    );
+    setQuickAdd(null);
+  };
 
   const renderOriginItem = (
     rawOrigin: FranchiseOrigin,
@@ -103,6 +188,7 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
   ) => {
     const origin = applyOriginOverride(rawOrigin, state.entryOverrides);
     const isSelected = activeOriginIds.includes(origin.id);
+    const isCustomOrigin = customOriginIds.has(origin.id);
     const hasOverride = Boolean(state.entryOverrides?.[origin.id]);
     const universeLabel = origin.universe ?? franchiseName;
     const primaryTag = origin.primaryTag ?? 'Origin';
@@ -210,38 +296,85 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
             />
           </h4>
 
-          <div className="mt-1 text-xs">
-            <InlineEditField
-              testId={`edit-prereq-${origin.id}`}
-              value={requiresValue}
-              fieldLabel="Prerequisites"
-              mode="text"
-              allowEmpty
-              placeholder="Comma-separated (empty = none)"
-              displayClassName={
-                requiresValue
-                  ? 'font-medium text-[#FB923C]'
-                  : 'text-[#94A3B8]'
-              }
-              renderDisplay={() =>
-                requiresValue ? (
-                  <>
-                    Requires: {requiresValue}
-                    {!reqCheck.met && failureReason
-                      ? ` (Locked — ${failureReason})`
-                      : ' (Unlocked)'}
-                  </>
-                ) : (
-                  'Prerequisites: None'
-                )
-              }
-              onCommit={(nextVal) =>
-                onUpdateOverride(origin.id, {
-                  requires: parsePrerequisitesInput(nextVal),
-                })
-              }
-            />
-          </div>
+          {origin.originalTitle && origin.originalTitle !== origin.title && (
+            <p className="mt-0.5 text-[11px] italic text-[#94A3B8]">
+              Also satisfies prerequisites for: {origin.originalTitle}
+            </p>
+          )}
+
+          {showPrerequisites && (
+            <div className="mt-1 text-xs">
+              <InlineEditField
+                testId={`edit-prereq-${origin.id}`}
+                value={requiresValue}
+                fieldLabel="Prerequisites"
+                mode="text"
+                allowEmpty
+                placeholder="Comma-separated (empty = none)"
+                displayClassName={
+                  requiresValue
+                    ? 'font-medium text-[#FB923C]'
+                    : 'text-[#94A3B8]'
+                }
+                renderDisplay={() =>
+                  requiresValue ? (
+                    <>
+                      Requires: {requiresValue}
+                      {!reqCheck.met && failureReason
+                        ? ` (Locked — ${failureReason})`
+                        : ' (Unlocked)'}
+                    </>
+                  ) : (
+                    'Prerequisites: None'
+                  )
+                }
+                onCommit={(nextVal) =>
+                  onUpdateOverride(origin.id, {
+                    requires: parsePrerequisitesInput(nextVal),
+                  })
+                }
+              />
+            </div>
+          )}
+
+          {((origin.maxRank ?? 1) > 1 || canEditCard) && (
+            <div className="mt-1 text-xs">
+              <InlineEditField
+                testId={`edit-ranks-${origin.id}`}
+                value={formatRankEditValue(origin.maxRank, origin.rankLabels)}
+                fieldLabel="Ranks"
+                mode="text"
+                allowEmpty
+                placeholder="e.g., 3; Novice; Adept; Master"
+                displayClassName={
+                  (origin.maxRank ?? 1) > 1
+                    ? 'font-medium text-[#CA8A04]'
+                    : 'text-[#94A3B8]'
+                }
+                renderDisplay={() => {
+                  const maxRank = origin.maxRank ?? 1;
+                  const labels = origin.rankLabels ?? [];
+                  if (maxRank > 1) {
+                    return (
+                      <span>
+                        Ranks: {maxRank}
+                        {labels.length > 0 ? ` · ${labels.join(' / ')}` : ''}
+                      </span>
+                    );
+                  }
+                  return canEditCard ? (
+                    <span className="italic">Ranks: 1 — double-click to add ranks</span>
+                  ) : null;
+                }}
+                onCommit={(nextVal) => {
+                  const parsed = parseRankEditValue(nextVal);
+                  if (parsed) {
+                    onUpdateOverride(origin.id, parsed);
+                  }
+                }}
+              />
+            </div>
+          )}
 
           <div className="mt-1.5 text-sm leading-relaxed text-[#E5E7EB]">
             <InlineEditField
@@ -250,9 +383,13 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
               fieldLabel="Description"
               mode="textarea"
               block
-              renderDisplay={() => (
-                <CardDescription text={origin.summary} />
-              )}
+              renderDisplay={() =>
+                origin.summary ? (
+                  <CardDescription text={origin.summary} />
+                ) : canEditCard ? (
+                  <p className="italic text-[#64748B]">Double-click to add a description</p>
+                ) : null
+              }
               onCommit={(nextVal) =>
                 onUpdateOverride(origin.id, { description: nextVal })
               }
@@ -267,7 +404,18 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
         </div>
 
         <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#856414]/40 pt-3">
-          <div>
+          <div className="flex items-center gap-2">
+            {isCustomOrigin && onDeleteCustomEntry && canEditCard && (
+              <button
+                type="button"
+                onClick={() => onDeleteCustomEntry(origin.id)}
+                aria-label={`Delete custom origin ${origin.title}`}
+                className="inline-flex items-center gap-1 rounded border border-[#856414] px-2.5 py-1.5 text-[11px] font-medium text-[#CBD5E1] hover:border-[#FB923C] hover:text-[#FB923C]"
+              >
+                <Trash2 className="h-3 w-3" aria-hidden="true" />
+                <span>Delete</span>
+              </button>
+            )}
             {hasOverride && (
               <button
                 type="button"
@@ -320,7 +468,7 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
     eyebrow: 'Franchise Directory · World Origins',
     title: 'Franchise Origins Atlas',
     subtitle:
-      'Each franchise provides six world origins. Selecting an origin grants its world archetype and automatically unlocks matching codex prerequisites such as Kajira or Demigod.',
+      'Every Setting Franchise Universe automatically appears here as a folio. Selecting an origin grants its world archetype and unlocks matching codex prerequisites such as Kajira or Demigod.',
   });
 
   return (
@@ -369,7 +517,7 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
               />
               <span className="mt-1 block text-xs text-[#94A3B8]">
                 {maxOriginSlots === 1
-                  ? 'Take the Multiple Origins Meta Perk in Drawbacks Meta to unlock extra slots.'
+                  ? `Take the Multiple Origins Meta Perk in ${multiOriginChapterTitle} to unlock extra slots.`
                   : `You have ${maxOriginSlots} origin slots unlocked.`}
               </span>
             </div>
@@ -499,11 +647,11 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
                     </h3>
                   </div>
                   <span className="text-xs text-[#CA8A04]">
-                    {originList.length} origins
+                    {originList.length} {originList.length === 1 ? 'origin' : 'origins'}
                   </span>
                 </div>
 
-                {originList.length > 0 && (
+                {(originList.length > 0 || onAddCustomSectionEntry) && (
                   <div className="space-y-2.5">
                     <h4 className="text-xs font-semibold uppercase tracking-wider text-[#93C5FD]">
                       Origins
@@ -513,8 +661,18 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
                       gridClassName="grid grid-cols-1 gap-4 md:grid-cols-3"
                       items={originList.map((origin) => ({
                         id: origin.id,
-                        node: renderOriginItem(origin, franchise.name),
+                        node: renderOriginItem(origin, franchiseResolved.title),
                       }))}
+                      onQuickAdd={
+                        onAddCustomSectionEntry
+                          ? (index) =>
+                              setQuickAdd({
+                                franchiseId: franchise.id,
+                                franchiseName: franchiseResolved.title,
+                                index,
+                              })
+                          : undefined
+                      }
                     />
                   </div>
                 )}
@@ -523,6 +681,18 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
           })}
         </div>
       )}
+
+      <QuickAddChoiceModal
+        isOpen={quickAdd !== null}
+        defaultUniverse={quickAdd?.franchiseName ?? 'Universal'}
+        heading={
+          quickAdd
+            ? `Insert a custom origin into ${quickAdd.franchiseName} at position ${quickAdd.index + 1}.`
+            : ''
+        }
+        onClose={() => setQuickAdd(null)}
+        onCreate={handleQuickAddCreate}
+      />
     </div>
   );
 };

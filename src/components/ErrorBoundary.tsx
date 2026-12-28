@@ -20,26 +20,32 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
-    console.error('Unhandled render error:', error, info.componentStack);
+    if (import.meta.env.DEV) {
+      console.error('Unhandled render error:', error, info.componentStack);
+    }
   }
 
   render() {
     if (this.state.error) {
+      const errorMessage =
+        this.state.error.message?.trim() || String(this.state.error) || 'Unknown error';
       return (
-        <div className="flex min-h-screen items-center justify-center bg-slate-950 p-8 text-slate-100">
-          <div className="max-w-lg space-y-3 rounded-lg border border-red-800 bg-red-950/40 p-6">
-            <h1 className="text-xl font-semibold text-red-300">The Codex hit an unexpected error</h1>
-            <p className="text-sm text-slate-300">
+        <div className="flex min-h-screen items-center justify-center bg-[#060910] p-8 text-[#F3F4F6]">
+          <div className="max-w-lg space-y-3 rounded-lg border border-[#CA8A04] bg-[#0B0F19] p-6 shadow-2xl">
+            <h1 className="text-xl font-semibold text-[#FACC15]">
+              The Codex hit an unexpected error
+            </h1>
+            <p className="text-sm text-[#CBD5E1]">
               Your saved build is untouched. Reload the page to continue; if the problem persists,
               clear the saved build from the ledger sidebar.
             </p>
-            <pre className="max-h-40 overflow-auto rounded bg-slate-900 p-3 text-xs text-red-200">
-              {this.state.error.message}
+            <pre className="max-h-40 overflow-auto rounded border border-[#856414]/50 bg-black p-3 text-xs text-[#FB923C]">
+              {errorMessage}
             </pre>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="rounded bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-600"
+              className="rounded border border-[#FACC15] bg-[#1B2B5C] px-4 py-2 text-sm font-medium text-[#FACC15] hover:bg-[#1E3A8A]"
             >
               Reload
             </button>

@@ -23,6 +23,7 @@ export const StorageKeys = {
   OPEN_SECTIONS: 'multiverse_codex_open_sections_v1',
   LAST_BACKUP_META: 'multiverse_codex_last_backup_v1',
   RECOVERY_INDEX: 'multiverse_codex_recovery_index_v1',
+  PENDING_IMAGE_DELETES: 'multiverse_codex_pending_image_deletes_v1',
 } as const;
 
 export type StorageErrorListener = (key: string, error: unknown) => void;

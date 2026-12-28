@@ -24,6 +24,16 @@
   }
 }
 
+.codex-card-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
+}
+
+.codex-section-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 480px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

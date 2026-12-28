@@ -1,31 +1,63 @@
-import { readJson, StorageKeys, writeJson } from "./storage";
+import { readJson, readRaw, StorageKeys, writeJson } from "./storage";
 
 type CardOrderMap = Record<string, string[]>;
 
+let cardOrderCache: { raw: string | null; map: CardOrderMap } | null = null;
+let storageListenerAttached = false;
+
+function ensureStorageListener(): void {
+  if (storageListenerAttached || typeof window === "undefined") return;
+  storageListenerAttached = true;
+  window.addEventListener("storage", (event) => {
+    if (event.key === null || event.key === StorageKeys.CARD_ORDER) {
+      cardOrderCache = null;
+    }
+  });
+}
+
 function loadOrderMap(): CardOrderMap {
-  {
-    const parsed = readJson(StorageKeys.CARD_ORDER);
-    if (
-      typeof parsed !== "object" ||
-      parsed === null ||
-      Array.isArray(parsed)
-    ) {
-      return {};
-    }
-    const map: CardOrderMap = {};
-    for (const [key, value] of Object.entries(
-      parsed as Record<string, unknown>,
-    )) {
-      if (!Array.isArray(value)) continue;
-      map[key] = value.filter((id): id is string => typeof id === "string");
-    }
-    return map;
+  ensureStorageListener();
+  const raw = readRaw(StorageKeys.CARD_ORDER);
+  if (cardOrderCache !== null && cardOrderCache.raw === raw) {
+    return cardOrderCache.map;
   }
+  if (!raw) {
+    const empty: CardOrderMap = {};
+    cardOrderCache = { raw, map: empty };
+    return empty;
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    const empty: CardOrderMap = {};
+    cardOrderCache = { raw, map: empty };
+    return empty;
+  }
+  if (
+    typeof parsed !== "object" ||
+    parsed === null ||
+    Array.isArray(parsed)
+  ) {
+    const empty: CardOrderMap = {};
+    cardOrderCache = { raw, map: empty };
+    return empty;
+  }
+  const map: CardOrderMap = {};
+  for (const [key, value] of Object.entries(
+    parsed as Record<string, unknown>,
+  )) {
+    if (!Array.isArray(value)) continue;
+    map[key] = value.filter((id): id is string => typeof id === "string");
+  }
+  cardOrderCache = { raw, map };
+  return map;
 }
 
 function saveOrderMap(map: CardOrderMap): void {
   // Storage failures are reported centrally by the storage module.
-  writeJson(StorageKeys.CARD_ORDER, map);
+  const ok = writeJson(StorageKeys.CARD_ORDER, map);
+  cardOrderCache = ok ? { raw: JSON.stringify(map), map } : null;
 }
 
 export function loadCardOrder(orderKey: string): string[] {
@@ -33,7 +65,7 @@ export function loadCardOrder(orderKey: string): string[] {
 }
 
 export function saveCardOrder(orderKey: string, ids: string[]): void {
-  const map = loadOrderMap();
+  const map = { ...loadOrderMap() };
   if (ids.length === 0) {
     delete map[orderKey];
   } else {

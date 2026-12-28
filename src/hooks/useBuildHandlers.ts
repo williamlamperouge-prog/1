@@ -56,6 +56,7 @@ import { applyEditsSlice } from '../utils/editsHistory';
 import { createBackupEnvelope, normalizeEditsSliceRequires } from '../utils/backupEngine';
 import { saveSnapshot, writeLastBackupMeta } from '../utils/backupSnapshotStore';
 import { applyStateTombstones, applyTombstonesToGroups, withTombstones } from '../utils/tombstones';
+import { buildLiveFranchises } from '../utils/franchiseSync';
 import { DEFAULT_BUILD_STATE } from './useBuildPersistence';
 
 interface UseBuildHandlersOptions {
@@ -83,14 +84,25 @@ export function useBuildHandlers({
     [buildState.deletedIds]
   );
 
+  const liveFranchises = useMemo(
+    () =>
+      buildLiveFranchises(
+        FRANCHISE_ORIGINS,
+        buildState.customSectionEntries,
+        buildState.entryOverrides,
+        buildState.deletedIds
+      ),
+    [buildState.customSectionEntries, buildState.entryOverrides, buildState.deletedIds]
+  );
+
   const metrics = useMemo(
-    () => calculateBuildMetrics(buildState, liveGroups, FRANCHISE_ORIGINS),
-    [buildState, liveGroups]
+    () => calculateBuildMetrics(buildState, liveGroups, liveFranchises),
+    [buildState, liveGroups, liveFranchises]
   );
 
   const activeOriginHits = useMemo(
-    () => getActiveOriginHits(buildState, FRANCHISE_ORIGINS),
-    [buildState]
+    () => getActiveOriginHits(buildState, liveFranchises),
+    [buildState, liveFranchises]
   );
 
   const activeOriginLabel = useMemo(() => {
@@ -140,7 +152,7 @@ export function useBuildHandlers({
     if (rawScenario) {
       return applyScenarioOverride(rawScenario, buildState.entryOverrides).title;
     }
-    const originFound = findOriginById(id, FRANCHISE_ORIGINS, buildState.entryOverrides);
+    const originFound = findOriginById(id, liveFranchises, buildState.entryOverrides);
     if (originFound) return originFound.origin.title;
     return findSectionEntryById(id, buildState.entryOverrides)?.title ?? id;
   };
@@ -150,7 +162,7 @@ export function useBuildHandlers({
   };
 
   const handleToggleSectionEntry = (entryId: string) => {
-    const result = toggleSectionEntry(buildState, entryId, liveGroups, FRANCHISE_ORIGINS);
+    const result = toggleSectionEntry(buildState, entryId, liveGroups, liveFranchises);
     if (result.blockedReason) {
       setTransientNotice(result.blockedReason);
       return;
@@ -162,7 +174,7 @@ export function useBuildHandlers({
   };
 
   const handleClearPowersOrigin = () => {
-    const result = selectPowersOrigin(buildState, null, liveGroups, FRANCHISE_ORIGINS);
+    const result = selectPowersOrigin(buildState, null, liveGroups, liveFranchises);
     if (result.cascadedIds.length > 0) {
       setTransientNotice(`Dependent selection removed: ${result.cascadedIds.map(getTitleById).join(', ')}`);
     }
@@ -170,7 +182,7 @@ export function useBuildHandlers({
   };
 
   const handleToggleOption = (optionId: string) => {
-    const result = toggleOptionSelection(buildState, optionId, liveGroups, FRANCHISE_ORIGINS);
+    const result = toggleOptionSelection(buildState, optionId, liveGroups, liveFranchises);
     if (result.blockedReason) {
       setTransientNotice(result.blockedReason);
       return;
@@ -182,7 +194,7 @@ export function useBuildHandlers({
   };
 
   const handleTogglePower = (powerId: string) => {
-    const result = togglePowerSelection(buildState, powerId, liveGroups, FRANCHISE_ORIGINS);
+    const result = togglePowerSelection(buildState, powerId, liveGroups, liveFranchises);
     if (result.blockedReason) {
       setTransientNotice(result.blockedReason);
       return;
@@ -198,7 +210,7 @@ export function useBuildHandlers({
       buildState,
       modifierId,
       liveGroups,
-      FRANCHISE_ORIGINS
+      liveFranchises
     );
     if (next === buildState) {
       const mod = SETTING_MODIFIER_OPTIONS.find((m) => m.id === modifierId);
@@ -225,7 +237,7 @@ export function useBuildHandlers({
   };
 
   const handleSelectScenario = (scenarioId: string | null) => {
-    const next = selectScenario(buildState, scenarioId, liveGroups, FRANCHISE_ORIGINS);
+    const next = selectScenario(buildState, scenarioId, liveGroups, liveFranchises);
     if (next === buildState && scenarioId !== null) {
       const scen = SCENARIO_OPTIONS.find((s) => s.id === scenarioId);
       const label = scen ? applyScenarioOverride(scen, buildState.entryOverrides).title : scenarioId;
@@ -249,7 +261,7 @@ export function useBuildHandlers({
 
   const handleChangeRank = (optionId: string, rank: number) => {
     setBuildState((prev) =>
-      setOptionRank(prev, optionId, rank, liveGroups, FRANCHISE_ORIGINS)
+      setOptionRank(prev, optionId, rank, liveGroups, liveFranchises)
     );
   };
 
@@ -272,7 +284,7 @@ export function useBuildHandlers({
   };
 
   const handleSelectOrigin = (originId: string | null) => {
-    const result = selectOrigin(buildState, originId, liveGroups, FRANCHISE_ORIGINS);
+    const result = selectOrigin(buildState, originId, liveGroups, liveFranchises);
     if (result.blockedReason) {
       setTransientNotice(result.blockedReason);
       return;
@@ -294,7 +306,7 @@ export function useBuildHandlers({
       entryId,
       patch,
       liveGroups,
-      FRANCHISE_ORIGINS
+      liveFranchises
     );
     if (result.cascadedIds.length > 0) {
       setTransientNotice(
@@ -305,7 +317,7 @@ export function useBuildHandlers({
   };
 
   const handleClearEntryOverride = (entryId: string) => {
-    const result = clearEntryOverride(buildState, entryId, liveGroups, FRANCHISE_ORIGINS);
+    const result = clearEntryOverride(buildState, entryId, liveGroups, liveFranchises);
     if (result.cascadedIds.length > 0) {
       setTransientNotice(
         `Card edits reset; cleared dependent selections: ${result.cascadedIds.map(getTitleById).join(', ')}`
@@ -442,7 +454,7 @@ export function useBuildHandlers({
 
   const handleRemoveCustomGroup = (groupId: string) => {
     const removedGroup = buildState.customGroups.find((g) => g.id === groupId);
-    const result = removeCustomGroup(buildState, groupId, liveGroups, FRANCHISE_ORIGINS);
+    const result = removeCustomGroup(buildState, groupId, liveGroups, liveFranchises);
     if (result.cascadedIds.length > 0) {
       setTransientNotice(`Dependent selection removed: ${result.cascadedIds.map(getTitleById).join(', ')}`);
     }
@@ -460,7 +472,7 @@ export function useBuildHandlers({
       groupId,
       option,
       liveGroups,
-      FRANCHISE_ORIGINS
+      liveFranchises
     );
     if (result.cascadedIds.length > 0) {
       setTransientNotice(
@@ -479,7 +491,7 @@ export function useBuildHandlers({
       buildState,
       entry,
       liveGroups,
-      FRANCHISE_ORIGINS
+      liveFranchises
     );
     if (result.cascadedIds.length > 0) {
       setTransientNotice(
@@ -494,7 +506,7 @@ export function useBuildHandlers({
       buildState,
       entryId,
       liveGroups,
-      FRANCHISE_ORIGINS
+      liveFranchises
     );
     if (result.cascadedIds.length > 0) {
       setTransientNotice(`Dependent selection removed: ${result.cascadedIds.map(getTitleById).join(', ')}`);
@@ -535,7 +547,7 @@ export function useBuildHandlers({
       groupId,
       optionId,
       liveGroups,
-      FRANCHISE_ORIGINS
+      liveFranchises
     );
     if (result.cascadedIds.length > 0) {
       setTransientNotice(`Dependent selection removed: ${result.cascadedIds.map(getTitleById).join(', ')}`);
@@ -623,6 +635,7 @@ export function useBuildHandlers({
 
   return {
     liveGroups,
+    liveFranchises,
     mergedGroups,
     standaloneCustomGroups,
     metrics,

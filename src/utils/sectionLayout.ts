@@ -26,6 +26,8 @@ export const SECTION_ORDER_KEYS = {
   oop: 'sections:oop',
   setting: 'sections:setting',
   franchises: 'sections:franchises',
+  scenarios: 'sections:scenarios',
+  difficulties: 'sections:difficulties',
 } as const;
 
 export interface ResolvedSectionHeader {
@@ -55,7 +57,14 @@ export function resolveSectionHeader(
   };
 }
 
-export type CustomSectionScope = 'powers' | 'oop' | 'setting';
+export type CustomSectionScope =
+  | 'powers'
+  | 'oop'
+  | 'setting'
+  | 'franchises'
+  | 'compendium'
+  | 'scenario'
+  | 'difficulty';
 
 export interface CustomSectionRecord {
   id: string;
@@ -67,7 +76,7 @@ export interface CustomSectionRecord {
 export interface CustomSectionScopeConfig {
   overrideKeyPrefix: string;
   idPrefixes: readonly string[];
-  entrySection: 'powers' | 'setting';
+  entrySection: 'powers' | 'setting' | 'origin' | 'scenario' | 'difficulty' | 'meta';
   fallbackLabel: string;
   fallbackDescription: string;
 }
@@ -93,6 +102,34 @@ export const CUSTOM_SECTION_SCOPE_CONFIG: Record<CustomSectionScope, CustomSecti
     entrySection: 'setting',
     fallbackLabel: 'Custom Setting Section',
     fallbackDescription: 'Custom setting modifier section.',
+  },
+  franchises: {
+    overrideKeyPrefix: 'meta-franchise:',
+    idPrefixes: ['custom-fran-'],
+    entrySection: 'origin',
+    fallbackLabel: 'Custom Franchise',
+    fallbackDescription: 'Custom franchise origin folio.',
+  },
+  compendium: {
+    overrideKeyPrefix: 'meta-group:',
+    idPrefixes: ['custom-hub-', 'custom-grp-'],
+    entrySection: 'meta',
+    fallbackLabel: 'Custom Chapter',
+    fallbackDescription: 'Custom compendium chapter.',
+  },
+  scenario: {
+    overrideKeyPrefix: 'meta-section:scenario:',
+    idPrefixes: ['custom-scen-sec-'],
+    entrySection: 'scenario',
+    fallbackLabel: 'Custom Scenario Group',
+    fallbackDescription: 'Custom scenario timing section.',
+  },
+  difficulty: {
+    overrideKeyPrefix: 'meta-section:difficulty:',
+    idPrefixes: ['custom-diff-sec-'],
+    entrySection: 'difficulty',
+    fallbackLabel: 'Custom Difficulty Group',
+    fallbackDescription: 'Custom difficulty tier section.',
   },
 };
 
@@ -188,7 +225,15 @@ function loadAllCustomSections(): CustomSectionsMap {
     return {};
   }
   const out: CustomSectionsMap = {};
-  for (const scope of ['powers', 'oop', 'setting'] as const) {
+  for (const scope of [
+    'powers',
+    'oop',
+    'setting',
+    'franchises',
+    'compendium',
+    'scenario',
+    'difficulty',
+  ] as const) {
     const raw = (parsed as Record<string, unknown>)[scope];
     if (!Array.isArray(raw)) continue;
     out[scope] = raw

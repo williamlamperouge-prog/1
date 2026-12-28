@@ -69,6 +69,7 @@ export const InlineEditField: React.FC<InlineEditFieldProps> = ({
   useEffect(() => {
     if (!canEdit && isEditing) {
       setIsEditing(false);
+      setValidationError(null);
       setDraft(value);
     }
   }, [canEdit, isEditing, value]);
@@ -118,9 +119,8 @@ export const InlineEditField: React.FC<InlineEditFieldProps> = ({
       }
     }
     setValidationError(null);
-    const finalValue = allowEmpty ? trimmed : trimmed;
-    if (finalValue !== value.trim()) {
-      onCommit(finalValue);
+    if (trimmed !== value.trim()) {
+      onCommit(trimmed);
     }
     setIsEditing(false);
   };
@@ -135,6 +135,9 @@ export const InlineEditField: React.FC<InlineEditFieldProps> = ({
   const handleContainerBlur = (e: React.FocusEvent<HTMLDivElement>) => {
     const related = e.relatedTarget as Node | null;
     if (related && containerRef.current?.contains(related)) {
+      return;
+    }
+    if (!related && typeof document !== 'undefined' && !document.hasFocus()) {
       return;
     }
     commit();
@@ -168,6 +171,7 @@ export const InlineEditField: React.FC<InlineEditFieldProps> = ({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return;
               if (e.key === 'Escape') {
                 e.preventDefault();
                 cancel();
@@ -186,12 +190,16 @@ export const InlineEditField: React.FC<InlineEditFieldProps> = ({
             aria-label={`Edit ${fieldLabel}`}
             value={draft}
             onChange={(e) => {
+              if (cancelledRef.current) return;
               const nextVal = e.target.value;
               setDraft(nextVal);
-              onCommit(nextVal);
+              if (nextVal !== value) {
+                onCommit(nextVal);
+              }
               setIsEditing(false);
             }}
             onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return;
               if (e.key === 'Escape') {
                 e.preventDefault();
                 cancel();
@@ -217,6 +225,7 @@ export const InlineEditField: React.FC<InlineEditFieldProps> = ({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return;
               if (e.key === 'Escape') {
                 e.preventDefault();
                 cancel();

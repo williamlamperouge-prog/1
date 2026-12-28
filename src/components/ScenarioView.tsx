@@ -19,12 +19,26 @@ import {
   parsePrerequisitesInput,
   combineGroups,
 } from '../utils/cyoaEngine';
-import { insertCardIdAt } from '../utils/cardOrder';
-import { resolveSectionHeader, sectionOverrideKey } from '../utils/sectionLayout';
+import { insertCardIdAt, removeCardIdsFromOrder } from '../utils/cardOrder';
+import { applyTombstonesById } from '../utils/tombstones';
+import {
+  addCustomSection,
+  loadCustomSections,
+  makeCustomSectionId,
+  reconcileCustomSections,
+  removeCustomSection,
+  resolveSectionHeader,
+  SECTION_ORDER_KEYS,
+  sectionOverrideKey,
+  type CustomSectionRecord,
+} from '../utils/sectionLayout';
+import { CatalogSectionHeader } from './catalog/CatalogSectionHeader';
 import { CustomSectionEntryCard } from './CustomSectionEntryCard';
 import { InlineEditField } from './InlineEditField';
+import { InsertSectionStrip } from './InsertSectionStrip';
 import { CardDescription } from './CardDescription';
 import { QuickAddChoiceModal, type QuickAddDraft } from './QuickAddChoiceModal';
+import { QuickAddSectionModal, type QuickAddSectionDraft } from './QuickAddSectionModal';
 import { ReorderableCardGrid } from './ReorderableCardGrid';
 import { CardImageSlot } from './CardImageSlot';
 import {
@@ -71,7 +85,11 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
   onUpdateCustomSectionEntry,
 }) => {
   const [quickAddIndex, setQuickAddIndex] = useState<number | null>(null);
+  const [quickAddSectionIndex, setQuickAddSectionIndex] = useState<number | null>(null);
   const [lockFilter, setLockFilter] = useState<LockStateFilter>('all');
+  const [customSections, setCustomSections] = useState<CustomSectionRecord[]>(() =>
+    loadCustomSections('scenario')
+  );
   const allGroups = useMemo(
     () => combineGroups(groups, state.customGroups),
     [groups, state.customGroups],
@@ -79,6 +97,24 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
   const activeOrigin = getActiveOrigins(state, franchises);
   const entryIds = collectAllSelectedEntryIds(state);
+
+  const liveScenarios = useMemo(
+    () => applyTombstonesById(SCENARIO_OPTIONS, state.deletedIds),
+    [state.deletedIds]
+  );
+
+  const reconciledSections = useMemo<CustomSectionRecord[]>(
+    () =>
+      reconcileCustomSections({
+        scope: 'scenario',
+        localSections: customSections,
+        entryOverrides: state.entryOverrides,
+        customSectionEntries: state.customSectionEntries,
+        deletedIds: state.deletedIds,
+        builtInIds: [],
+      }),
+    [customSections, state.entryOverrides, state.customSectionEntries, state.deletedIds]
+  );
 
   const handleQuickAddCreate = (draft: QuickAddDraft) => {
     if (quickAddIndex === null) return;
@@ -88,17 +124,19 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
       section: 'scenario',
       title: draft.title,
       universe: draft.universe,
-      categoryLabel: 'Custom',
+      categoryLabel: draft.categoryLabel ?? 'Custom',
       cpDelta: draft.cpDelta,
       description: draft.description,
       isCustom: true,
     };
     if (draft.requires.length > 0) entry.requires = draft.requires;
+    if (draft.grantsTags && draft.grantsTags.length > 0) entry.grantsTags = draft.grantsTags;
+    if (draft.customInputLabel) entry.customInputLabel = draft.customInputLabel;
     onAddCustomSectionEntry?.(entry);
     insertCardIdAt(
       'section:scenario',
       [
-        ...SCENARIO_OPTIONS.map((s) => s.id),
+        ...liveScenarios.map((s) => s.id),
         ...state.customSectionEntries
           .filter((e) => e.section === 'scenario')
           .map((e) => e.id),
@@ -107,6 +145,34 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
       quickAddIndex
     );
     setQuickAddIndex(null);
+  };
+
+  const handleQuickAddSectionCreate = (draft: QuickAddSectionDraft) => {
+    if (quickAddSectionIndex === null) return;
+    const id = makeCustomSectionId('custom-scen-sec');
+    const description = draft.subtitle || 'Custom scenario section.';
+    const nextList = addCustomSection('scenario', {
+      id,
+      title: draft.title,
+      description,
+      isCustom: true,
+    });
+    setCustomSections(nextList);
+    onUpdateOverride(sectionOverrideKey(id), { title: draft.title, description });
+    insertCardIdAt(
+      SECTION_ORDER_KEYS.scenarios,
+      reconciledSections.map((s) => s.id),
+      id,
+      quickAddSectionIndex
+    );
+    setQuickAddSectionIndex(null);
+  };
+
+  const handleDeleteCustomSection = (id: string) => {
+    const nextList = removeCustomSection('scenario', id);
+    setCustomSections(nextList);
+    onClearOverride(sectionOverrideKey(id));
+    removeCardIdsFromOrder(SECTION_ORDER_KEYS.scenarios, [id]);
   };
 
   const scenarioHeaderKey = sectionOverrideKey('scenario');
@@ -122,51 +188,30 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
       aria-labelledby="scenario-module-heading"
       className="rounded-md border border-[#CA8A04] bg-[#060910] p-6"
     >
-      <div className="border-b border-[#856414]/50 pb-4">
-        <p className="text-xs font-medium uppercase tracking-widest text-[#CA8A04]">
-          <InlineEditField
-            testId="edit-section-eyebrow-scenario"
-            editScope="section"
-            value={scenarioHeader.eyebrow}
-            fieldLabel="Section Eyebrow"
-            mode="text"
-            allowEmpty
-            onCommit={(nextVal) => onUpdateOverride(scenarioHeaderKey, { universe: nextVal })}
+      <CatalogSectionHeader
+        headerKey={scenarioHeaderKey}
+        headingId="scenario-module-heading"
+        eyebrowTestId="edit-section-eyebrow-scenario"
+        titleTestId="edit-panel-title-scenario"
+        subtitleTestId="edit-panel-subtitle-scenario"
+        eyebrow={scenarioHeader.eyebrow}
+        title={scenarioHeader.title}
+        subtitle={scenarioHeader.subtitle}
+        onUpdateOverride={onUpdateOverride}
+        actions={
+          <LockStateFilterBar
+            value={lockFilter}
+            onChange={setLockFilter}
+            ariaLabel="Filter scenarios by lock state"
           />
-        </p>
-        <h2
-          id="scenario-module-heading"
-          className="font-display mt-1 text-3xl font-semibold text-[#FACC15]"
-        >
-          <InlineEditField
-            testId="edit-panel-title-scenario"
-            editScope="section"
-            value={scenarioHeader.title}
-            fieldLabel="Section Title"
-            mode="text"
-            inputClassName="font-display text-xl font-semibold text-[#FACC15]"
-            onCommit={(nextVal) => onUpdateOverride(scenarioHeaderKey, { title: nextVal })}
-          />
-        </h2>
-        <div className="mt-1 text-sm text-[#CBD5E1]">
-          <InlineEditField
-            testId="edit-panel-subtitle-scenario"
-            editScope="section"
-            value={scenarioHeader.subtitle}
-            fieldLabel="Section Subtitle"
-            mode="textarea"
-            allowEmpty
-            block
-            onCommit={(nextVal) => onUpdateOverride(scenarioHeaderKey, { description: nextVal })}
-          />
-        </div>
-      </div>
+        }
+      />
 
-      <div className="mt-4 flex flex-wrap items-center justify-end">
-        <LockStateFilterBar
-          value={lockFilter}
-          onChange={setLockFilter}
-          ariaLabel="Filter scenarios by lock state"
+      <div className="mt-4">
+        <InsertSectionStrip
+          ariaLabel="Insert a scenario section before scenarios"
+          label="Insert section here"
+          onInsert={() => setQuickAddSectionIndex(0)}
         />
       </div>
 
@@ -174,7 +219,7 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
         <ReorderableCardGrid
           orderKey="section:scenario"
           items={[
-            ...SCENARIO_OPTIONS.map((rawScenario) => {
+            ...liveScenarios.map((rawScenario) => {
               const scenario = applyScenarioOverride(rawScenario, state.entryOverrides);
               const isSelected = state.selectedScenarioId === scenario.id;
               const hasOverride = Boolean(state.entryOverrides?.[scenario.id]);
@@ -415,8 +460,10 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
                       missingRequirements={reqCheck.met ? [] : reqCheck.missing}
                       forbiddenRequirements={reqCheck.forbidden}
                       requirementSummary={reqCheck.summary}
+                      hasOverride={Boolean(state.entryOverrides?.[entry.id])}
                       onToggle={onToggleCustomEntry}
                       onDelete={onDeleteCustomEntry}
+                      onClearOverride={onClearOverride}
                       onUpdate={onUpdateCustomSectionEntry}
                     />
                   ),
@@ -429,6 +476,74 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
         />
       </div>
 
+      {reconciledSections.length > 0 && (
+        <div className="mt-6 space-y-4">
+          {reconciledSections.map((sec, idx) => {
+            const secKey = sectionOverrideKey(sec.id);
+            const resolved = resolveSectionHeader(state.entryOverrides, secKey, {
+              eyebrow: '',
+              title: sec.title,
+              subtitle: sec.description,
+            });
+            return (
+              <div
+                key={sec.id}
+                className="rounded-md border border-dashed border-[#856414] bg-black/60 p-4"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-display text-xl font-semibold text-[#FACC15]">
+                      <InlineEditField
+                        testId={`edit-scenario-sec-title-${sec.id}`}
+                        editScope="section"
+                        value={resolved.title}
+                        fieldLabel="Section Title"
+                        mode="text"
+                        onCommit={(nextVal) => onUpdateOverride(secKey, { title: nextVal })}
+                      />
+                    </h3>
+                    <div className="mt-0.5 text-xs text-[#CBD5E1]">
+                      <InlineEditField
+                        testId={`edit-scenario-sec-desc-${sec.id}`}
+                        editScope="section"
+                        value={resolved.subtitle}
+                        fieldLabel="Section Description"
+                        mode="textarea"
+                        allowEmpty
+                        block
+                        onCommit={(nextVal) => onUpdateOverride(secKey, { description: nextVal })}
+                      />
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteCustomSection(sec.id)}
+                    className="rounded border border-[#856414] px-2 py-0.5 text-[10px] font-medium text-[#CBD5E1] hover:border-[#FB923C] hover:text-[#FB923C]"
+                  >
+                    Remove Section
+                  </button>
+                </div>
+                <div className="mt-3">
+                  <InsertSectionStrip
+                    ariaLabel={`Insert a scenario section after ${resolved.title}`}
+                    label="Insert section here"
+                    onInsert={() => setQuickAddSectionIndex(idx + 1)}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="mt-4">
+        <InsertSectionStrip
+          ariaLabel="Insert a scenario section after scenarios"
+          label="Insert section here"
+          onInsert={() => setQuickAddSectionIndex(reconciledSections.length)}
+        />
+      </div>
+
       <QuickAddChoiceModal
         isOpen={quickAddIndex !== null}
         heading={
@@ -438,6 +553,20 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({
         }
         onClose={() => setQuickAddIndex(null)}
         onCreate={handleQuickAddCreate}
+      />
+
+      <QuickAddSectionModal
+        isOpen={quickAddSectionIndex !== null}
+        modalTitle="Insert Scenario Section"
+        heading={
+          quickAddSectionIndex !== null
+            ? `Insert a custom scenario section at position ${quickAddSectionIndex + 1}.`
+            : ''
+        }
+        titlePlaceholder="e.g., Alternate Timelines"
+        subtitlePlaceholder="Describe the scenarios in this section..."
+        onClose={() => setQuickAddSectionIndex(null)}
+        onCreate={handleQuickAddSectionCreate}
       />
     </section>
   );

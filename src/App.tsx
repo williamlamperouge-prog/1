@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
-import { FRANCHISE_ORIGINS } from './data/franchiseOrigins';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { CYOA_SECTIONS } from './data/sectionsCatalog';
 import type { SectionId } from './types/cyoa';
 import type { CompendiumFilters } from './utils/cyoaEngine';
@@ -18,11 +17,20 @@ import { ScenarioPanel } from './components/ScenarioView';
 import { PowersView } from './components/PowersView';
 import { SettingPanel } from './components/SettingView';
 import { FranchiseOriginsView } from './components/FranchiseOriginsView';
-import { CustomForgeView } from './components/CustomForgeView';
-import { ExportSheetModal } from './components/ExportSheetModal';
-import { EditsBackupModal } from './components/EditsBackupModal';
-import { IdRegistryModal } from './components/IdRegistryModal';
 import { BuildSummaryView } from './components/BuildSummaryView';
+
+const CustomForgeView = lazy(() =>
+  import('./components/CustomForgeView').then((m) => ({ default: m.CustomForgeView }))
+);
+const ExportSheetModal = lazy(() =>
+  import('./components/ExportSheetModal').then((m) => ({ default: m.ExportSheetModal }))
+);
+const EditsBackupModal = lazy(() =>
+  import('./components/EditsBackupModal').then((m) => ({ default: m.EditsBackupModal }))
+);
+const IdRegistryModal = lazy(() =>
+  import('./components/IdRegistryModal').then((m) => ({ default: m.IdRegistryModal }))
+);
 import { BuildLedgerSidebar } from './components/BuildLedgerSidebar';
 import { useCodexNotices, type NoticeState } from './hooks/useCodexNotices';
 import {
@@ -220,6 +228,7 @@ function AppShell({
 
   const {
     liveGroups,
+    liveFranchises,
     mergedGroups,
     standaloneCustomGroups,
     metrics,
@@ -233,7 +242,7 @@ function AppShell({
   const commonEntryProps = {
     state: buildState,
     groups: liveGroups,
-    franchises: FRANCHISE_ORIGINS,
+    franchises: liveFranchises,
     onToggleEntry: handlers.handleToggleSectionEntry,
     onToggleCustomEntry: handlers.handleToggleSectionEntry,
     onDeleteCustomEntry: handlers.handleDeleteCustomSectionEntry,
@@ -351,7 +360,7 @@ function AppShell({
                   >
                     <CompendiumView
                       groups={[customGroup]}
-                      franchises={FRANCHISE_ORIGINS}
+                      franchises={liveFranchises}
                       state={buildState}
                       filters={{
                         searchQuery: '',
@@ -395,7 +404,7 @@ function AppShell({
                     <DifficultySectionPanel
                       state={buildState}
                       groups={liveGroups}
-                      franchises={FRANCHISE_ORIGINS}
+                      franchises={liveFranchises}
                       onSelectDifficulty={handlers.handleSelectDifficulty}
                       onToggleCustomEntry={handlers.handleToggleSectionEntry}
                       onDeleteCustomEntry={handlers.handleDeleteCustomSectionEntry}
@@ -412,7 +421,7 @@ function AppShell({
                     <ScenarioPanel
                       state={buildState}
                       groups={liveGroups}
-                      franchises={FRANCHISE_ORIGINS}
+                      franchises={liveFranchises}
                       onSelectScenario={handlers.handleSelectScenario}
                       onToggleCustomEntry={handlers.handleToggleSectionEntry}
                       onDeleteCustomEntry={handlers.handleDeleteCustomSectionEntry}
@@ -438,13 +447,13 @@ function AppShell({
                       <div className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-[#CA8A04] bg-[#060910] p-5">
                         <div>
                           <p className="text-xs font-medium uppercase tracking-widest text-[#CA8A04]">
-                            Franchise Origins Atlas · 32 Worlds
+                            {`Franchise Origins Atlas · ${liveFranchises.length} Worlds`}
                           </p>
                           <h3 className="font-display mt-1 text-2xl font-semibold text-[#FACC15]">
                             {activeOriginLabel ?? 'Choose a Franchise Origin'}
                           </h3>
                           <p className="mt-1 text-xs text-[#CBD5E1]">
-                            {`Select your origin from ${FRANCHISE_ORIGINS.reduce((n, f) => n + f.origins.length, 0)} origins across ${FRANCHISE_ORIGINS.length} franchises.`}
+                            {`Select your origin from ${liveFranchises.reduce((n, f) => n + f.origins.length, 0)} origins across ${liveFranchises.length} franchises.`}
                           </p>
                         </div>
                         <div className="flex items-center gap-2">
@@ -471,12 +480,14 @@ function AppShell({
                       </div>
                     ) : (
                       <FranchiseOriginsView
-                        franchises={FRANCHISE_ORIGINS}
+                        franchises={liveFranchises}
                         state={buildState}
                         groups={liveGroups}
                         onSelectOrigin={(originId) => handlers.handleSelectOrigin(originId)}
                         onUpdateOverride={handlers.handleUpdateEntryOverride}
                         onClearOverride={handlers.handleClearEntryOverride}
+                        onAddCustomSectionEntry={handlers.handleCreateCustomSectionEntry}
+                        onDeleteCustomEntry={handlers.handleDeleteCustomSectionEntry}
                       />
                     )}
                   </div>
@@ -492,7 +503,7 @@ function AppShell({
                     )}
                     <CompendiumView
                       groups={liveGroups}
-                      franchises={FRANCHISE_ORIGINS}
+                      franchises={liveFranchises}
                       state={buildState}
                       filters={filters}
                       headingOverride={
@@ -548,7 +559,7 @@ function AppShell({
                   <div id="section-anchor-powers" className="scroll-mt-20">
                     <PowersView
                       groups={liveGroups}
-                      franchises={FRANCHISE_ORIGINS}
+                      franchises={liveFranchises}
                       state={buildState}
                       onTogglePower={handlers.handleTogglePower}
                       onToggleOption={handlers.handleToggleOption}
@@ -622,7 +633,7 @@ function AppShell({
                     <SettingPanel
                       state={buildState}
                       groups={liveGroups}
-                      franchises={FRANCHISE_ORIGINS}
+                      franchises={liveFranchises}
                       activeOriginLabel={activeOriginLabel}
                       onToggleSettingModifier={handlers.handleToggleSettingModifier}
                       onToggleCustomEntry={handlers.handleToggleSectionEntry}
@@ -650,28 +661,36 @@ function AppShell({
             )}
 
             {activeWorkspace === 'forge' && (
-              <CustomForgeView
-                baseGroups={mergedGroups}
-                customGroups={standaloneCustomGroups}
-                customSectionEntries={buildState.customSectionEntries}
-                onAddCustomOption={handlers.handleAddCustomOption}
-                onAddCustomGroup={handlers.handleAddCustomGroup}
-                onRemoveCustomGroup={handlers.handleRemoveCustomGroup}
-                onUpdateCustomOption={handlers.handleUpdateCustomOption}
-                onDeleteCustomOption={handlers.handleDeleteCustomOption}
-                onCreateCustomSectionEntry={handlers.handleCreateCustomSectionEntry}
-                onUpdateCustomSectionEntry={handlers.handleUpdateCustomSectionEntry}
-                onDeleteCustomSectionEntry={handlers.handleDeleteCustomSectionEntry}
-                onMoveCustomOption={handlers.handleMoveCustomOption}
-                onMoveCustomSectionEntry={handlers.handleMoveCustomSectionEntry}
-              />
+              <Suspense
+                fallback={
+                  <div className="rounded-md border border-[#856414]/60 bg-[#060910] p-8 text-center text-xs text-[#CBD5E1]">
+                    Loading Custom Forge...
+                  </div>
+                }
+              >
+                <CustomForgeView
+                  baseGroups={mergedGroups}
+                  customGroups={standaloneCustomGroups}
+                  customSectionEntries={buildState.customSectionEntries}
+                  onAddCustomOption={handlers.handleAddCustomOption}
+                  onAddCustomGroup={handlers.handleAddCustomGroup}
+                  onRemoveCustomGroup={handlers.handleRemoveCustomGroup}
+                  onUpdateCustomOption={handlers.handleUpdateCustomOption}
+                  onDeleteCustomOption={handlers.handleDeleteCustomOption}
+                  onCreateCustomSectionEntry={handlers.handleCreateCustomSectionEntry}
+                  onUpdateCustomSectionEntry={handlers.handleUpdateCustomSectionEntry}
+                  onDeleteCustomSectionEntry={handlers.handleDeleteCustomSectionEntry}
+                  onMoveCustomOption={handlers.handleMoveCustomOption}
+                  onMoveCustomSectionEntry={handlers.handleMoveCustomSectionEntry}
+                />
+              </Suspense>
             )}
 
             {activeWorkspace === 'summary' && (
               <BuildSummaryView
                 state={buildState}
                 groups={liveGroups}
-                franchises={FRANCHISE_ORIGINS}
+                franchises={liveFranchises}
                 metrics={metrics}
                 onRemoveOption={handlers.handleToggleOption}
                 onRemovePower={handlers.handleTogglePower}
@@ -692,7 +711,7 @@ function AppShell({
                 <BuildLedgerSidebar
                   state={buildState}
                   groups={liveGroups}
-                  franchises={FRANCHISE_ORIGINS}
+                  franchises={liveFranchises}
                   metrics={metrics}
                   onRemoveOption={handlers.handleToggleOption}
                   onRemovePower={handlers.handleTogglePower}
@@ -750,39 +769,42 @@ function AppShell({
         </div>
       </div>
 
-      {exportOpen && (
-        <ExportSheetModal
-          isOpen={exportOpen}
-          state={buildState}
-          groups={liveGroups}
-          franchises={FRANCHISE_ORIGINS}
-          onClose={() => setExportOpen(false)}
-          onImportState={handlers.handleImportBuildState}
-        />
-      )}
+      <Suspense fallback={null}>
+        {exportOpen && (
+          <ExportSheetModal
+            isOpen={exportOpen}
+            state={buildState}
+            groups={liveGroups}
+            franchises={liveFranchises}
+            onClose={() => setExportOpen(false)}
+            onImportState={handlers.handleImportBuildState}
+          />
+        )}
 
-      {backupOpen && (
-        <EditsBackupModal
-          isOpen={backupOpen}
-          slice={editsSlice}
-          buildState={buildState}
-          onImport={handlers.handleImportEditsSlice}
-          onApplyBackup={handlers.handleApplyBackupState}
-          onClose={() => setBackupOpen(false)}
-        />
-      )}
+        {backupOpen && (
+          <EditsBackupModal
+            isOpen={backupOpen}
+            slice={editsSlice}
+            buildState={buildState}
+            onImport={handlers.handleImportEditsSlice}
+            onApplyBackup={handlers.handleApplyBackupState}
+            onClose={() => setBackupOpen(false)}
+          />
+        )}
 
-      {idModalMode !== null && (
-        <IdRegistryModal
-          isOpen={idModalMode !== null}
-          mode={idModalMode}
-          state={buildState}
-          groups={liveGroups}
-          onClose={() => setIdModalMode(null)}
-          onRenameCustomSectionEntry={handlers.handleRenameCustomSectionEntry}
-          onRenameCustomOption={handlers.handleRenameCustomOption}
-        />
-      )}
+        {idModalMode !== null && (
+          <IdRegistryModal
+            isOpen={idModalMode !== null}
+            mode={idModalMode}
+            state={buildState}
+            groups={liveGroups}
+            franchises={liveFranchises}
+            onClose={() => setIdModalMode(null)}
+            onRenameCustomSectionEntry={handlers.handleRenameCustomSectionEntry}
+            onRenameCustomOption={handlers.handleRenameCustomOption}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

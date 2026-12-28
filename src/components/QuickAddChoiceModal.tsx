@@ -9,11 +9,16 @@ export interface QuickAddDraft {
   cpDelta: number;
   requires: string[];
   description: string;
+  categoryLabel?: string;
+  grantsTags?: string[];
+  customInputLabel?: string;
 }
 
 interface QuickAddChoiceModalProps {
   isOpen: boolean;
   heading: string;
+  defaultUniverse?: string;
+  defaultCategoryLabel?: string;
   onClose: () => void;
   onCreate: (draft: QuickAddDraft) => void;
 }
@@ -21,13 +26,18 @@ interface QuickAddChoiceModalProps {
 export const QuickAddChoiceModal: React.FC<QuickAddChoiceModalProps> = ({
   isOpen,
   heading,
+  defaultUniverse = "Universal",
+  defaultCategoryLabel = "",
   onClose,
   onCreate,
 }) => {
   const [title, setTitle] = useState("");
-  const [universe, setUniverse] = useState("Universal");
+  const [universe, setUniverse] = useState(defaultUniverse);
   const [cpDelta, setCpDelta] = useState("0");
+  const [categoryLabel, setCategoryLabel] = useState(defaultCategoryLabel);
   const [requires, setRequires] = useState("");
+  const [grantsTags, setGrantsTags] = useState("");
+  const [customInputLabel, setCustomInputLabel] = useState("");
   const [description, setDescription] = useState("");
   const [error, setError] = useState<string | null>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
@@ -35,13 +45,16 @@ export const QuickAddChoiceModal: React.FC<QuickAddChoiceModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setTitle("");
-      setUniverse("Universal");
+      setUniverse(defaultUniverse);
       setCpDelta("0");
+      setCategoryLabel(defaultCategoryLabel);
       setRequires("");
+      setGrantsTags("");
+      setCustomInputLabel("");
       setDescription("");
       setError(null);
     }
-  }, [isOpen]);
+  }, [isOpen, defaultUniverse, defaultCategoryLabel]);
 
   if (!isOpen) return null;
 
@@ -58,13 +71,20 @@ export const QuickAddChoiceModal: React.FC<QuickAddChoiceModalProps> = ({
       );
       return;
     }
-    onCreate({
+    const trimmedTag = categoryLabel.trim();
+    const parsedGrants = parsePrerequisitesInput(grantsTags);
+    const trimmedCustomInput = customInputLabel.trim();
+    const draft: QuickAddDraft = {
       title: trimmedTitle,
       universe: universe.trim() || "Universal",
       cpDelta: parsedCp,
       requires: parsePrerequisitesInput(requires),
       description: description.trim(),
-    });
+    };
+    if (trimmedTag) draft.categoryLabel = trimmedTag;
+    if (parsedGrants.length > 0) draft.grantsTags = parsedGrants;
+    if (trimmedCustomInput) draft.customInputLabel = trimmedCustomInput;
+    onCreate(draft);
   };
 
   return (
@@ -149,6 +169,41 @@ export const QuickAddChoiceModal: React.FC<QuickAddChoiceModalProps> = ({
             </div>
           </div>
 
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label
+                htmlFor="quick-add-tag"
+                className="block text-xs font-medium text-[#CBD5E1]"
+              >
+                Tag / Category
+              </label>
+              <input
+                id="quick-add-tag"
+                type="text"
+                value={categoryLabel}
+                onChange={(e) => setCategoryLabel(e.target.value)}
+                placeholder="e.g., Social, Physical, Custom"
+                className="mt-1.5 w-full rounded border border-[#856414] bg-[#0B0F19] px-3 py-2 text-sm text-[#F3F4F6] placeholder:text-[#64748B] focus:border-[#FACC15] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="quick-add-custom-input"
+                className="block text-xs font-medium text-[#CBD5E1]"
+              >
+                Player Note Label
+              </label>
+              <input
+                id="quick-add-custom-input"
+                type="text"
+                value={customInputLabel}
+                onChange={(e) => setCustomInputLabel(e.target.value)}
+                placeholder="Optional prompt when selected"
+                className="mt-1.5 w-full rounded border border-[#856414] bg-[#0B0F19] px-3 py-2 text-sm text-[#F3F4F6] placeholder:text-[#64748B] focus:border-[#FACC15] focus:outline-none"
+              />
+            </div>
+          </div>
+
           <div>
             <label
               htmlFor="quick-add-requires"
@@ -162,6 +217,23 @@ export const QuickAddChoiceModal: React.FC<QuickAddChoiceModalProps> = ({
               value={requires}
               onChange={(e) => setRequires(e.target.value)}
               placeholder="Comma-separated (empty = none)"
+              className="mt-1.5 w-full rounded border border-[#856414] bg-[#0B0F19] px-3 py-2 text-sm text-[#F3F4F6] placeholder:text-[#64748B] focus:border-[#FACC15] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="quick-add-grants"
+              className="block text-xs font-medium text-[#CBD5E1]"
+            >
+              Grants Tags
+            </label>
+            <input
+              id="quick-add-grants"
+              type="text"
+              value={grantsTags}
+              onChange={(e) => setGrantsTags(e.target.value)}
+              placeholder="Comma-separated prerequisite tags granted"
               className="mt-1.5 w-full rounded border border-[#856414] bg-[#0B0F19] px-3 py-2 text-sm text-[#F3F4F6] placeholder:text-[#64748B] focus:border-[#FACC15] focus:outline-none"
             />
           </div>

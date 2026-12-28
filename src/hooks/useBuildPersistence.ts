@@ -508,9 +508,32 @@ export function useBuildPersistence({
     JSON.stringify(extractEditsSlice(initialLoad.nextState))
   );
   const lastAttemptedEditsRef = useRef<string>(lastSavedEditsRef.current);
+  const cachedEditsPayloadRef = useRef<string>(lastSavedEditsRef.current);
+  const cachedEditsBytesRef = useRef<number>(
+    typeof TextEncoder !== 'undefined'
+      ? new TextEncoder().encode(lastSavedEditsRef.current).length
+      : lastSavedEditsRef.current.length
+  );
+  const cachedEditsSlicesRef = useRef({
+    entryOverrides: initialLoad.nextState.entryOverrides,
+    customGroups: initialLoad.nextState.customGroups,
+    customSectionEntries: initialLoad.nextState.customSectionEntries,
+    deletedIds: initialLoad.nextState.deletedIds,
+  });
+  const cachedFullStateRef = useRef<BuildState>(initialLoad.nextState);
+  const editsDirtySinceSaveRef = useRef<boolean>(false);
 
   useEffect(() => {
     buildStateRef.current = buildState;
+    const prev = cachedEditsSlicesRef.current;
+    if (
+      prev.entryOverrides !== buildState.entryOverrides ||
+      prev.customGroups !== buildState.customGroups ||
+      prev.customSectionEntries !== buildState.customSectionEntries ||
+      prev.deletedIds !== buildState.deletedIds
+    ) {
+      editsDirtySinceSaveRef.current = true;
+    }
   }, [buildState]);
 
   const resolveConflictMerge = useCallback(() => {
@@ -584,13 +607,23 @@ export function useBuildPersistence({
         needsEndpointFlushRef.current = true;
         return;
       }
-      const payload = JSON.stringify({
-        entryOverrides: state.entryOverrides ?? {},
+      const editsKey =
+        editsDirtySinceSaveRef.current
+          ? JSON.stringify(extractEditsSlice(state))
+          : cachedEditsPayloadRef.current;
+      const payload = editsKey;
+      cachedEditsPayloadRef.current = payload;
+      cachedEditsBytesRef.current =
+        typeof TextEncoder !== 'undefined'
+          ? new TextEncoder().encode(payload).length
+          : payload.length;
+      cachedEditsSlicesRef.current = {
+        entryOverrides: state.entryOverrides,
         customGroups: state.customGroups,
         customSectionEntries: state.customSectionEntries,
-        deletedIds: state.deletedIds ?? [],
-      });
-      const editsKey = JSON.stringify(extractEditsSlice(state));
+        deletedIds: state.deletedIds,
+      };
+      editsDirtySinceSaveRef.current = false;
       fetch('/__codex-save', {
         method: 'POST',
         headers: withCodexWriteTokenHeader({ 'Content-Type': 'application/json' }),
@@ -652,8 +685,25 @@ export function useBuildPersistence({
         schemaVersion: PERSISTED_SCHEMA_VERSION,
         ...state,
       });
-      if (saved) removeKey(StorageKeys.UNSAVED_CHANGES);
-      const editsKey = JSON.stringify(extractEditsSlice(state));
+      if (saved) {
+        removeKey(StorageKeys.UNSAVED_CHANGES);
+        cachedFullStateRef.current = state;
+      }
+      const editsKey = editsDirtySinceSaveRef.current
+        ? JSON.stringify(extractEditsSlice(state))
+        : cachedEditsPayloadRef.current;
+      cachedEditsPayloadRef.current = editsKey;
+      cachedEditsBytesRef.current =
+        typeof TextEncoder !== 'undefined'
+          ? new TextEncoder().encode(editsKey).length
+          : editsKey.length;
+      cachedEditsSlicesRef.current = {
+        entryOverrides: state.entryOverrides,
+        customGroups: state.customGroups,
+        customSectionEntries: state.customSectionEntries,
+        deletedIds: state.deletedIds,
+      };
+      editsDirtySinceSaveRef.current = false;
       if (editsKey === lastAttemptedEditsRef.current) return;
       lastAttemptedEditsRef.current = editsKey;
       devRetryAttemptRef.current = 0;
@@ -723,27 +773,47 @@ export function useBuildPersistence({
       if (flushedOnCloseRef.current) return;
       flushedOnCloseRef.current = true;
       const state = buildStateRef.current;
-      writeRaw(StorageKeys.UNSAVED_CHANGES, '1');
-      const saved = writeJson(STORAGE_KEY, {
-        schemaVersion: PERSISTED_SCHEMA_VERSION,
-        ...state,
-      });
-      if (saved) removeKey(StorageKeys.UNSAVED_CHANGES);
+      if (state !== cachedFullStateRef.current) {
+        writeRaw(StorageKeys.UNSAVED_CHANGES, '1');
+        const saved = writeJson(STORAGE_KEY, {
+          schemaVersion: PERSISTED_SCHEMA_VERSION,
+          ...state,
+        });
+        if (saved) {
+          removeKey(StorageKeys.UNSAVED_CHANGES);
+          cachedFullStateRef.current = state;
+        }
+      }
       if (saveEndpointUnavailable.current || staticHostConfirmedRef.current) return;
-      const editsSlice = extractEditsSlice(state);
-      const editsKey = JSON.stringify(editsSlice);
-      const hasPendingEdits = editsKey !== lastSavedEditsRef.current || needsEndpointFlushRef.current;
+      // Avoid synchronous JSON.stringify on large catalogs during unload by using
+      // the precomputed payload & byte size cached during debounced saves.
+      const hasPendingEdits =
+        editsDirtySinceSaveRef.current ||
+        cachedEditsPayloadRef.current !== lastSavedEditsRef.current ||
+        needsEndpointFlushRef.current;
       if (!hasPendingEdits) {
         if (!import.meta.env.DEV && typeof navigator.sendBeacon === 'function') {
           navigator.sendBeacon('/__codex-shutdown');
         }
         return;
       }
-      const payload = JSON.stringify(editsSlice);
-      const payloadBytes =
-        typeof TextEncoder !== 'undefined'
-          ? new TextEncoder().encode(payload).length
-          : payload.length;
+      if (editsDirtySinceSaveRef.current) {
+        const serialized = JSON.stringify(extractEditsSlice(state));
+        cachedEditsPayloadRef.current = serialized;
+        cachedEditsBytesRef.current =
+          typeof TextEncoder !== 'undefined'
+            ? new TextEncoder().encode(serialized).length
+            : serialized.length;
+        cachedEditsSlicesRef.current = {
+          entryOverrides: state.entryOverrides,
+          customGroups: state.customGroups,
+          customSectionEntries: state.customSectionEntries,
+          deletedIds: state.deletedIds,
+        };
+        editsDirtySinceSaveRef.current = false;
+      }
+      const payload = cachedEditsPayloadRef.current;
+      const payloadBytes = cachedEditsBytesRef.current;
       try {
         // sendBeacon cannot attach custom headers like x-codex-write-token and
         // silently fails over ~64 KB; use fetch(keepalive) whenever a session
@@ -763,13 +833,7 @@ export function useBuildPersistence({
             body: payload,
             keepalive: true,
           }).catch(() => {
-            fetch('/__codex-save', {
-              method: 'POST',
-              headers,
-              body: payload,
-            }).catch(() => {
-              // Best effort only; localStorage already holds the edits.
-            });
+            // Best effort only; localStorage already holds the edits.
           });
         }
         if (!import.meta.env.DEV) {
@@ -808,6 +872,7 @@ export function useBuildPersistence({
     let stopped = false;
     const timer = setInterval(() => {
       if (stopped) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       fetch('/__codex-ping')
         .then((res) => {
           if (res.ok) {
@@ -840,10 +905,15 @@ export function useBuildPersistence({
     if (readRaw(StorageKeys.SIDECAR_MIGRATED) === 'done') return;
     let cancelled = false;
     fetch('codex-edits.json')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
+      .then((res) => {
+        if (res.status === 404 || res.status === 405) return { done: true, data: null };
+        if (!res.ok) return { done: false, data: null };
+        return res.json().then((data) => ({ done: true, data }));
+      })
+      .then((result) => {
         if (cancelled) return;
-        writeRaw(StorageKeys.SIDECAR_MIGRATED, 'done');
+        if (result.done) writeRaw(StorageKeys.SIDECAR_MIGRATED, 'done');
+        const data = result.data;
         if (!data) return;
         setBuildState((prev) => {
           const report = mergeLegacySidecarEdits(prev, data);
@@ -858,7 +928,7 @@ export function useBuildPersistence({
         });
       })
       .catch(() => {
-        writeRaw(StorageKeys.SIDECAR_MIGRATED, 'done');
+        // Leave migration flag unset on transient network failures so it can retry later.
       });
     return () => {
       cancelled = true;
@@ -867,12 +937,42 @@ export function useBuildPersistence({
   }, []);
 
   useEffect(() => {
+    const stableSerialize = (value: unknown): string => {
+      if (Array.isArray(value)) {
+        return '[' + value.map(stableSerialize).join(',') + ']';
+      }
+      if (value && typeof value === 'object') {
+        const record = value as Record<string, unknown>;
+        return (
+          '{' +
+          Object.keys(record)
+            .sort()
+            .map((k) => JSON.stringify(k) + ':' + stableSerialize(record[k]))
+            .join(',') +
+          '}'
+        );
+      }
+      return JSON.stringify(value);
+    };
     const onStorage = (event: StorageEvent) => {
       if (event.key !== STORAGE_KEY || !event.newValue) return;
       const incoming = parseBuildStateJson(event.newValue);
       if (incoming === 'corrupt' || incoming === 'future') return;
       const current = buildStateRef.current;
-      if (JSON.stringify(incoming) === JSON.stringify(current)) return;
+      const quickMismatch =
+        incoming.characterName !== current.characterName ||
+        incoming.startingBudget !== current.startingBudget ||
+        incoming.selectedOriginId !== current.selectedOriginId ||
+        incoming.selectedPowersOriginId !== current.selectedPowersOriginId ||
+        incoming.selectedScenarioId !== current.selectedScenarioId ||
+        incoming.selectedDifficultyId !== current.selectedDifficultyId ||
+        (incoming.deletedIds?.length ?? 0) !== (current.deletedIds?.length ?? 0) ||
+        incoming.customGroups.length !== current.customGroups.length ||
+        incoming.customSectionEntries.length !== current.customSectionEntries.length ||
+        incoming.selectedOptionIds.length !== current.selectedOptionIds.length ||
+        incoming.selectedPowerIds.length !== current.selectedPowerIds.length ||
+        incoming.selectedSettingModifierIds.length !== current.selectedSettingModifierIds.length;
+      if (!quickMismatch && stableSerialize(incoming) === stableSerialize(current)) return;
       const diff = detectFileEditsConflict(current, incoming);
       setPendingConflict({
         source: 'tab',

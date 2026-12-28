@@ -21,6 +21,7 @@ export const SettingsMenu: React.FC<SettingsMenuProps> = ({
 }) => {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const {
     textScale,
     showEditor,
@@ -58,7 +59,11 @@ export const SettingsMenu: React.FC<SettingsMenuProps> = ({
       }
     };
     const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('keydown', handleEscape);
@@ -71,9 +76,11 @@ export const SettingsMenu: React.FC<SettingsMenuProps> = ({
   return (
     <div ref={containerRef} className="relative shrink-0">
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
+        aria-controls={open ? 'settings-popover-panel' : undefined}
         aria-haspopup="menu"
         aria-label="Open settings menu"
         className={`inline-flex items-center gap-1.5 rounded border px-3 py-2 text-xs font-semibold tracking-wide transition-colors duration-150 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15] ${
@@ -92,9 +99,10 @@ export const SettingsMenu: React.FC<SettingsMenuProps> = ({
 
       {open && (
         <div
+          id="settings-popover-panel"
           role="menu"
           aria-label="Settings"
-          className="absolute left-0 top-full z-50 mt-2 w-72 rounded-md border border-[#CA8A04] bg-[#060910] p-3 shadow-2xl"
+          className="absolute left-0 top-full z-50 mt-2 max-h-[calc(100vh-5rem)] w-72 overflow-y-auto rounded-md border border-[#CA8A04] bg-[#060910] p-3 shadow-2xl"
         >
           <button
             type="button"

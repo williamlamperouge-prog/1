@@ -1,16 +1,18 @@
 import React from 'react';
-import { Check, Lock, Trash2 } from 'lucide-react';
+import { Check, Lock, RotateCcw, Trash2 } from 'lucide-react';
 import type { SectionEntryOption } from '../types/cyoa';
-import { formatCpDelta } from '../utils/cyoaEngine';
+import { formatCpDelta, parsePrerequisitesInput } from '../utils/cyoaEngine';
 import {
   CardCpField,
   CardDescriptionField,
   CardPrerequisitesField,
+  CardTagField,
   CardTitleField,
   CardUniverseField,
 } from './EditableCardFields';
+import { InlineEditField } from './InlineEditField';
 import { CardImageSlot } from './CardImageSlot';
-import { useUiPreferences } from './UiPreferences';
+import { useCardUiPreferences } from './UiPreferences';
 import { formatRequirementFailure } from '../utils/prereqLogic';
 
 interface CustomSectionEntryCardProps {
@@ -19,37 +21,48 @@ interface CustomSectionEntryCardProps {
   missingRequirements: string[] | null;
   forbiddenRequirements?: string[];
   requirementSummary?: string;
+  customValue?: string;
+  hasOverride?: boolean;
   onToggle: (entryId: string) => void;
   onDelete: (entryId: string) => void;
+  onChangeCustomInput?: (entryId: string, value: string) => void;
+  onClearOverride?: (entryId: string) => void;
   /** When set, the card's fields become double-click editable (custom entries only). */
   onUpdate?: (entry: SectionEntryOption) => void;
 }
 
-export const CustomSectionEntryCard: React.FC<CustomSectionEntryCardProps> = ({
+export const CustomSectionEntryCard: React.FC<CustomSectionEntryCardProps> = React.memo(({
   entry,
   isSelected,
   missingRequirements,
   forbiddenRequirements = [],
   requirementSummary,
+  customValue = '',
+  hasOverride = false,
   onToggle,
   onDelete,
+  onChangeCustomInput,
+  onClearOverride,
   onUpdate,
 }) => {
-  const { showEditor, showPrerequisites, lockCardEditing } = useUiPreferences();
+  const { showEditor, showPrerequisites, lockCardEditing } = useCardUiPreferences();
   const canEditCard = showEditor && !lockCardEditing;
   const locked =
     (missingRequirements !== null && missingRequirements.length > 0) ||
     forbiddenRequirements.length > 0;
-  const failureReason = formatRequirementFailure({
-    missing: missingRequirements ?? [],
-    forbidden: forbiddenRequirements,
-    summary: requirementSummary,
-  });
+  const failureReason = locked
+    ? formatRequirementFailure({
+        missing: missingRequirements ?? [],
+        forbidden: forbiddenRequirements,
+        summary: requirementSummary,
+      })
+    : '';
   const isDifficulty = entry.section === 'difficulty';
   const cpLabel = isDifficulty
     ? `${entry.cpDelta} Start CP`
     : formatCpDelta(entry.cpDelta);
-  const editable = Boolean(onUpdate);
+  const editable = Boolean(onUpdate) && canEditCard;
+  const grantsValue = (entry.grantsTags ?? []).join(', ');
 
   const update = (patch: Partial<SectionEntryOption>) => {
     onUpdate?.({ ...entry, ...patch });
@@ -58,7 +71,7 @@ export const CustomSectionEntryCard: React.FC<CustomSectionEntryCardProps> = ({
   return (
     <article
       data-testid={`custom-entry-card-${entry.id}`}
-      className={`flex flex-col justify-between rounded-md border p-5 transition-colors ${
+      className={`codex-card-cv flex flex-col justify-between rounded-md border p-5 transition-colors ${
         isSelected
           ? 'border-[#FACC15] bg-[#1B2B5C]'
           : locked
@@ -84,7 +97,12 @@ export const CustomSectionEntryCard: React.FC<CustomSectionEntryCardProps> = ({
             />
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               <span aria-hidden="true">·</span>
-              <span>{entry.categoryLabel}</span>
+              <CardTagField
+                testId={`edit-custom-tag-${entry.id}`}
+                value={entry.categoryLabel}
+                editable={editable}
+                onCommit={(nextVal) => update({ categoryLabel: nextVal })}
+              />
             </span>
             {entry.category && (
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
@@ -123,6 +141,35 @@ export const CustomSectionEntryCard: React.FC<CustomSectionEntryCardProps> = ({
           />
         </h3>
 
+        {(grantsValue || editable) && (
+          <div className="mt-1 text-xs">
+            {editable ? (
+              <InlineEditField
+                testId={`edit-custom-grants-${entry.id}`}
+                value={grantsValue}
+                fieldLabel="Grants Tags"
+                mode="text"
+                allowEmpty
+                placeholder="Comma-separated tags granted"
+                displayClassName={grantsValue ? 'font-medium text-[#FDE047]' : 'text-[#94A3B8]'}
+                renderDisplay={() =>
+                  grantsValue
+                    ? `Grants prerequisite tags: ${grantsValue}`
+                    : 'Grants tags: None'
+                }
+                onCommit={(nextVal) => {
+                  const parsed = parsePrerequisitesInput(nextVal);
+                  update({ grantsTags: parsed.length > 0 ? parsed : undefined });
+                }}
+              />
+            ) : (
+              <p className="font-medium text-[#FDE047]">
+                Grants prerequisite tags: {grantsValue}
+              </p>
+            )}
+          </div>
+        )}
+
         {showPrerequisites && (
           <div className="mt-1 text-xs">
             <CardPrerequisitesField
@@ -146,18 +193,52 @@ export const CustomSectionEntryCard: React.FC<CustomSectionEntryCardProps> = ({
             onCommit={(nextVal) => update({ description: nextVal })}
           />
         </div>
+
+        {entry.customInputLabel && isSelected && onChangeCustomInput && (
+          <div className="mt-4 border-t border-[#856414]/40 pt-3">
+            <label
+              htmlFor={`custom-entry-input-${entry.id}`}
+              className="block text-xs font-medium text-[#CBD5E1]"
+            >
+              {entry.customInputLabel}
+            </label>
+            <input
+              id={`custom-entry-input-${entry.id}`}
+              type="text"
+              value={customValue}
+              onChange={(e) => onChangeCustomInput(entry.id, e.target.value)}
+              placeholder={entry.customInputPlaceholder ?? 'Enter details'}
+              className="mt-1.5 w-full rounded border border-[#856414] bg-[#0B0F19] px-3 py-1.5 text-sm text-[#F3F4F6] placeholder:text-[#64748B] focus:border-[#FACC15] focus:outline-none"
+            />
+          </div>
+        )}
       </div>
 
       <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#856414]/40 pt-3">
-        <button
-          type="button"
-          onClick={() => onDelete(entry.id)}
-          aria-label={`Delete forged entry ${entry.title}`}
-          className="inline-flex items-center gap-1 rounded border border-[#856414] px-2.5 py-1.5 text-[11px] font-medium text-[#CBD5E1] hover:border-[#FB923C] hover:text-[#FB923C]"
-        >
-          <Trash2 className="h-3 w-3" aria-hidden="true" />
-          <span>Delete</span>
-        </button>
+        <div className="flex items-center gap-2">
+          {canEditCard && (
+            <button
+              type="button"
+              onClick={() => onDelete(entry.id)}
+              aria-label={`Delete forged entry ${entry.title}`}
+              className="inline-flex items-center gap-1 rounded border border-[#856414] px-2.5 py-1.5 text-[11px] font-medium text-[#CBD5E1] hover:border-[#FB923C] hover:text-[#FB923C]"
+            >
+              <Trash2 className="h-3 w-3" aria-hidden="true" />
+              <span>Delete</span>
+            </button>
+          )}
+          {hasOverride && onClearOverride && (
+            <button
+              type="button"
+              onClick={() => onClearOverride(entry.id)}
+              aria-label={`Reset edits for ${entry.title}`}
+              className="inline-flex items-center gap-1 rounded border border-[#856414] px-2.5 py-1.5 text-[11px] font-medium text-[#CBD5E1] hover:border-[#FB923C] hover:text-[#FB923C]"
+            >
+              <RotateCcw className="h-3 w-3" aria-hidden="true" />
+              <span>Reset Edits</span>
+            </button>
+          )}
+        </div>
         {locked ? (
           <button
             type="button"
@@ -187,4 +268,4 @@ export const CustomSectionEntryCard: React.FC<CustomSectionEntryCardProps> = ({
       </div>
     </article>
   );
-};
+});

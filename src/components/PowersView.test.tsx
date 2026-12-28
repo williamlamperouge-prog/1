@@ -38,6 +38,6 @@ describe('PowersView custom OOP section recovery', () => {
     const gagsPanel = screen.getByTestId('oop-section-panel-custom-oop-sec-mxy1fqhy-nzv7');
     expect(within(gagsPanel).getByText('Gags')).toBeTruthy();
     expect(within(gagsPanel).getAllByText('Spider Gag')).toHaveLength(1);
-    expect(within(gagsPanel).getByText('7 items')).toBeTruthy();
+    expect(within(gagsPanel).getByText('8 items')).toBeTruthy();
   });
 });

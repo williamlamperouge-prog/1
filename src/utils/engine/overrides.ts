@@ -1,3 +1,4 @@
+import { CYOA_TAG_VALUES } from '../../data/constants';
 import type {
   CyoaGroup,
   CyoaOption,
@@ -10,6 +11,19 @@ import type {
   SectionEntryOption,
   SettingModifierOption,
 } from '../../types/cyoa';
+
+const VALID_CYOA_TAG_SET: ReadonlySet<string> = new Set(CYOA_TAG_VALUES);
+
+function resolveOriginalTitle(
+  baseTitle: string,
+  existingOriginalTitle: string | undefined,
+  nextTitle: string | undefined
+): string | undefined {
+  if (nextTitle === undefined) return existingOriginalTitle;
+  const effectiveBase = existingOriginalTitle ?? baseTitle;
+  if (nextTitle === effectiveBase) return undefined;
+  return effectiveBase;
+}
 
 export function resolveOverrideId(originalId: string, _overrides?: Record<string, EntryOverride>): string {
   // EntryOverride no longer stores a redundant inner id: the override map key
@@ -27,7 +41,7 @@ export function applyOriginOverride(
     ...origin,
     id: resolveOverrideId(origin.id, overrides),
     title: ov.title !== undefined ? ov.title : origin.title,
-    originalTitle: origin.originalTitle ?? (ov.title !== undefined ? origin.title : undefined),
+    originalTitle: resolveOriginalTitle(origin.title, origin.originalTitle, ov.title),
     universe: ov.universe !== undefined ? ov.universe : origin.universe,
     primaryTag: ov.primaryTag !== undefined ? ov.primaryTag : origin.primaryTag,
     requires:
@@ -37,6 +51,8 @@ export function applyOriginOverride(
           : undefined
         : origin.requires,
     cpDelta: ov.cpDelta !== undefined ? ov.cpDelta : origin.cpDelta,
+    maxRank: ov.maxRank !== undefined ? ov.maxRank : origin.maxRank,
+    rankLabels: ov.rankLabels !== undefined ? ov.rankLabels : origin.rankLabels,
     summary: ov.description !== undefined ? ov.description : origin.summary,
   };
 }
@@ -51,7 +67,7 @@ export function applyDifficultyOverride(
     ...diff,
     id: resolveOverrideId(diff.id, overrides),
     title: ov.title !== undefined ? ov.title : diff.title,
-    originalTitle: diff.originalTitle ?? (ov.title !== undefined ? diff.title : undefined),
+    originalTitle: resolveOriginalTitle(diff.title, diff.originalTitle, ov.title),
     universe: ov.universe !== undefined ? ov.universe : diff.universe,
     primaryTag: ov.primaryTag !== undefined ? ov.primaryTag : diff.primaryTag,
     requires:
@@ -61,6 +77,14 @@ export function applyDifficultyOverride(
           : undefined
         : diff.requires,
     startingCP: ov.cpDelta !== undefined ? ov.cpDelta : diff.startingCP,
+    drawbackMultiplier:
+      ov.drawbackMultiplier !== undefined && Number.isFinite(ov.drawbackMultiplier) && ov.drawbackMultiplier >= 0
+        ? ov.drawbackMultiplier
+        : diff.drawbackMultiplier,
+    scenarioMultiplier:
+      ov.scenarioMultiplier !== undefined && Number.isFinite(ov.scenarioMultiplier) && ov.scenarioMultiplier >= 0
+        ? ov.scenarioMultiplier
+        : diff.scenarioMultiplier,
     summary: ov.description !== undefined ? ov.description : diff.summary,
   };
 }
@@ -73,14 +97,15 @@ export function applyOptionOverride(
   const ov = overrides?.[option.id];
   if (!ov) return option;
   const nextTags = [...option.tags];
-  if (ov.primaryTag !== undefined && ov.primaryTag.trim()) {
-    nextTags[0] = ov.primaryTag.trim() as CyoaTag;
+  const candidateTag = ov.primaryTag?.trim();
+  if (candidateTag && VALID_CYOA_TAG_SET.has(candidateTag)) {
+    nextTags[0] = candidateTag as CyoaTag;
   }
   return {
     ...option,
     id: resolveOverrideId(option.id, overrides),
     title: ov.title !== undefined ? ov.title : option.title,
-    originalTitle: option.originalTitle ?? (ov.title !== undefined ? option.title : undefined),
+    originalTitle: resolveOriginalTitle(option.title, option.originalTitle, ov.title),
     universe: ov.universe !== undefined ? ov.universe : option.universe,
     tags: nextTags,
     requires: ov.requires !== undefined ? (ov.requires.length > 0 ? ov.requires : undefined) : option.requires,
@@ -121,7 +146,7 @@ export function applyPowerOverride(
     ...power,
     id: resolveOverrideId(power.id, overrides),
     title: ov.title !== undefined ? ov.title : power.title,
-    originalTitle: power.originalTitle ?? (ov.title !== undefined ? power.title : undefined),
+    originalTitle: resolveOriginalTitle(power.title, power.originalTitle, ov.title),
     universe: ov.universe !== undefined ? ov.universe : power.universe,
     primaryTag: ov.primaryTag !== undefined ? ov.primaryTag : power.primaryTag,
     requires: ov.requires !== undefined ? (ov.requires.length > 0 ? ov.requires : undefined) : power.requires,
@@ -140,13 +165,29 @@ export function applySectionEntryOverride(
     ...entry,
     id: resolveOverrideId(entry.id, overrides),
     title: ov.title !== undefined ? ov.title : entry.title,
-    originalTitle: entry.originalTitle ?? (ov.title !== undefined ? entry.title : undefined),
+    originalTitle: resolveOriginalTitle(entry.title, entry.originalTitle, ov.title),
     universe: ov.universe !== undefined ? ov.universe : entry.universe,
     categoryLabel:
       ov.primaryTag !== undefined && ov.primaryTag.trim()
         ? ov.primaryTag.trim()
         : entry.categoryLabel,
     requires: ov.requires !== undefined ? (ov.requires.length > 0 ? ov.requires : undefined) : entry.requires,
+    grantsTags:
+      ov.grantsTags !== undefined
+        ? ov.grantsTags.length > 0
+          ? ov.grantsTags
+          : undefined
+        : entry.grantsTags,
+    maxRank: ov.maxRank !== undefined && Number.isFinite(ov.maxRank) ? Math.max(1, Math.round(ov.maxRank)) : entry.maxRank,
+    rankLabels: ov.rankLabels !== undefined ? ov.rankLabels : entry.rankLabels,
+    drawbackMultiplier:
+      ov.drawbackMultiplier !== undefined && Number.isFinite(ov.drawbackMultiplier) && ov.drawbackMultiplier >= 0
+        ? ov.drawbackMultiplier
+        : entry.drawbackMultiplier,
+    scenarioMultiplier:
+      ov.scenarioMultiplier !== undefined && Number.isFinite(ov.scenarioMultiplier) && ov.scenarioMultiplier >= 0
+        ? ov.scenarioMultiplier
+        : entry.scenarioMultiplier,
     cpDelta: ov.cpDelta !== undefined ? ov.cpDelta : entry.cpDelta,
     description: ov.description !== undefined ? ov.description : entry.description,
   };
@@ -162,10 +203,16 @@ export function applySettingOverride(
     ...mod,
     id: resolveOverrideId(mod.id, overrides),
     title: ov.title !== undefined ? ov.title : mod.title,
-    originalTitle: mod.originalTitle ?? (ov.title !== undefined ? mod.title : undefined),
+    originalTitle: resolveOriginalTitle(mod.title, mod.originalTitle, ov.title),
     universe: ov.universe !== undefined ? ov.universe : mod.universe,
     primaryTag: ov.primaryTag !== undefined ? ov.primaryTag : mod.primaryTag,
     requires: ov.requires !== undefined ? (ov.requires.length > 0 ? ov.requires : undefined) : mod.requires,
+    grantsTags:
+      ov.grantsTags !== undefined
+        ? ov.grantsTags.length > 0
+          ? ov.grantsTags
+          : undefined
+        : mod.grantsTags,
     cpDelta: ov.cpDelta !== undefined ? ov.cpDelta : mod.cpDelta,
     description: ov.description !== undefined ? ov.description : mod.description,
   };
@@ -181,7 +228,7 @@ export function applyScenarioOverride(
     ...scenario,
     id: resolveOverrideId(scenario.id, overrides),
     title: ov.title !== undefined ? ov.title : scenario.title,
-    originalTitle: scenario.originalTitle ?? (ov.title !== undefined ? scenario.title : undefined),
+    originalTitle: resolveOriginalTitle(scenario.title, scenario.originalTitle, ov.title),
     universe: ov.universe !== undefined ? ov.universe : scenario.universe,
     primaryTag: ov.primaryTag !== undefined ? ov.primaryTag : scenario.primaryTag,
     requires: ov.requires !== undefined ? (ov.requires.length > 0 ? ov.requires : undefined) : scenario.requires,

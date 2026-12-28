@@ -18,6 +18,7 @@ import {
   undoEdits,
   type EditsHistoryState,
 } from '../utils/editsHistory';
+import { readJson, removeKey, StorageKeys, writeJson } from '../utils/storage';
 
 interface UseEditsHistoryOptions {
   buildState: BuildState;
@@ -46,13 +47,17 @@ function isEditableTarget(target: EventTarget | null): boolean {
 }
 
 function collectSliceEntryIds(slice: EditsSlice, into: Set<string>): void {
+  const dead = new Set(slice.deletedIds ?? []);
   for (const group of slice.customGroups) {
     for (const opt of group.options) {
-      into.add(opt.id);
+      if (!dead.has(opt.id)) into.add(opt.id);
     }
   }
   for (const entry of slice.customSectionEntries) {
-    into.add(entry.id);
+    if (!dead.has(entry.id)) into.add(entry.id);
+  }
+  for (const key of Object.keys(slice.entryOverrides ?? {})) {
+    if (!dead.has(key)) into.add(key);
   }
 }
 
@@ -69,7 +74,16 @@ export function useEditsHistory({
   onDeleteImage,
 }: UseEditsHistoryOptions) {
   const [editsHistory, setEditsHistory] = useState<EditsHistoryState>(emptyEditsHistory);
-  const editsSlice = useMemo(() => extractEditsSlice(buildState), [buildState]);
+  const { entryOverrides, customGroups, customSectionEntries, deletedIds } = buildState;
+  const editsSlice = useMemo<EditsSlice>(
+    () => ({
+      entryOverrides: entryOverrides ?? {},
+      customGroups,
+      customSectionEntries,
+      deletedIds: deletedIds ?? [],
+    }),
+    [entryOverrides, customGroups, customSectionEntries, deletedIds]
+  );
   const prevEditsSliceRef = useRef<EditsSlice>(editsSlice);
   const historyRef = useRef<EditsHistoryState>(editsHistory);
   const pendingImageDeletesRef = useRef<Set<string>>(new Set());
@@ -123,16 +137,30 @@ export function useEditsHistory({
   }, [editsSlice]);
 
   useEffect(() => {
-    const flushOnUnload = () => {
-      flushPendingImageDeletes(extractEditsSlice(buildStateRef.current), historyRef.current, true);
+    const persistPendingOnUnload = () => {
+      const pending = pendingImageDeletesRef.current;
+      if (pending.size === 0) return;
+      const currentIds = new Set<string>();
+      collectSliceEntryIds(extractEditsSlice(buildStateRef.current), currentIds);
+      const toDelete = Array.from(pending).filter((id) => !currentIds.has(id));
+      if (toDelete.length === 0) {
+        removeKey(StorageKeys.PENDING_IMAGE_DELETES);
+        return;
+      }
+      const existingRaw = readJson(StorageKeys.PENDING_IMAGE_DELETES);
+      const existing = Array.isArray(existingRaw)
+        ? existingRaw.filter((item): item is string => typeof item === 'string' && item.length > 0)
+        : [];
+      const merged = Array.from(new Set([...existing, ...toDelete]));
+      writeJson(StorageKeys.PENDING_IMAGE_DELETES, merged);
     };
-    window.addEventListener('pagehide', flushOnUnload);
-    window.addEventListener('beforeunload', flushOnUnload);
+    window.addEventListener('pagehide', persistPendingOnUnload);
+    window.addEventListener('beforeunload', persistPendingOnUnload);
     return () => {
-      window.removeEventListener('pagehide', flushOnUnload);
-      window.removeEventListener('beforeunload', flushOnUnload);
+      window.removeEventListener('pagehide', persistPendingOnUnload);
+      window.removeEventListener('beforeunload', persistPendingOnUnload);
     };
-  }, [buildStateRef, flushPendingImageDeletes]);
+  }, [buildStateRef]);
 
   const canUndo = editsHistory.past.length > 0;
   const canRedo = editsHistory.future.length > 0;
@@ -171,10 +199,12 @@ export function useEditsHistory({
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
       if (isEditableTarget(event.target)) return;
       const key = event.key.toLowerCase();
-      if (key === 'z' && !event.shiftKey) {
+      const isZ = event.code === 'KeyZ' || key === 'z';
+      const isY = event.code === 'KeyY' || key === 'y';
+      if (isZ && !event.shiftKey) {
         event.preventDefault();
         handleUndo();
-      } else if ((key === 'z' && event.shiftKey) || key === 'y') {
+      } else if ((isZ && event.shiftKey) || isY) {
         event.preventDefault();
         handleRedo();
       }

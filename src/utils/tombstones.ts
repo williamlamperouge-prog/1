@@ -10,6 +10,16 @@ export function tombstoneSet(deletedIds: string[] | undefined): Set<string> {
   return new Set(deletedIds ?? []);
 }
 
+/** Drops any item whose id is recorded in deletedIds. Returns the input array untouched when empty. */
+export function applyTombstonesById<T extends { id: string }>(
+  items: readonly T[],
+  deletedIds: readonly string[] | undefined
+): T[] {
+  if (!deletedIds || deletedIds.length === 0) return items as T[];
+  const dead = new Set(deletedIds);
+  return items.filter((item) => !dead.has(item.id));
+}
+
 /** Drops tombstoned groups and group options. Returns the input array untouched when empty. */
 export function applyTombstonesToGroups(
   groups: CyoaGroup[],
@@ -17,13 +27,22 @@ export function applyTombstonesToGroups(
 ): CyoaGroup[] {
   const dead = tombstoneSet(deletedIds);
   if (dead.size === 0) return groups;
-  return groups
-    .filter((group) => !dead.has(group.id))
-    .map((group) =>
-      group.options.some((option) => dead.has(option.id))
-        ? { ...group, options: group.options.filter((option) => !dead.has(option.id)) }
-        : group
-    );
+  const result: CyoaGroup[] = [];
+  let anyChanged = false;
+  for (const group of groups) {
+    if (dead.has(group.id)) {
+      anyChanged = true;
+      continue;
+    }
+    const filteredOptions = group.options.filter((option) => !dead.has(option.id));
+    if (filteredOptions.length !== group.options.length) {
+      anyChanged = true;
+      result.push({ ...group, options: filteredOptions });
+    } else {
+      result.push(group);
+    }
+  }
+  return anyChanged ? result : groups;
 }
 
 /** Applies tombstones to the custom-content slices of a build state. */

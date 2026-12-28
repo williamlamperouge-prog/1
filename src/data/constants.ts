@@ -33,6 +33,7 @@ export const CYOA_CHAPTER_VALUES = [
 export const ENTRY_SECTIONS = [
   'meta',
   'character',
+  'origin',
   'powers-origin',
   'skills',
   'items',

@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   deleteCardImage,
   loadAllCardImages,
@@ -15,6 +15,7 @@ import {
   saveUrlToDevFolder,
   type FolderCardImage,
 } from '../utils/cardImageFolder';
+import { readJson, removeKey, StorageKeys } from '../utils/storage';
 import { CardImageModal } from './CardImageModal';
 
 export interface ResolvedCardImage {
@@ -39,6 +40,18 @@ interface CardImagesContextValue {
   rekeyImage: (oldEntryId: string, newEntryId: string) => Promise<void>;
   storagePersistent: boolean;
 }
+
+interface CardImageStore {
+  get: (entryId: string) => ResolvedCardImage | null;
+  subscribe: (entryId: string, listener: () => void) => () => void;
+}
+
+const noopSubscribe = () => () => {};
+
+const CardImageStoreContext = createContext<CardImageStore>({
+  get: () => null,
+  subscribe: () => noopSubscribe,
+});
 
 const CardImagesContext = createContext<CardImagesContextValue>({
   getImage: () => null,
@@ -88,30 +101,89 @@ export interface CardImagesProviderProps {
 }
 
 export const CardImagesProvider: React.FC<CardImagesProviderProps> = ({ children, onNotice }) => {
-  const [images, setImages] = useState<Map<string, ResolvedCardImage>>(
-    () => resolveBundledFolderImages()
-  );
+  const imagesRef = useRef<Map<string, ResolvedCardImage>>(resolveBundledFolderImages());
+  const listenersByEntryRef = useRef<Map<string, Set<() => void>>>(new Map());
   const [storagePersistent, setStoragePersistent] = useState(true);
   const [editorTarget, setEditorTarget] = useState<EditorTarget | null>(null);
   const objectUrlsRef = useRef<Map<string, string>>(new Map());
   const sessionMutatedIdsRef = useRef<Set<string>>(new Set());
 
+  const notifyEntry = useCallback((entryId: string) => {
+    const listeners = listenersByEntryRef.current.get(entryId);
+    if (!listeners) return;
+    for (const listener of listeners) listener();
+  }, []);
+
+  const updateImagesMap = useCallback(
+    (updater: (prev: Map<string, ResolvedCardImage>) => Map<string, ResolvedCardImage>, changedIds?: string[]) => {
+      const prev = imagesRef.current;
+      const next = updater(prev);
+      if (next === prev) return;
+      imagesRef.current = next;
+      if (changedIds) {
+        for (const id of changedIds) notifyEntry(id);
+        return;
+      }
+      const allIds = new Set<string>([...prev.keys(), ...next.keys()]);
+      for (const id of allIds) {
+        if (prev.get(id) !== next.get(id)) notifyEntry(id);
+      }
+    },
+    [notifyEntry]
+  );
+
+  const imageStore = useMemo<CardImageStore>(
+    () => ({
+      get: (entryId) => imagesRef.current.get(entryId) ?? null,
+      subscribe: (entryId, listener) => {
+        let set = listenersByEntryRef.current.get(entryId);
+        if (!set) {
+          set = new Set();
+          listenersByEntryRef.current.set(entryId, set);
+        }
+        set.add(listener);
+        return () => {
+          const current = listenersByEntryRef.current.get(entryId);
+          if (!current) return;
+          current.delete(listener);
+          if (current.size === 0) listenersByEntryRef.current.delete(entryId);
+        };
+      },
+    }),
+    []
+  );
+
   useEffect(() => {
     let cancelled = false;
     const bundled = resolveBundledFolderImages();
 
-    Promise.all([fetchDevFolderImages(), loadAllCardImages()]).then(
-      ([devFolder, idbResult]) => {
+    const drainPendingDeletes = async (): Promise<Set<string>> => {
+      const raw = readJson(StorageKeys.PENDING_IMAGE_DELETES);
+      if (!Array.isArray(raw) || raw.length === 0) return new Set();
+      const ids = raw.filter((item): item is string => typeof item === 'string' && item.length > 0);
+      removeKey(StorageKeys.PENDING_IMAGE_DELETES);
+      await Promise.all(
+        ids.map((id) =>
+          Promise.all([deleteFromDevFolder(id), deleteCardImage(id)]).catch(() => undefined)
+        )
+      );
+      return new Set(ids);
+    };
+
+    Promise.all([fetchDevFolderImages(), loadAllCardImages(), drainPendingDeletes()]).then(
+      ([devFolder, idbResult, drainedIds]) => {
         if (cancelled) return;
         const folderMap = devFolder ?? bundled;
         const idbMap = new Map<string, FolderCardImage>();
         for (const [id, rec] of idbResult.records.entries()) {
+          if (drainedIds.has(id)) continue;
           const entry = resolveRecord(rec, objectUrlsRef.current);
           if (entry) idbMap.set(id, entry);
         }
         const merged = mergeFolderAndIndexedDbImages(folderMap, idbMap);
+        for (const id of drainedIds) merged.delete(id);
         setStoragePersistent(devFolder !== null || idbResult.persistent);
-        setImages((prev) => {
+        updateImagesMap((prev) => {
           if (sessionMutatedIdsRef.current.size === 0) {
             return merged;
           }
@@ -137,11 +209,11 @@ export const CardImagesProvider: React.FC<CardImagesProviderProps> = ({ children
       }
       urlsMap.clear();
     };
-  }, []);
+  }, [updateImagesMap]);
 
   const getImage = useCallback(
-    (entryId: string): ResolvedCardImage | null => images.get(entryId) ?? null,
-    [images]
+    (entryId: string): ResolvedCardImage | null => imagesRef.current.get(entryId) ?? null,
+    []
   );
 
   const openImageEditor = useCallback((entryId: string, title: string) => {
@@ -172,19 +244,22 @@ export const CardImagesProvider: React.FC<CardImagesProviderProps> = ({ children
         });
         revokeObjectUrl(entryId);
         setStoragePersistent(true);
-        setImages((prev) => {
-          const next = new Map(prev);
-          next.set(entryId, {
-            entryId,
-            mode: 'blob',
-            src: folderResult.src!,
-            focalX,
-            focalY,
-            updatedAt,
-            source: 'folder',
-          });
-          return next;
-        });
+        updateImagesMap(
+          (prev) => {
+            const next = new Map(prev);
+            next.set(entryId, {
+              entryId,
+              mode: 'blob',
+              src: folderResult.src!,
+              focalX,
+              focalY,
+              updatedAt,
+              source: 'folder',
+            });
+            return next;
+          },
+          [entryId]
+        );
         onNotice?.('Saved image to src/data/images (mirrored in browser storage).', false);
         return;
       }
@@ -204,19 +279,22 @@ export const CardImagesProvider: React.FC<CardImagesProviderProps> = ({ children
       const nextUrl = URL.createObjectURL(blob);
       objectUrlsRef.current.set(entryId, nextUrl);
 
-      setImages((prev) => {
-        const next = new Map(prev);
-        next.set(entryId, {
-          entryId,
-          mode: 'blob',
-          src: nextUrl,
-          focalX,
-          focalY,
-          updatedAt: record.updatedAt,
-          source: 'indexeddb',
-        });
-        return next;
-      });
+      updateImagesMap(
+        (prev) => {
+          const next = new Map(prev);
+          next.set(entryId, {
+            entryId,
+            mode: 'blob',
+            src: nextUrl,
+            focalX,
+            focalY,
+            updatedAt: record.updatedAt,
+            source: 'indexeddb',
+          });
+          return next;
+        },
+        [entryId]
+      );
 
       const folderFailed = folderResult.reason === 'http' || folderResult.reason === 'network';
       const unavailableReason =
@@ -236,7 +314,7 @@ export const CardImagesProvider: React.FC<CardImagesProviderProps> = ({ children
         );
       }
     },
-    [onNotice]
+    [onNotice, updateImagesMap]
   );
 
   const saveUrlImage = useCallback(
@@ -255,19 +333,22 @@ export const CardImagesProvider: React.FC<CardImagesProviderProps> = ({ children
         });
         revokeObjectUrl(entryId);
         setStoragePersistent(true);
-        setImages((prev) => {
-          const next = new Map(prev);
-          next.set(entryId, {
-            entryId,
-            mode: 'url',
-            src: url.trim(),
-            focalX,
-            focalY,
-            updatedAt,
-            source: 'folder',
-          });
-          return next;
-        });
+        updateImagesMap(
+          (prev) => {
+            const next = new Map(prev);
+            next.set(entryId, {
+              entryId,
+              mode: 'url',
+              src: url.trim(),
+              focalX,
+              focalY,
+              updatedAt,
+              source: 'folder',
+            });
+            return next;
+          },
+          [entryId]
+        );
         onNotice?.('Saved image URL to src/data/images (mirrored in browser storage).', false);
         return;
       }
@@ -285,19 +366,22 @@ export const CardImagesProvider: React.FC<CardImagesProviderProps> = ({ children
 
       revokeObjectUrl(entryId);
 
-      setImages((prev) => {
-        const next = new Map(prev);
-        next.set(entryId, {
-          entryId,
-          mode: 'url',
-          src: url,
-          focalX,
-          focalY,
-          updatedAt: record.updatedAt,
-          source: 'indexeddb',
-        });
-        return next;
-      });
+      updateImagesMap(
+        (prev) => {
+          const next = new Map(prev);
+          next.set(entryId, {
+            entryId,
+            mode: 'url',
+            src: url,
+            focalX,
+            focalY,
+            updatedAt: record.updatedAt,
+            source: 'indexeddb',
+          });
+          return next;
+        },
+        [entryId]
+      );
 
       const folderFailed = folderResult.reason === 'http' || folderResult.reason === 'network';
       const unavailableReason =
@@ -317,7 +401,7 @@ export const CardImagesProvider: React.FC<CardImagesProviderProps> = ({ children
         );
       }
     },
-    [onNotice]
+    [onNotice, updateImagesMap]
   );
 
   const removeImage = useCallback(
@@ -328,12 +412,15 @@ export const CardImagesProvider: React.FC<CardImagesProviderProps> = ({ children
         deleteCardImage(entryId),
       ]);
       revokeObjectUrl(entryId);
-      setImages((prev) => {
-        if (!prev.has(entryId)) return prev;
-        const next = new Map(prev);
-        next.delete(entryId);
-        return next;
-      });
+      updateImagesMap(
+        (prev) => {
+          if (!prev.has(entryId)) return prev;
+          const next = new Map(prev);
+          next.delete(entryId);
+          return next;
+        },
+        [entryId]
+      );
       const folderFailed = folderResult.reason === 'http' || folderResult.reason === 'network';
       const unavailableReason =
         folderResult.reason === 'disabled' ? getFolderEndpointUnavailableReason() : null;
@@ -342,13 +429,13 @@ export const CardImagesProvider: React.FC<CardImagesProviderProps> = ({ children
         onNotice?.(`Could not remove image from src/data/images (${detail}).`, true);
       }
     },
-    [onNotice]
+    [onNotice, updateImagesMap]
   );
 
   const rekeyImage = useCallback(
     async (oldEntryId: string, newEntryId: string) => {
       if (!oldEntryId || !newEntryId || oldEntryId === newEntryId) return;
-      const existing = images.get(oldEntryId);
+      const existing = imagesRef.current.get(oldEntryId);
       if (!existing) return;
       try {
         if (existing.mode === 'url') {
@@ -370,7 +457,7 @@ export const CardImagesProvider: React.FC<CardImagesProviderProps> = ({ children
         );
       }
     },
-    [images, onNotice, removeImage, saveBlobImage, saveUrlImage]
+    [onNotice, removeImage, saveBlobImage, saveUrlImage]
   );
 
   const value = useMemo<CardImagesContextValue>(
@@ -385,24 +472,39 @@ export const CardImagesProvider: React.FC<CardImagesProviderProps> = ({ children
   );
 
   return (
-    <CardImagesContext.Provider value={value}>
-      {children}
-      {editorTarget !== null && (
-        <CardImageModal
-          isOpen
-          entryId={editorTarget.entryId}
-          entryTitle={editorTarget.title}
-          existingImage={getImage(editorTarget.entryId)}
-          onClose={() => setEditorTarget(null)}
-          onSaveBlob={saveBlobImage}
-          onSaveUrl={saveUrlImage}
-          onRemove={removeImage}
-        />
-      )}
-    </CardImagesContext.Provider>
+    <CardImageStoreContext.Provider value={imageStore}>
+      <CardImagesContext.Provider value={value}>
+        {children}
+        {editorTarget !== null && (
+          <CardImageModal
+            isOpen
+            entryId={editorTarget.entryId}
+            entryTitle={editorTarget.title}
+            existingImage={getImage(editorTarget.entryId)}
+            onClose={() => setEditorTarget(null)}
+            onSaveBlob={saveBlobImage}
+            onSaveUrl={saveUrlImage}
+            onRemove={removeImage}
+          />
+        )}
+      </CardImagesContext.Provider>
+    </CardImageStoreContext.Provider>
   );
 };
 
 export function useCardImages(): CardImagesContextValue {
   return useContext(CardImagesContext);
+}
+
+/**
+ * Fine-grained subscription for a single card image: updating or deleting one
+ * image re-renders only that card instead of every CardImageSlot in the app.
+ */
+export function useCardImage(entryId: string): ResolvedCardImage | null {
+  const store = useContext(CardImageStoreContext);
+  return useSyncExternalStore(
+    useCallback((onStoreChange) => store.subscribe(entryId, onStoreChange), [store, entryId]),
+    () => store.get(entryId),
+    () => null
+  );
 }

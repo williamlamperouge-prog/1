@@ -111,14 +111,13 @@ export async function renderCroppedImageBlob(
     focalY: params.focalY,
   });
 
+  const safeMaxW = Number.isFinite(maxWidth) && maxWidth >= 5 ? Math.floor(maxWidth) : CARD_IMAGE_TARGET_WIDTH;
+  const safeMaxH = Number.isFinite(maxHeight) && maxHeight >= 3 ? Math.floor(maxHeight) : CARD_IMAGE_TARGET_HEIGHT;
   // Cap output resolution at target 600x360 while keeping exact 5:3 ratio.
-  const targetWidth = Math.max(
-    1,
-    Math.min(maxWidth, Math.round(rect.sw))
-  );
+  const targetWidth = Math.max(5, Math.min(safeMaxW, Math.round(rect.sw)));
   const targetHeight = Math.max(
-    1,
-    Math.min(maxHeight, Math.round(targetWidth / CARD_IMAGE_ASPECT))
+    3,
+    Math.min(safeMaxH, Math.round(targetWidth / CARD_IMAGE_ASPECT))
   );
 
   const canvas = document.createElement('canvas');
@@ -143,8 +142,20 @@ export async function renderCroppedImageBlob(
   );
 
   const toBlob = (type: string, quality: number): Promise<Blob | null> =>
-    new Promise((resolve) => {
-      canvas.toBlob((blob) => resolve(blob), type, quality);
+    new Promise((resolve, reject) => {
+      try {
+        canvas.toBlob((blob) => resolve(blob), type, quality);
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'SecurityError') {
+          reject(
+            new Error(
+              'This remote image blocks cross-origin cropping (CORS). Download or paste the image directly to crop it.'
+            )
+          );
+          return;
+        }
+        reject(err);
+      }
     });
 
   const webp = await toBlob('image/webp', 0.86);

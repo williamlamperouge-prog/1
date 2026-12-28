@@ -26,6 +26,10 @@ export function useVirtualizedSlice({
 }: UseVirtualizedSliceOptions) {
   const [visibleCount, setVisibleCount] = useState(initialSize);
   const sentinelRef = useRef<HTMLDivElement>(null);
+  const totalCountRef = useRef(totalCount);
+  const batchSizeRef = useRef(batchSize);
+  totalCountRef.current = totalCount;
+  batchSizeRef.current = batchSize;
 
   useEffect(() => {
     setVisibleCount(initialSize);
@@ -36,12 +40,12 @@ export function useVirtualizedSlice({
   const remainingCount = Math.max(0, totalCount - effectiveCount);
 
   const showMore = useCallback(() => {
-    setVisibleCount((prev) => Math.min(totalCount, prev + batchSize));
-  }, [totalCount, batchSize]);
+    setVisibleCount((prev) => Math.min(totalCountRef.current, prev + batchSizeRef.current));
+  }, []);
 
   const showAll = useCallback(() => {
-    setVisibleCount(totalCount);
-  }, [totalCount]);
+    setVisibleCount(totalCountRef.current);
+  }, []);
 
   useEffect(() => {
     if (!hasMore || typeof IntersectionObserver === 'undefined') return;

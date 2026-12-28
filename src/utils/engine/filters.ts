@@ -1,10 +1,10 @@
-import type { BuildState, CyoaGroup, FranchiseEntry } from '../../types/cyoa';
+import type { BuildState, CyoaGroup, CyoaOption, FranchiseEntry } from '../../types/cyoa';
 import { matchesNormalizedQuery } from '../searchNorm';
 import type { CompendiumFilters } from './formatting';
 import {
-  areRequirementsMet,
-  buildOptionIndex,
   collectAllSelectedEntryIds,
+  collectGrantedTokens,
+  evaluateRequirementsWithTokens,
   getActiveOrigins,
 } from './lookups';
 import { applyOverridesToGroups } from './overrides';
@@ -16,10 +16,35 @@ export function filterGroups(
   filters: CompendiumFilters
 ): CyoaGroup[] {
   const effectiveGroups = applyOverridesToGroups(groups, state.entryOverrides);
-  const optionIndex = buildOptionIndex(effectiveGroups, state.entryOverrides);
-  const activeOrigin = getActiveOrigins(state, franchises);
-  const entryIds = collectAllSelectedEntryIds(state);
+  const selectedOptionIdSet = new Set(state.selectedOptionIds);
   const query = filters.searchQuery;
+  const trimmedQuery = query.trim();
+  const needsLockCheck =
+    filters.selectionFilter === 'unlocked' || filters.selectionFilter === 'locked';
+
+  let grantedTokens: Set<string> | null = null;
+  if (needsLockCheck) {
+    // Build optionIndex directly from already-overridden groups instead of re-applying overrides.
+    const optionIndex = new Map<string, CyoaOption>();
+    for (const group of effectiveGroups) {
+      for (const option of group.options) {
+        optionIndex.set(option.id, option);
+      }
+    }
+    const activeOrigin = getActiveOrigins(state, franchises);
+    const entryIds = collectAllSelectedEntryIds(state);
+    grantedTokens = collectGrantedTokens(
+      state.selectedOptionIds,
+      optionIndex,
+      activeOrigin,
+      state.selectedPowerIds,
+      entryIds,
+      state.entryOverrides,
+      state.selectedSettingModifierIds,
+      state.selectedScenarioId,
+      state.customSectionEntries
+    );
+  }
 
   return effectiveGroups
     .filter((g) => {
@@ -42,27 +67,18 @@ export function filterGroups(
         if (filters.selectedTag !== 'All' && !opt.tags.includes(filters.selectedTag)) {
           return false;
         }
-        const isSelected = state.selectedOptionIds.includes(opt.id);
+        const isSelected = selectedOptionIdSet.has(opt.id);
         if (filters.selectionFilter === 'selected' && !isSelected) {
           return false;
         }
-        if (filters.selectionFilter === 'unlocked' || filters.selectionFilter === 'locked') {
-          const check = areRequirementsMet(
-            opt,
-            state.selectedOptionIds,
-            optionIndex,
-            activeOrigin,
-            state.selectedPowerIds,
-            entryIds,
-            state.entryOverrides,
-            state.selectedSettingModifierIds,
-            state.selectedScenarioId, state.customSectionEntries);
+        if (needsLockCheck && grantedTokens) {
+          const check = evaluateRequirementsWithTokens(opt, grantedTokens);
           if (filters.selectionFilter === 'unlocked' && !check.met) return false;
           if (filters.selectionFilter === 'locked' && check.met) return false;
         }
-        if (query.trim()) {
+        if (trimmedQuery) {
           // Accent-folded, punctuation-insensitive matching (see searchNorm.ts).
-          const matches = matchesNormalizedQuery(query, [
+          const matches = matchesNormalizedQuery(trimmedQuery, [
             opt.title,
             opt.universe,
             opt.description,
@@ -80,7 +96,7 @@ export function filterGroups(
       (group) =>
         group.options.length > 0 ||
         (group.isCustom === true &&
-          !query.trim() &&
+          !trimmedQuery &&
           filters.selectedTag === 'All' &&
           filters.selectionFilter === 'all')
     );

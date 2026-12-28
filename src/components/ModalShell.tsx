@@ -36,9 +36,16 @@ let scrollLockCount = 0;
 let previousBodyOverflow = '';
 
 function getFocusableElements(container: HTMLElement): HTMLElement[] {
-  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-    (el) => !el.hasAttribute('disabled') && el.getAttribute('aria-hidden') !== 'true'
-  );
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter((el) => {
+    if (el.hasAttribute('disabled') || el.getAttribute('aria-hidden') === 'true') {
+      return false;
+    }
+    if (el.closest('[inert]')) return false;
+    if (typeof el.checkVisibility === 'function') {
+      return el.checkVisibility({ checkVisibilityCSS: true });
+    }
+    return true;
+  });
 }
 
 /**
@@ -62,6 +69,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   const closeOnEscapeRef = useRef(closeOnEscape);
+  const mouseDownOnBackdropRef = useRef(false);
   const tokenRef = useRef<symbol>(Symbol('modal'));
 
   onCloseRef.current = onClose;
@@ -104,7 +112,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (modalStack[modalStack.length - 1] !== token) return;
 
-      if (e.key === 'Escape' && closeOnEscapeRef.current) {
+      if (e.key === 'Escape' && closeOnEscapeRef.current && !e.isComposing) {
         e.preventDefault();
         e.stopPropagation();
         onCloseRef.current();
@@ -150,8 +158,12 @@ export const ModalShell: React.FC<ModalShellProps> = ({
         document.body.style.overflow = previousBodyOverflow;
       }
 
-      if (opener && opener.isConnected) {
-        opener.focus();
+      if (opener && opener.isConnected && modalStack.length === 0) {
+        Promise.resolve().then(() => {
+          if (opener.isConnected && modalStack.length === 0) {
+            opener.focus();
+          }
+        });
       }
     };
   }, [isOpen, initialFocusRef]);
@@ -166,8 +178,13 @@ export const ModalShell: React.FC<ModalShellProps> = ({
       aria-label={ariaLabelledBy ? undefined : ariaLabel}
       data-testid={dataTestId}
       className={overlayClassName}
+      onMouseDown={(e) => {
+        mouseDownOnBackdropRef.current = e.target === e.currentTarget;
+      }}
       onClick={(e) => {
-        if (closeOnBackdrop && e.target === e.currentTarget) {
+        const startedOnBackdrop = mouseDownOnBackdropRef.current;
+        mouseDownOnBackdropRef.current = false;
+        if (closeOnBackdrop && startedOnBackdrop && e.target === e.currentTarget) {
           onClose();
         }
       }}

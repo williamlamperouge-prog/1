@@ -4,6 +4,7 @@ import type { BuildState, CyoaGroup, EntryOverride, SectionId } from '../types/c
 import { CYOA_SECTIONS } from '../data/sectionsCatalog';
 import { CYOA_GROUPS } from '../data/cyoaGroups';
 import { buildOptionIndex, combineGroups, getAllSelectedOriginIds } from '../utils/cyoaEngine';
+import { applyTombstonesToGroups } from '../utils/tombstones';
 import {
   insertCardIdAt,
   loadCardOrder,
@@ -56,8 +57,12 @@ export const SectionsHub: React.FC<SectionsHubProps> = ({
   }, []);
 
   const optionIndex = useMemo(
-    () => buildOptionIndex(combineGroups(CYOA_GROUPS, state.customGroups)),
-    [state.customGroups]
+    () =>
+      buildOptionIndex(
+        applyTombstonesToGroups(combineGroups(CYOA_GROUPS, state.customGroups), state.deletedIds),
+        state.entryOverrides
+      ),
+    [state.customGroups, state.deletedIds, state.entryOverrides]
   );
   const perkCount = useMemo(
     () =>

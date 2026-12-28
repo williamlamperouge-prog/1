@@ -19,6 +19,7 @@ import {
   parseCpInput,
   parsePrerequisitesInput,
 } from '../utils/cyoaEngine';
+import { applyTombstonesById } from '../utils/tombstones';
 import {
   insertCardIdAt,
   mergeCardOrder,
@@ -182,10 +183,10 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
 
   const allOverriddenModifiers = useMemo(
     () =>
-      SETTING_MODIFIER_OPTIONS.map((m) =>
+      applyTombstonesById(SETTING_MODIFIER_OPTIONS, state.deletedIds).map((m) =>
         applySettingOverride(m, state.entryOverrides)
       ),
-    [state.entryOverrides]
+    [state.entryOverrides, state.deletedIds]
   );
 
   const franchiseUniverseAll = useMemo(
@@ -264,15 +265,17 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
       title: draft.title,
       universe: draft.universe,
       category: quickAdd.categoryId,
-      categoryLabel: 'Custom',
+      categoryLabel: draft.categoryLabel ?? 'Custom',
       cpDelta: draft.cpDelta,
       description: draft.description,
       isCustom: true,
     };
     if (draft.requires.length > 0) entry.requires = draft.requires;
+    if (draft.grantsTags && draft.grantsTags.length > 0) entry.grantsTags = draft.grantsTags;
+    if (draft.customInputLabel) entry.customInputLabel = draft.customInputLabel;
     onAddCustomSectionEntry?.(entry);
     const currentIds = [
-      ...SETTING_MODIFIER_OPTIONS.filter((m) => m.category === quickAdd.categoryId).map((m) => m.id),
+      ...allOverriddenModifiers.filter((m) => m.category === quickAdd.categoryId).map((m) => m.id),
       ...customSettingEntries
         .filter((e) => (e.category ?? '') === quickAdd.categoryId)
         .map((e) => e.id),
@@ -316,7 +319,7 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
     eyebrow: `Setting Section · ${allSettingCategories.length} Modifier Domains`,
     title: 'Setting & World Modifiers',
     subtitle:
-      'Multi-select from 60+ sci-fi, fantasy, superhero, and anime Franchise Universes plus world, biological, historical, power, organizational, and cultural modifiers.',
+      `Multi-select from ${franchiseUniverseAll.length} sci-fi, fantasy, superhero, and anime Franchise Universes plus world, biological, historical, power, organizational, and cultural modifiers.`,
   });
 
   return (
@@ -350,12 +353,12 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
         />
 
         <CategoryMatrixHeader
-          allLabel={`ALL (${SETTING_MODIFIER_OPTIONS.length + customSettingEntries.length})`}
+          allLabel={`ALL (${allOverriddenModifiers.length + customSettingEntries.length})`}
           selectedCategoryId={selectedSettingCat}
           items={allSettingCategories.map((cat) => {
             const { key: catKey, resolved } = getSettingCatMeta(cat);
             const selectedInCat =
-              SETTING_MODIFIER_OPTIONS.filter(
+              allOverriddenModifiers.filter(
                 (m) =>
                   m.category === cat.id &&
                   state.selectedSettingModifierIds.includes(m.id)
@@ -366,7 +369,7 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
                   state.selectedSettingModifierIds.includes(e.id)
               ).length;
             const totalInCat =
-              SETTING_MODIFIER_OPTIONS.filter((m) => m.category === cat.id).length +
+              allOverriddenModifiers.filter((m) => m.category === cat.id).length +
               customSettingEntries.filter((e) => (e.category ?? '') === cat.id).length;
             return {
               id: cat.id,
@@ -440,7 +443,7 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
                         onClick={onOpenCharacterOrigins}
                         className="text-xs font-medium text-[#93C5FD] underline underline-offset-4 hover:text-[#FACC15]"
                       >
-                        Open 32-Franchise Origins ({activeOriginLabel ?? 'Unassigned'})
+                        Open {franchises.length}-Franchise Origins ({activeOriginLabel ?? 'Unassigned'})
                       </button>
                     )}
                     {category.isCustom && (
@@ -474,7 +477,7 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
                           type="search"
                           value={universeSearch}
                           onChange={(e) => setUniverseSearch(e.target.value)}
-                          placeholder="Search 60+ universes (e.g., Worm, Wheel of Time, Star Wars, Naruto, Dune)..."
+                          placeholder={`Search ${franchiseUniverseAll.length} universes (e.g., Worm, Wheel of Time, Star Wars, Naruto, Dune)...`}
                           className="w-full rounded border border-[#856414] bg-black py-2 pl-9 pr-3 text-sm text-[#F3F4F6] placeholder:text-[#64748B] focus:border-[#FACC15] focus:outline-none"
                         />
                       </div>
@@ -782,9 +785,11 @@ export const SettingPanel: React.FC<SettingPanelProps> = ({
                               missingRequirements={reqCheck.met ? [] : reqCheck.missing}
                               forbiddenRequirements={reqCheck.forbidden}
                               requirementSummary={reqCheck.summary}
+                              hasOverride={Boolean(state.entryOverrides?.[entry.id])}
                               onUpdate={onUpdateCustomSectionEntry}
                               onToggle={onToggleCustomEntry}
                               onDelete={onDeleteCustomEntry}
+                              onClearOverride={onClearOverride}
                             />
                           ),
                         };

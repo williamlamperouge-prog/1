@@ -20,30 +20,39 @@ function escapeGlossaryPattern(raw: string): string {
     .replace(/[’']/g, "['’]");
 }
 
-const NORMALIZED_GLOSSARY = new Map<string, LoreTermEntry>();
-const GLOSSARY_SURFACE_FORMS: string[] = [];
+let cachedGlossaryMap: Map<string, LoreTermEntry> | null = null;
+let cachedTermRegex: RegExp | null = null;
 
-for (const entry of LORE_GLOSSARY) {
-  const candidates = [entry.term, ...(entry.aliases ?? [])];
-  for (const form of candidates) {
-    const normalized = normalizeGlossaryKey(form);
-    if (!normalized || NORMALIZED_GLOSSARY.has(normalized)) continue;
-    NORMALIZED_GLOSSARY.set(normalized, entry);
-    GLOSSARY_SURFACE_FORMS.push(form);
+function getGlossaryMatcher(): { map: Map<string, LoreTermEntry>; regex: RegExp | null } {
+  if (cachedGlossaryMap) {
+    return { map: cachedGlossaryMap, regex: cachedTermRegex };
   }
+  const map = new Map<string, LoreTermEntry>();
+  const surfaceForms: string[] = [];
+
+  for (const entry of LORE_GLOSSARY) {
+    const candidates = [entry.term, ...(entry.aliases ?? [])];
+    for (const form of candidates) {
+      const normalized = normalizeGlossaryKey(form);
+      if (!normalized || map.has(normalized)) continue;
+      map.set(normalized, entry);
+      surfaceForms.push(form);
+    }
+  }
+
+  // Match longer phrases first so aliases like "Juice of Sapho" win over "Sapho".
+  surfaceForms.sort((a, b) => b.length - a.length);
+  const escaped = surfaceForms.map(escapeGlossaryPattern);
+  // Unicode-aware boundaries handle curly/straight apostrophes and accented letters.
+  const regex =
+    escaped.length > 0
+      ? new RegExp(`(?<![\\p{L}\\p{N}_])(${escaped.join('|')})(?![\\p{L}\\p{N}_])`, 'giu')
+      : null;
+
+  cachedGlossaryMap = map;
+  cachedTermRegex = regex;
+  return { map, regex };
 }
-
-// Match longer phrases first so aliases like "Juice of Sapho" win over "Sapho".
-GLOSSARY_SURFACE_FORMS.sort((a, b) => b.length - a.length);
-
-const ESCAPED_PATTERNS = GLOSSARY_SURFACE_FORMS.map(escapeGlossaryPattern);
-
-// Unicode-aware boundaries handle curly/straight apostrophes and accented letters
-// (e.g. a'dam, ji’e’toh, Rada'Han, Zanpakutō) where ASCII \b fails.
-const TERM_REGEX =
-  ESCAPED_PATTERNS.length > 0
-    ? new RegExp(`(?<![\\p{L}\\p{N}_])(${ESCAPED_PATTERNS.join('|')})(?![\\p{L}\\p{N}_])`, 'giu')
-    : null;
 
 const LoreTermBadge: React.FC<{
   displayText: string;
@@ -68,6 +77,12 @@ const LoreTermBadge: React.FC<{
         onPointerDown={() => {
           pointerDownRef.current = true;
         }}
+        onPointerCancel={() => {
+          pointerDownRef.current = false;
+        }}
+        onPointerLeave={() => {
+          pointerDownRef.current = false;
+        }}
         onClick={(e) => {
           e.stopPropagation();
           setIsPinned((prev) => !prev);
@@ -85,7 +100,8 @@ const LoreTermBadge: React.FC<{
           pointerDownRef.current = false;
         }}
         onKeyDown={(e) => {
-          if (e.key === 'Escape') {
+          if (e.key === 'Escape' && open) {
+            e.stopPropagation();
             setIsHovered(false);
             setIsFocused(false);
             setIsPinned(false);
@@ -115,19 +131,20 @@ const LoreTermBadge: React.FC<{
 };
 
 function renderGlossaryText(text: string, keyPrefix: string): React.ReactNode[] {
-  if (!TERM_REGEX) return [text];
+  const { map, regex } = getGlossaryMatcher();
+  if (!regex) return [text];
   const parts: React.ReactNode[] = [];
   let lastIndex = 0;
   let match: RegExpExecArray | null;
-  TERM_REGEX.lastIndex = 0;
+  regex.lastIndex = 0;
 
-  while ((match = TERM_REGEX.exec(text)) !== null) {
+  while ((match = regex.exec(text)) !== null) {
     if (match.index > lastIndex) {
       parts.push(text.slice(lastIndex, match.index));
     }
     const matchedText = match[0];
     const normalized = normalizeGlossaryKey(matchedText);
-    const entry = NORMALIZED_GLOSSARY.get(normalized);
+    const entry = map.get(normalized);
     if (entry) {
       parts.push(
         <LoreTermBadge
@@ -243,17 +260,19 @@ function renderBlockNodes(blocks: BlockNode[], keyPrefix: string): React.ReactNo
   });
 }
 
-export const LoreText: React.FC<LoreTextProps> = ({ text }) => {
+export const LoreText: React.FC<LoreTextProps> = React.memo(({ text }) => {
   const blocks = useMemo(() => parseMarkdownBlocks(text), [text]);
+  const rendered = useMemo(() => {
+    if (blocks.length === 0) return null;
+    // Keep a lone paragraph inline-wrapped so existing <p><LoreText /></p> callers remain valid HTML.
+    if (blocks.length === 1 && blocks[0].type === 'paragraph') {
+      return renderInlineNodes(blocks[0].children, 'p0');
+    }
+    return renderBlockNodes(blocks, 'root');
+  }, [blocks]);
 
-  if (blocks.length === 0) {
+  if (rendered === null) {
     return null;
   }
-
-  // Keep a lone paragraph inline-wrapped so existing <p><LoreText /></p> callers remain valid HTML.
-  if (blocks.length === 1 && blocks[0].type === 'paragraph') {
-    return <>{renderInlineNodes(blocks[0].children, 'p0')}</>;
-  }
-
-  return <>{renderBlockNodes(blocks, 'root')}</>;
-};
+  return <>{rendered}</>;
+});

@@ -52,6 +52,14 @@ export interface UiPreferences {
   setLockSectionEditing: (lock: boolean) => void;
 }
 
+export interface CardUiPreferences {
+  showEditor: boolean;
+  showPrerequisites: boolean;
+  showCardImages: boolean;
+  showDescriptionOverflow: boolean;
+  lockCardEditing: boolean;
+}
+
 const DEFAULT_PREFS = {
   textScale: 1,
   showEditor: true,
@@ -83,6 +91,14 @@ const UiPreferencesContext = createContext<UiPreferences>({
   setLockCardEditing: () => {},
   setLockChapterEditing: () => {},
   setLockSectionEditing: () => {},
+});
+
+const CardUiPreferencesContext = createContext<CardUiPreferences>({
+  showEditor: DEFAULT_PREFS.showEditor,
+  showPrerequisites: DEFAULT_PREFS.showPrerequisites,
+  showCardImages: DEFAULT_PREFS.showCardImages,
+  showDescriptionOverflow: DEFAULT_PREFS.showDescriptionOverflow,
+  lockCardEditing: DEFAULT_PREFS.lockCardEditing,
 });
 
 function loadStoredPrefs(): typeof DEFAULT_PREFS {
@@ -166,9 +182,40 @@ export const UiPreferencesProvider: React.FC<{ children: React.ReactNode }> = ({
     [prefs]
   );
 
-  return <UiPreferencesContext.Provider value={value}>{children}</UiPreferencesContext.Provider>;
+  const cardValue = useMemo<CardUiPreferences>(
+    () => ({
+      showEditor: prefs.showEditor,
+      showPrerequisites: prefs.showPrerequisites,
+      showCardImages: prefs.showCardImages,
+      showDescriptionOverflow: prefs.showDescriptionOverflow,
+      lockCardEditing: prefs.lockCardEditing,
+    }),
+    [
+      prefs.showEditor,
+      prefs.showPrerequisites,
+      prefs.showCardImages,
+      prefs.showDescriptionOverflow,
+      prefs.lockCardEditing,
+    ]
+  );
+
+  return (
+    <UiPreferencesContext.Provider value={value}>
+      <CardUiPreferencesContext.Provider value={cardValue}>
+        {children}
+      </CardUiPreferencesContext.Provider>
+    </UiPreferencesContext.Provider>
+  );
 };
 
 export function useUiPreferences(): UiPreferences {
   return useContext(UiPreferencesContext);
+}
+
+/**
+ * Lightweight subscription for card components: avoids re-rendering every
+ * mounted card when unrelated layout settings (banner, ledger, columns, scale) change.
+ */
+export function useCardUiPreferences(): CardUiPreferences {
+  return useContext(CardUiPreferencesContext);
 }

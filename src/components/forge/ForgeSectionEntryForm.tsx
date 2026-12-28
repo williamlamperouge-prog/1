@@ -17,6 +17,7 @@ export const FORGE_SECTION_TARGETS: {
   { id: 'difficulty', label: 'Difficulty', hint: 'Custom budget tier (value = Starting CP)' },
   { id: 'scenario', label: 'Scenario', hint: 'One-per-build insertion timing' },
   { id: 'character', label: 'Character', hint: 'Identity & physiology traits' },
+  { id: 'origin', label: 'Origin', hint: 'Custom franchise origin card' },
   { id: 'powers-origin', label: 'Powers Origin', hint: 'Single source conduit' },
   { id: 'powers', label: 'Powers', hint: 'Pick one of the 15 power domains below' },
   { id: 'skills', label: 'Skills', hint: 'Neural matrix imprints' },

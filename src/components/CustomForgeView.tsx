@@ -17,6 +17,7 @@ import {
 import { SECTION_ENTRIES } from '../data/sectionsCatalog';
 import { FRANCHISE_ORIGINS } from '../data/franchiseOrigins';
 import { normalizeToken, parsePrerequisitesInput } from '../utils/cyoaEngine';
+import { tokenizePrerequisiteExpression } from '../utils/prereqLogic';
 import { ForgeChapterForm } from './forge/ForgeChapterForm';
 import { ForgeEntriesList, ForgeSectionEntriesList } from './forge/ForgeEntriesList';
 import {
@@ -133,9 +134,14 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
 
   const unresolvedPrerequisites = useMemo(() => {
     const knownTokens = new Set(prerequisiteSuggestions.map((s) => normalizeToken(s.value)));
-    return parsePrerequisitesInput(requires).filter(
-      (token) => !knownTokens.has(normalizeToken(token))
-    );
+    const leafTerms: string[] = [];
+    for (const rawEntry of parsePrerequisitesInput(requires)) {
+      const tokens = tokenizePrerequisiteExpression(rawEntry);
+      for (const token of tokens) {
+        if (token.kind === 'term') leafTerms.push(token.value);
+      }
+    }
+    return leafTerms.filter((token) => !knownTokens.has(normalizeToken(token)));
   }, [requires, prerequisiteSuggestions]);
 
   const editingGroupOption = useMemo(() => {

@@ -52,7 +52,7 @@ export function LazyMount({
   }, []);
 
   return (
-    <div ref={ref} style={visible ? undefined : { minHeight }}>
+    <div ref={ref} className="codex-section-cv" style={visible ? undefined : { minHeight }}>
       {visible ? children : null}
     </div>
   );

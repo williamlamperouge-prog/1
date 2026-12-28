@@ -111,6 +111,10 @@ export interface SectionEntryOption {
   grantsTags?: string[];
   customInputLabel?: string;
   customInputPlaceholder?: string;
+  drawbackMultiplier?: number;
+  scenarioMultiplier?: number;
+  maxRank?: number;
+  rankLabels?: string[];
   description: string;
   isCustom?: boolean;
 }
@@ -152,6 +156,7 @@ export interface SettingModifierOption {
   primaryTag?: string;
   cpDelta: number;
   requires?: string[];
+  grantsTags?: string[];
   description: string;
 }
 
@@ -164,6 +169,9 @@ export interface EntryOverride {
   cpDelta?: number;
   maxRank?: number;
   rankLabels?: string[];
+  drawbackMultiplier?: number;
+  scenarioMultiplier?: number;
+  grantsTags?: string[];
   /** ISO timestamp of override creation (set by the first edit). */
   createdAt?: string;
   /** ISO timestamp of the last edit to this override. */
@@ -222,6 +230,8 @@ export interface FranchiseOrigin {
   primaryTag?: string;
   requires?: string[];
   cpDelta: number;
+  maxRank?: number;
+  rankLabels?: string[];
   summary: string;
   isListedArchetype?: boolean;
   grantsTags?: string[];

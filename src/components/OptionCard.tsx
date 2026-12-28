@@ -12,7 +12,7 @@ import {
   CardUniverseField,
 } from './EditableCardFields';
 import { CardImageSlot } from './CardImageSlot';
-import { useUiPreferences } from './UiPreferences';
+import { useCardUiPreferences } from './UiPreferences';
 import { formatRequirementFailure } from '../utils/prereqLogic';
 
 interface OptionCardProps {
@@ -32,7 +32,7 @@ interface OptionCardProps {
   onClearOverride?: (entryId: string) => void;
 }
 
-export const OptionCard: React.FC<OptionCardProps> = ({
+export const OptionCard: React.FC<OptionCardProps> = React.memo(({
   option,
   isSelected,
   rank,
@@ -48,17 +48,19 @@ export const OptionCard: React.FC<OptionCardProps> = ({
   onUpdateOverride,
   onClearOverride,
 }) => {
-  const { showEditor, lockCardEditing } = useUiPreferences();
+  const { showEditor, lockCardEditing } = useCardUiPreferences();
   const canEditCard = showEditor && !lockCardEditing;
   const isMultiRank = Boolean(option.maxRank && option.maxRank > 1);
   const effectiveDelta = option.cpDelta * (isSelected && isMultiRank ? rank : 1);
   const primaryTag = option.tags[0] ?? 'System';
-  const secondaryTags = option.tags.slice(1);
-  const failureReason = formatRequirementFailure({
-    missing: missingRequirements,
-    forbidden: forbiddenRequirements,
-    summary: requirementSummary,
-  });
+  const secondaryTags = option.tags.length > 1 ? option.tags.slice(1) : EMPTY_TAGS;
+  const failureReason = requirementsMet
+    ? ''
+    : formatRequirementFailure({
+        missing: missingRequirements,
+        forbidden: forbiddenRequirements,
+        summary: requirementSummary,
+      });
   const costToneClass =
     option.cpDelta < 0
       ? 'text-[#93C5FD]'
@@ -70,7 +72,7 @@ export const OptionCard: React.FC<OptionCardProps> = ({
     <article
       data-testid={`option-card-${option.id}`}
       data-selected={isSelected ? 'true' : 'false'}
-      className={`flex flex-col justify-between rounded-md border p-5 transition-colors duration-150 ${
+      className={`codex-card-cv flex flex-col justify-between rounded-md border p-5 transition-colors duration-150 ${
         isSelected
           ? 'border-[#FACC15] bg-[#1B2B5C]'
           : !requirementsMet
@@ -277,5 +279,7 @@ export const OptionCard: React.FC<OptionCardProps> = ({
       </div>
     </article>
   );
-};
+});
+
+const EMPTY_TAGS: string[] = [];
 

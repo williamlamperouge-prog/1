@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useDeferredValue, useMemo, useState } from 'react';
 import { Plus, RotateCcw, Search } from 'lucide-react';
 import type {
   BuildState,
@@ -20,7 +20,9 @@ import {
   applyPowerOverride,
   areRequirementsMet,
   combineGroups,
+  evaluateRequirementsWithTokens,
 } from '../utils/cyoaEngine';
+import { applyTombstonesById } from '../utils/tombstones';
 import {
   insertCardIdAt,
   insertCardIdsAt,
@@ -128,6 +130,7 @@ export const PowersView: React.FC<PowersViewProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [selectedOopSection, setSelectedOopSection] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const [lockFilter, setLockFilter] = useState<LockStateFilter>('all');
   const [quickAdd, setQuickAdd] = useState<{
     categoryId: string;
@@ -231,9 +234,14 @@ export const PowersView: React.FC<PowersViewProps> = ({
     [allOopSections]
   );
 
+  const livePowerOptions = useMemo(
+    () => applyTombstonesById(POWER_OPTIONS, state.deletedIds),
+    [state.deletedIds]
+  );
+
   const homeTokenMap = useMemo(() => {
     const map = new Map<string, string>();
-    for (const p of POWER_OPTIONS) {
+    for (const p of livePowerOptions) {
       const overridden = applyPowerOverride(p, state.entryOverrides);
       if (p.category === 'Objects of Power') {
         map.set(
@@ -252,7 +260,7 @@ export const PowersView: React.FC<PowersViewProps> = ({
       }
     }
     return map;
-  }, [combinedGroups, customOptionIdSet, state.entryOverrides]);
+  }, [livePowerOptions, combinedGroups, customOptionIdSet, state.entryOverrides]);
 
   const customPowerEntries = useMemo(
     () => state.customSectionEntries.filter((e) => e.section === 'powers'),
@@ -266,7 +274,7 @@ export const PowersView: React.FC<PowersViewProps> = ({
 
   const effectivePowers = useMemo(() => {
     const result: PowerOption[] = [];
-    for (const p of POWER_OPTIONS) {
+    for (const p of livePowerOptions) {
       const overridden = applyPowerOverride(p, state.entryOverrides);
       const parsed = parseCatalogToken(catalogContainers[p.id]);
       if (parsed?.surface === 'compendium') {
@@ -288,7 +296,7 @@ export const PowersView: React.FC<PowersViewProps> = ({
       result.push(overridden);
     }
     return result;
-  }, [state.entryOverrides, catalogContainers, validCategoryIds, validOopSectionIds]);
+  }, [livePowerOptions, state.entryOverrides, catalogContainers, validCategoryIds, validOopSectionIds]);
 
   const movedOptionsByToken = useMemo(() => {
     const map = new Map<string, CyoaOption[]>();
@@ -460,7 +468,7 @@ export const PowersView: React.FC<PowersViewProps> = ({
   };
 
   const groupedPowers = useMemo(() => {
-    const q = searchQuery.trim();
+    const q = deferredSearchQuery.trim();
     const filteredPowers = selectFilteredPowers(
       effectivePowers,
       q,
@@ -468,6 +476,8 @@ export const PowersView: React.FC<PowersViewProps> = ({
       state,
       selectionCtx
     );
+    const selectedPowerIdSet = lockFilter !== 'all' ? new Set(state.selectedPowerIds) : null;
+    const grantedTokens = selectionCtx.grantedTokens;
     return allPowerCategories
       .filter((cat) => selectedCategory === 'ALL' || cat.id === selectedCategory)
       .map((cat) => {
@@ -477,19 +487,21 @@ export const PowersView: React.FC<PowersViewProps> = ({
             cat.id === 'Objects of Power' ? isOopPowerEntry(e) : (e.category ?? '') === cat.id;
           if (!matchesCat) return false;
           if (lockFilter !== 'all') {
-            const isSelected = state.selectedPowerIds.includes(e.id);
-            const reqCheck = areRequirementsMet(
-              e,
-              state.selectedOptionIds,
-              optionIndex,
-              activeOrigin,
-              state.selectedPowerIds,
-              entryIds,
-              state.entryOverrides,
-              state.selectedSettingModifierIds,
-              state.selectedScenarioId,
-              state.customSectionEntries
-            );
+            const isSelected = selectedPowerIdSet!.has(e.id);
+            const reqCheck = grantedTokens
+              ? evaluateRequirementsWithTokens(e, grantedTokens)
+              : areRequirementsMet(
+                  e,
+                  state.selectedOptionIds,
+                  optionIndex,
+                  activeOrigin,
+                  state.selectedPowerIds,
+                  entryIds,
+                  state.entryOverrides,
+                  state.selectedSettingModifierIds,
+                  state.selectedScenarioId,
+                  state.customSectionEntries
+                );
             if (!matchesLockStateFilter(lockFilter, isSelected, reqCheck.met)) {
               return false;
             }
@@ -517,7 +529,7 @@ export const PowersView: React.FC<PowersViewProps> = ({
       );
   }, [
     selectedCategory,
-    searchQuery,
+    deferredSearchQuery,
     lockFilter,
     effectivePowers,
     customPowerEntries,
@@ -629,12 +641,14 @@ export const PowersView: React.FC<PowersViewProps> = ({
       title: draft.title,
       universe: draft.universe,
       category: quickAdd.categoryId,
-      categoryLabel: 'Custom',
+      categoryLabel: draft.categoryLabel ?? 'Custom',
       cpDelta: draft.cpDelta,
       description: draft.description,
       isCustom: true,
     };
     if (draft.requires.length > 0) entry.requires = draft.requires;
+    if (draft.grantsTags && draft.grantsTags.length > 0) entry.grantsTags = draft.grantsTags;
+    if (draft.customInputLabel) entry.customInputLabel = draft.customInputLabel;
     onAddCustomSectionEntry?.(entry);
 
     const isOop = quickAdd.orderKey.startsWith('oop:');
@@ -656,7 +670,7 @@ export const PowersView: React.FC<PowersViewProps> = ({
             .map((e) => e.id),
         ]
       : [
-          ...POWER_OPTIONS.filter((p) => p.category === quickAdd.categoryId).map((p) => p.id),
+          ...livePowerOptions.filter((p) => p.category === quickAdd.categoryId).map((p) => p.id),
           ...state.customSectionEntries
             .filter((e) => e.section === 'powers' && (e.category ?? '') === quickAdd.categoryId)
             .map((e) => e.id),
@@ -815,9 +829,11 @@ export const PowersView: React.FC<PowersViewProps> = ({
           missingRequirements={reqCheck.met ? [] : reqCheck.missing}
           forbiddenRequirements={reqCheck.forbidden}
           requirementSummary={reqCheck.summary}
+          hasOverride={Boolean(state.entryOverrides?.[entry.id])}
           onUpdate={onUpdateCustomSectionEntry}
           onToggle={onToggleCustomEntry}
           onDelete={onDeleteCustomEntry}
+          onClearOverride={onClearOverride}
         />
       ),
     };

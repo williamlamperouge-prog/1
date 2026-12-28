@@ -33,7 +33,17 @@ export const ExportSheetModal: React.FC<ExportSheetModalProps> = ({
   const [importText, setImportText] = useState('');
   const [importError, setImportError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
+  const [confirmReplace, setConfirmReplace] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
   const markdownPreRef = useRef<HTMLPreElement | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const markdown = useMemo(
     () => (isOpen ? exportBuildMarkdown(state, groups, franchises) : ''),
@@ -65,7 +75,13 @@ export const ExportSheetModal: React.FC<ExportSheetModalProps> = ({
       }
       await navigator.clipboard.writeText(markdown);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopied(false);
+        copyTimerRef.current = null;
+      }, 2000);
     } catch {
       setCopied(false);
       selectMarkdownPreview();
@@ -89,15 +105,21 @@ export const ExportSheetModal: React.FC<ExportSheetModalProps> = ({
 
   const handleImport = async () => {
     setImportError(null);
+    if (!confirmReplace) {
+      setConfirmReplace(true);
+      return;
+    }
     setImporting(true);
     try {
       const parsed = await parseBackupJsonText(importText);
       if (!parsed.ok) {
         setImportError(parsed.error);
+        setConfirmReplace(false);
         return;
       }
       if (!parsed.hasBuild && !parsed.hasEdits) {
         setImportError('No build or edits data found in that JSON.');
+        setConfirmReplace(false);
         return;
       }
       // Preserve local tombstones when importing legacy build JSON without deletedIds.
@@ -112,7 +134,11 @@ export const ExportSheetModal: React.FC<ExportSheetModalProps> = ({
       });
       onImportState(applied.nextState);
       setImportText('');
+      setConfirmReplace(false);
       onClose();
+    } catch (err) {
+      setImportError(err instanceof Error ? err.message : 'Failed to parse backup JSON.');
+      setConfirmReplace(false);
     } finally {
       setImporting(false);
     }
@@ -209,7 +235,10 @@ export const ExportSheetModal: React.FC<ExportSheetModalProps> = ({
           id="import-json-textarea"
           rows={3}
           value={importText}
-          onChange={(e) => setImportText(e.target.value)}
+          onChange={(e) => {
+            setImportText(e.target.value);
+            setConfirmReplace(false);
+          }}
           placeholder="Paste previously exported JSON build or v4 backup data here..."
           className="mt-2 w-full rounded border border-[#856414] bg-[#0B0F19] p-3 font-mono text-xs text-[#F3F4F6] placeholder:text-[#64748B] focus:border-[#FACC15] focus:outline-none"
         />
@@ -218,7 +247,22 @@ export const ExportSheetModal: React.FC<ExportSheetModalProps> = ({
             {importError}
           </p>
         )}
-        <div className="mt-3 flex justify-end">
+        {confirmReplace && (
+          <p role="alert" className="mt-2 rounded border border-[#FB923C]/60 bg-[#0B0F19] px-3 py-2 text-xs text-[#FED7AA]">
+            Importing here replaces your current build and matching edit scopes. Click again to confirm or use Edits Backup for a diff preview.
+          </p>
+        )}
+        <div className="mt-3 flex justify-end gap-2">
+          {confirmReplace && (
+            <button
+              type="button"
+              disabled={importing}
+              onClick={() => setConfirmReplace(false)}
+              className="rounded border border-[#856414] bg-black px-3 py-2 text-xs font-medium text-[#CBD5E1] hover:border-[#FACC15] hover:text-[#FACC15] disabled:opacity-60"
+            >
+              Cancel
+            </button>
+          )}
           <button
             type="button"
             disabled={importing}
@@ -226,7 +270,13 @@ export const ExportSheetModal: React.FC<ExportSheetModalProps> = ({
             className="inline-flex items-center gap-1.5 rounded border border-[#FACC15] bg-black px-3.5 py-2 text-xs font-medium text-[#FACC15] hover:bg-[#1B2B5C] disabled:opacity-60"
           >
             <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{importing ? 'Loading...' : 'Load Build JSON'}</span>
+            <span>
+              {importing
+                ? 'Loading...'
+                : confirmReplace
+                  ? 'Confirm Replace Build'
+                  : 'Load Build JSON'}
+            </span>
           </button>
         </div>
       </div>

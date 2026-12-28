@@ -59,9 +59,16 @@ export function createZipBytes(
   let offset = 0;
 
   for (const entry of entries) {
+    if (entry.path.includes('\0')) {
+      throw new Error('ZIP entry path cannot contain null bytes.');
+    }
     const normalizedPath = entry.path.replace(/\\/g, '/').replace(/^\/+/, '');
     if (!normalizedPath) {
       throw new Error('ZIP entry path cannot be empty.');
+    }
+    const segments = normalizedPath.split('/');
+    if (segments.some((seg) => !seg || seg === '.' || seg === '..')) {
+      throw new Error(`Unsafe ZIP entry path: ${entry.path}`);
     }
     if (seenPaths.has(normalizedPath)) {
       throw new Error(`Duplicate ZIP entry path: ${normalizedPath}`);
@@ -69,7 +76,13 @@ export function createZipBytes(
     seenPaths.add(normalizedPath);
 
     const nameBytes = encoder.encode(normalizedPath);
+    if (nameBytes.length > 0xffff) {
+      throw new Error(`ZIP entry path exceeds 65535 UTF-8 bytes: ${normalizedPath}`);
+    }
     const dataBytes = encoder.encode(entry.content);
+    if (offset > 0xffffffff || dataBytes.length > 0xffffffff) {
+      throw new Error('ZIP archive exceeds standard ZIP32 4 GB limit.');
+    }
     const crc = crc32(dataBytes);
 
     const localHeader = new ArrayBuffer(30);
@@ -124,12 +137,117 @@ export function createZipBytes(
   ev.setUint32(16, offset, true);
   ev.setUint16(20, 0, true);
 
+  const eocdBytes = new Uint8Array(eocd);
+  const parts: Uint8Array[] = [...localParts, ...centralParts, eocdBytes];
   const totalLength = offset + centralSize + 22;
   const output = new Uint8Array(new ArrayBuffer(totalLength));
   let cursor = 0;
-  for (const part of [...localParts, ...centralParts, new Uint8Array(eocd)]) {
+  for (const part of parts) {
     output.set(part, cursor);
     cursor += part.length;
   }
   return output;
+}
+
+/**
+ * Builds a ZIP Blob directly from chunk parts to avoid allocating an extra
+ * contiguous Uint8Array copy in RAM during browser downloads.
+ */
+export function createZipBlob(
+  entries: ZipEntryInput[],
+  timestamp: Date = new Date()
+): Blob {
+  if (entries.length > MAX_ZIP_ENTRIES) {
+    throw new Error(`ZIP archive exceeds maximum entry count (${MAX_ZIP_ENTRIES}).`);
+  }
+
+  const seenPaths = new Set<string>();
+  const encoder = new TextEncoder();
+  const { dosTime, dosDate } = encodeDosDateTime(timestamp);
+  const localParts: Uint8Array<ArrayBuffer>[] = [];
+  const centralParts: Uint8Array<ArrayBuffer>[] = [];
+  let offset = 0;
+
+  for (const entry of entries) {
+    if (entry.path.includes('\0')) {
+      throw new Error('ZIP entry path cannot contain null bytes.');
+    }
+    const normalizedPath = entry.path.replace(/\\/g, '/').replace(/^\/+/, '');
+    if (!normalizedPath) {
+      throw new Error('ZIP entry path cannot be empty.');
+    }
+    const segments = normalizedPath.split('/');
+    if (segments.some((seg) => !seg || seg === '.' || seg === '..')) {
+      throw new Error(`Unsafe ZIP entry path: ${entry.path}`);
+    }
+    if (seenPaths.has(normalizedPath)) {
+      throw new Error(`Duplicate ZIP entry path: ${normalizedPath}`);
+    }
+    seenPaths.add(normalizedPath);
+
+    const nameBytes = encoder.encode(normalizedPath) as Uint8Array<ArrayBuffer>;
+    if (nameBytes.length > 0xffff) {
+      throw new Error(`ZIP entry path exceeds 65535 UTF-8 bytes: ${normalizedPath}`);
+    }
+    const dataBytes = encoder.encode(entry.content) as Uint8Array<ArrayBuffer>;
+    if (offset > 0xffffffff || dataBytes.length > 0xffffffff) {
+      throw new Error('ZIP archive exceeds standard ZIP32 4 GB limit.');
+    }
+    const crc = crc32(dataBytes);
+
+    const localHeader = new ArrayBuffer(30);
+    const lv = new DataView(localHeader);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true);
+    lv.setUint16(8, 0, true);
+    lv.setUint16(10, dosTime, true);
+    lv.setUint16(12, dosDate, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, dataBytes.length, true);
+    lv.setUint32(22, dataBytes.length, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lv.setUint16(28, 0, true);
+
+    localParts.push(new Uint8Array(localHeader), nameBytes, dataBytes);
+
+    const centralHeader = new ArrayBuffer(46);
+    const cv = new DataView(centralHeader);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, dosTime, true);
+    cv.setUint16(14, dosDate, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, dataBytes.length, true);
+    cv.setUint32(24, dataBytes.length, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+
+    centralParts.push(new Uint8Array(centralHeader), nameBytes);
+    offset += 30 + nameBytes.length + dataBytes.length;
+  }
+
+  const centralSize = centralParts.reduce((sum, part) => sum + part.length, 0);
+  const eocd = new ArrayBuffer(22);
+  const ev = new DataView(eocd);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(4, 0, true);
+  ev.setUint16(6, 0, true);
+  ev.setUint16(8, entries.length, true);
+  ev.setUint16(10, entries.length, true);
+  ev.setUint32(12, centralSize, true);
+  ev.setUint32(16, offset, true);
+  ev.setUint16(20, 0, true);
+
+  return new Blob([...localParts, ...centralParts, new Uint8Array(eocd)], {
+    type: 'application/zip',
+  });
 }

@@ -104,7 +104,8 @@ describe('M3 & M4: useEditsHistory shortcut guard and deferred image deletion', 
     });
     expect(onDeleteImage).not.toHaveBeenCalled();
 
-    // Delete again and fire pagehide -> deferred delete flushes.
+    // Delete again and fire pagehide -> deferred delete persists to PENDING_IMAGE_DELETES
+    // instead of firing an async IndexedDB delete mid-unload (C4).
     act(() => {
       result.current.deferDeleteImage(entry.id);
       result.current.setBuildState((prev) => ({
@@ -117,7 +118,12 @@ describe('M3 & M4: useEditsHistory shortcut guard and deferred image deletion', 
     act(() => {
       window.dispatchEvent(new Event('pagehide'));
     });
-    expect(onDeleteImage).toHaveBeenCalledWith(entry.id);
+    expect(onDeleteImage).not.toHaveBeenCalled();
+    const pending = JSON.parse(
+      localStorage.getItem(StorageKeys.PENDING_IMAGE_DELETES) ?? '[]'
+    ) as string[];
+    expect(pending).toContain(entry.id);
+    localStorage.removeItem(StorageKeys.PENDING_IMAGE_DELETES);
   });
 });
 

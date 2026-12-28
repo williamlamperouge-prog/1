@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import type {
   BuildState,
@@ -13,12 +13,14 @@ import {
   classifyObjectOfPowerSection,
   POWER_OPTIONS,
 } from '../data/powersAndSetting';
+import { CYOA_TAG_VALUES } from '../data/constants';
 import {
   applyPowerOverride,
   areRequirementsMet,
   combineGroups,
   type CompendiumFilters,
 } from '../utils/cyoaEngine';
+import { applyTombstonesById } from '../utils/tombstones';
 import {
   insertCardIdAt,
   insertCardIdsAt,
@@ -211,6 +213,7 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
     return set;
   }, [state.customSectionEntries]);
 
+  const oopClassCacheRef = React.useRef<Map<string, string>>(new Map());
   const homeTokenMap = useMemo(() => {
     const map = new Map<string, string>();
     for (const group of combinedGroups) {
@@ -220,19 +223,23 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
         }
       }
     }
-    for (const rawPower of POWER_OPTIONS) {
-      const overridden = applyPowerOverride(rawPower, state.entryOverrides);
+    const oopCache = oopClassCacheRef.current;
+    for (const rawPower of applyTombstonesById(POWER_OPTIONS, state.deletedIds)) {
       if (rawPower.category === 'Objects of Power') {
-        map.set(
-          rawPower.id,
-          formatOopToken(classifyObjectOfPowerSection(overridden.title, overridden.description))
-        );
+        const overridden = applyPowerOverride(rawPower, state.entryOverrides);
+        const cacheKey = `${overridden.title}\0${overridden.description}`;
+        let oopSection = oopCache.get(cacheKey);
+        if (!oopSection) {
+          oopSection = classifyObjectOfPowerSection(overridden.title, overridden.description);
+          oopCache.set(cacheKey, oopSection);
+        }
+        map.set(rawPower.id, formatOopToken(oopSection));
       } else {
         map.set(rawPower.id, formatPowerToken(rawPower.category));
       }
     }
     return map;
-  }, [combinedGroups, customOptionIdSet, state.entryOverrides]);
+  }, [combinedGroups, customOptionIdSet, state.entryOverrides, state.deletedIds]);
 
   const validGroupIds = useMemo(
     () => new Set(combinedGroups.map((g) => g.id)),
@@ -293,7 +300,7 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
   const movedPowersByGroupId = useMemo(() => {
     const map = new Map<string, PowerOption[]>();
     const q = filters.searchQuery.trim();
-    for (const rawPower of POWER_OPTIONS) {
+    for (const rawPower of applyTombstonesById(POWER_OPTIONS, state.deletedIds)) {
       const parsed = parseCatalogToken(catalogContainers[rawPower.id]);
       if (parsed?.surface !== 'compendium' || !validGroupIds.has(parsed.containerId)) continue;
       const power = applyPowerOverride(rawPower, state.entryOverrides);
@@ -354,9 +361,19 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
     [catalogContainers, homeTokenMap]
   );
 
+  // Defer search text updates so typing stays responsive while filtering runs.
+  const deferredSearchQuery = useDeferredValue(filters.searchQuery);
+  const deferredFilters = useMemo(
+    () =>
+      deferredSearchQuery === filters.searchQuery
+        ? filters
+        : { ...filters, searchQuery: deferredSearchQuery },
+    [filters, deferredSearchQuery]
+  );
+
   // Filtering (including search matching) runs off the main thread when a
   // worker is available, keeping typing smooth as the catalog grows.
-  const rawVisibleGroups = useWorkerFilterGroups(allGroups, state, franchises, filters);
+  const rawVisibleGroups = useWorkerFilterGroups(allGroups, state, franchises, deferredFilters);
   const visibleGroups = useMemo(() => {
     const seenIds = new Set(rawVisibleGroups.map((g) => g.id));
     const extras: CyoaGroup[] = [];
@@ -497,16 +514,23 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
   const handleQuickAddCreate = (draft: QuickAddDraft) => {
     if (!quickAdd) return;
     const id = `custom-opt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    const validTag =
+      draft.categoryLabel &&
+      (CYOA_TAG_VALUES as readonly string[]).includes(draft.categoryLabel)
+        ? (draft.categoryLabel as CyoaTag)
+        : null;
     const option: CyoaOption = {
       id,
       title: draft.title,
       universe: draft.universe,
-      tags: [],
+      tags: validTag ? [validTag] : [],
       cpDelta: draft.cpDelta,
       description: draft.description,
       isCustom: true,
     };
     if (draft.requires.length > 0) option.requires = draft.requires;
+    if (draft.grantsTags && draft.grantsTags.length > 0) option.grantsTags = draft.grantsTags;
+    if (draft.customInputLabel) option.customInputLabel = draft.customInputLabel;
     onAddCustomOption?.(quickAdd.groupId, option);
     const targetGroup = allGroups.find((g) => g.id === quickAdd.groupId);
     if (targetGroup) {

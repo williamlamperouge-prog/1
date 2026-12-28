@@ -6,6 +6,7 @@ import type {
 } from '../../types/cyoa';
 import { POWER_OPTIONS, SETTING_MODIFIER_OPTIONS } from '../../data/powersAndSetting';
 import { SECTION_ENTRIES } from '../../data/sectionsCatalog';
+import { applyTombstonesById } from '../tombstones';
 import {
   applyOverridesToGroups,
   applyPowerOverride,
@@ -24,42 +25,102 @@ import {
   findScenarioById,
   getActiveOriginHits,
   getActiveOrigins,
+  type GrantedTokenIndexes,
 } from './lookups';
+
+function normalizeRank(raw: number | undefined, maxRank: number | undefined): number {
+  if (!maxRank || maxRank <= 1) return 1;
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) return 1;
+  return Math.min(Math.floor(maxRank), Math.max(1, Math.floor(raw)));
+}
 
 export function calculateBuildMetrics(
   state: BuildState,
   groups: CyoaGroup[],
-  franchises: FranchiseEntry[]
+  franchises: FranchiseEntry[],
+  precomputedIndexes?: Partial<GrantedTokenIndexes>
 ): BuildMetrics {
-  const allGroups = [...groups, ...state.customGroups];
-  const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
-  const powerIndex = buildPowerIndex(POWER_OPTIONS, state.entryOverrides);
-  const settingIndex = buildSettingIndex(SETTING_MODIFIER_OPTIONS, state.entryOverrides);
-  const entryIndex = buildSectionEntryIndex(
-    [...SECTION_ENTRIES, ...state.customSectionEntries],
-    state.entryOverrides
-  );
-
-  const difficulty = findDifficultyById(state.selectedDifficultyId, state.entryOverrides);
-  const drawbackMultiplier = difficulty?.drawbackMultiplier ?? 1.0;
-  const scenarioMultiplier = difficulty?.scenarioMultiplier ?? 1.0;
-
-  const activeOriginHits = getActiveOriginHits(state, franchises);
-  const originDelta = activeOriginHits.reduce((sum, hit) => sum + hit.origin.cpDelta, 0);
-
-  const scenario = findScenarioById(state.selectedScenarioId, state.entryOverrides);
-  let rawScenarioDelta = scenario?.cpDelta ?? 0;
-  if (!scenario && state.selectedScenarioId) {
-    const rawCustomScenario = state.customSectionEntries.find(
-      (e) => e.id === state.selectedScenarioId && e.section === 'scenario'
+  const deadSet = new Set(state.deletedIds ?? []);
+  const allGroups = combineGroups(groups, state.customGroups);
+  const optionIndex = precomputedIndexes?.optionIndex ?? buildOptionIndex(allGroups, state.entryOverrides);
+  const liveCustomEntries = applyTombstonesById(state.customSectionEntries, state.deletedIds);
+  const powerIndex =
+    precomputedIndexes?.powerIndex ??
+    buildPowerIndex(applyTombstonesById(POWER_OPTIONS, state.deletedIds), state.entryOverrides);
+  const settingIndex =
+    precomputedIndexes?.settingIndex ??
+    buildSettingIndex(
+      applyTombstonesById(SETTING_MODIFIER_OPTIONS, state.deletedIds),
+      state.entryOverrides
     );
-    if (rawCustomScenario) {
-      rawScenarioDelta = applySectionEntryOverride(
-        rawCustomScenario,
-        state.entryOverrides
-      ).cpDelta;
-    }
+  const builtInEntryIndex =
+    precomputedIndexes?.entryIndex ??
+    buildSectionEntryIndex(
+      applyTombstonesById(SECTION_ENTRIES, state.deletedIds),
+      state.entryOverrides
+    );
+  const customIndex =
+    precomputedIndexes?.customIndex ??
+    buildSectionEntryIndex(liveCustomEntries, state.entryOverrides);
+  const entryIndex = new Map(builtInEntryIndex);
+  for (const [id, entry] of customIndex.entries()) {
+    entryIndex.set(id, entry);
   }
+  const customPowerIndex = new Map();
+  const customSettingIndex = new Map();
+  for (const [id, entry] of customIndex.entries()) {
+    if (entry.section === 'powers') customPowerIndex.set(id, entry);
+    else if (entry.section === 'setting') customSettingIndex.set(id, entry);
+  }
+
+  const validDifficultyId =
+    state.selectedDifficultyId && !deadSet.has(state.selectedDifficultyId)
+      ? state.selectedDifficultyId
+      : null;
+  const difficulty = validDifficultyId
+    ? findDifficultyById(validDifficultyId, state.entryOverrides)
+    : null;
+  const rawCustomDifficulty =
+    !difficulty && validDifficultyId
+      ? liveCustomEntries.find(
+          (e) => e.id === validDifficultyId && e.section === 'difficulty'
+        ) ?? null
+      : null;
+  const customDifficulty = rawCustomDifficulty
+    ? applySectionEntryOverride(rawCustomDifficulty, state.entryOverrides)
+    : null;
+  const hasResolvedDifficulty = Boolean(difficulty || customDifficulty);
+  const drawbackMultiplier =
+    difficulty?.drawbackMultiplier ?? customDifficulty?.drawbackMultiplier ?? 1.0;
+  const scenarioMultiplier =
+    difficulty?.scenarioMultiplier ?? customDifficulty?.scenarioMultiplier ?? 1.0;
+
+  const activeOriginHits = getActiveOriginHits(state, franchises).filter(
+    (hit) => !deadSet.has(hit.origin.id)
+  );
+  const originDeltas = activeOriginHits.map(
+    (hit) => hit.origin.cpDelta * normalizeRank(state.optionRanks[hit.origin.id], hit.origin.maxRank)
+  );
+  const originDelta = originDeltas.reduce((sum, d) => sum + d, 0);
+
+  const validScenarioId =
+    state.selectedScenarioId && !deadSet.has(state.selectedScenarioId)
+      ? state.selectedScenarioId
+      : null;
+  const scenario = validScenarioId
+    ? findScenarioById(validScenarioId, state.entryOverrides)
+    : null;
+  const rawCustomScenario =
+    !scenario && validScenarioId
+      ? liveCustomEntries.find(
+          (e) => e.id === validScenarioId && e.section === 'scenario'
+        ) ?? null
+      : null;
+  const customScenario = rawCustomScenario
+    ? applySectionEntryOverride(rawCustomScenario, state.entryOverrides)
+    : null;
+  const hasResolvedScenario = Boolean(scenario || customScenario);
+  const rawScenarioDelta = scenario?.cpDelta ?? customScenario?.cpDelta ?? 0;
   const scenarioDelta =
     rawScenarioDelta > 0
       ? Math.round(rawScenarioDelta * scenarioMultiplier)
@@ -69,8 +130,10 @@ export function calculateBuildMetrics(
   let gainedCP = 0;
   let perkCount = 0;
   let drawbackCount = 0;
+  let resolvedCount = 0;
 
   const tallyDelta = (delta: number, countAsOption: boolean, gainMult = 1.0) => {
+    if (countAsOption) resolvedCount += 1;
     if (delta < 0) {
       spentCP += Math.abs(delta);
       if (countAsOption) perkCount += 1;
@@ -82,32 +145,36 @@ export function calculateBuildMetrics(
     }
   };
 
-  for (const hit of activeOriginHits) {
-    tallyDelta(hit.origin.cpDelta, false, 1.0);
+  for (const delta of originDeltas) {
+    tallyDelta(delta, false, 1.0);
   }
   tallyDelta(scenarioDelta, false, 1.0);
 
   for (const id of state.selectedOptionIds) {
+    if (deadSet.has(id)) continue;
     const opt = optionIndex.get(id);
     if (!opt) continue;
-    const rank = opt.maxRank && opt.maxRank > 1 ? state.optionRanks[id] ?? 1 : 1;
+    const rank = normalizeRank(state.optionRanks[id], opt.maxRank);
     tallyDelta(opt.cpDelta * rank, true, drawbackMultiplier);
   }
 
   for (const id of state.selectedPowerIds) {
-    const pwr = powerIndex.get(id);
+    if (deadSet.has(id)) continue;
+    const pwr = powerIndex.get(id) ?? customPowerIndex.get(id);
     if (!pwr) continue;
     tallyDelta(pwr.cpDelta, true, drawbackMultiplier);
   }
 
   for (const id of state.selectedSettingModifierIds) {
-    const mod = settingIndex.get(id);
+    if (deadSet.has(id)) continue;
+    const mod = settingIndex.get(id) ?? customSettingIndex.get(id);
     if (!mod) continue;
     tallyDelta(mod.cpDelta, true, drawbackMultiplier);
   }
 
   const allEntryIds = collectAllSelectedEntryIds(state);
   for (const id of allEntryIds) {
+    if (deadSet.has(id)) continue;
     const entry = entryIndex.get(id);
     if (!entry) continue;
     const mult =
@@ -119,32 +186,12 @@ export function calculateBuildMetrics(
     tallyDelta(entry.cpDelta, true, mult);
   }
 
-  for (const id of state.selectedPowerIds) {
-    if (powerIndex.has(id)) continue;
-    const rawCustomPower = state.customSectionEntries.find(
-      (e) => e.id === id && e.section === 'powers'
-    );
-    if (!rawCustomPower) continue;
-    const customPower = applySectionEntryOverride(rawCustomPower, state.entryOverrides);
-    tallyDelta(customPower.cpDelta, true, drawbackMultiplier);
-  }
-
-  for (const id of state.selectedSettingModifierIds) {
-    if (settingIndex.has(id)) continue;
-    const rawCustomSetting = state.customSectionEntries.find(
-      (e) => e.id === id && e.section === 'setting'
-    );
-    if (!rawCustomSetting) continue;
-    const customSetting = applySectionEntryOverride(rawCustomSetting, state.entryOverrides);
-    tallyDelta(customSetting.cpDelta, true, drawbackMultiplier);
-  }
-
   const remainingCP = state.startingBudget + gainedCP - spentCP;
   const selectedCount =
-    state.selectedOptionIds.length +
-    state.selectedPowerIds.length +
-    state.selectedSettingModifierIds.length +
-    allEntryIds.length;
+    resolvedCount +
+    activeOriginHits.length +
+    (hasResolvedScenario ? 1 : 0) +
+    (hasResolvedDifficulty ? 1 : 0);
 
   return {
     startingBudget: state.startingBudget,

@@ -156,13 +156,22 @@ export function collectAllSelectedEntryIds(state: BuildState): string[] {
 /** ID of the Meta Perk granting extra Franchise Origin slots (1 slot per rank). */
 export const MULTI_ORIGIN_PERK_ID = 'meta-multiversal-roots';
 
+export function getMultiOriginPerkId(overrides?: Record<string, EntryOverride>): string {
+  return resolveOverrideId(MULTI_ORIGIN_PERK_ID, overrides);
+}
+
 export function getMaxOriginSlots(
-  state: Pick<BuildState, 'selectedOptionIds' | 'optionRanks'>
+  state: Pick<BuildState, 'selectedOptionIds' | 'optionRanks'> &
+    Partial<Pick<BuildState, 'entryOverrides'>>
 ): number {
-  if (!state.selectedOptionIds.includes(MULTI_ORIGIN_PERK_ID)) {
+  const perkId = getMultiOriginPerkId(state.entryOverrides);
+  const matchingId = state.selectedOptionIds.find(
+    (id) => id === perkId || id === MULTI_ORIGIN_PERK_ID
+  );
+  if (!matchingId) {
     return 1;
   }
-  const rank = state.optionRanks[MULTI_ORIGIN_PERK_ID] ?? 1;
+  const rank = state.optionRanks[matchingId] ?? 1;
   return 1 + Math.max(1, Math.floor(rank));
 }
 
@@ -226,18 +235,32 @@ export function trimOriginsToSlots(
 }
 
 
-export function collectGrantedTokens(
+export interface GrantedTokenIndexes {
+  optionIndex: Map<string, CyoaOption>;
+  powerIndex: Map<string, PowerOption>;
+  entryIndex: Map<string, SectionEntryOption>;
+  settingIndex: Map<string, SettingModifierOption>;
+  customIndex: Map<string, SectionEntryOption>;
+  scenarioIndex?: Map<string, ScenarioOption>;
+}
+
+/**
+ * Collects granted prerequisite tokens using pre-built catalog indexes.
+ * Callers running inside loops (filtering, pruning) should build indexes once
+ * and reuse this helper instead of calling collectGrantedTokens per card.
+ */
+export function collectGrantedTokensFromIndexes(
+  indexes: GrantedTokenIndexes,
   selectedOptionIds: string[],
-  optionIndex: Map<string, CyoaOption>,
   activeOrigin: FranchiseOrigin | FranchiseOrigin[] | null,
   selectedPowerIds: string[] = [],
   selectedEntryIds: string[] = [],
   overrides?: Record<string, EntryOverride>,
   selectedSettingModifierIds: string[] = [],
-  selectedScenarioId: string | null = null,
-  customEntries: SectionEntryOption[] = []
+  selectedScenarioId: string | null = null
 ): Set<string> {
   const tokens = new Set<string>();
+  const { optionIndex, powerIndex, entryIndex, settingIndex, customIndex, scenarioIndex } = indexes;
 
   const origins = Array.isArray(activeOrigin)
     ? activeOrigin
@@ -269,7 +292,6 @@ export function collectGrantedTokens(
     }
   }
 
-  const powerIndex = buildPowerIndex(POWER_OPTIONS, overrides);
   for (const id of selectedPowerIds) {
     const pwr = powerIndex.get(id);
     if (!pwr) continue;
@@ -280,7 +302,6 @@ export function collectGrantedTokens(
     }
   }
 
-  const entryIndex = buildSectionEntryIndex(SECTION_ENTRIES, overrides);
   for (const id of selectedEntryIds) {
     const entry = entryIndex.get(id);
     if (!entry) continue;
@@ -294,7 +315,6 @@ export function collectGrantedTokens(
     }
   }
 
-  const settingIndex = buildSettingIndex(SETTING_MODIFIER_OPTIONS, overrides);
   for (const id of selectedSettingModifierIds) {
     const mod = settingIndex.get(id);
     if (!mod) continue;
@@ -306,20 +326,24 @@ export function collectGrantedTokens(
     if (mod.universe) {
       tokens.add(normalizeToken(mod.universe));
     }
-  }
-
-  if (selectedScenarioId) {
-    const scen = findScenarioById(selectedScenarioId, overrides);
-    if (scen) {
-      tokens.add(normalizeToken(scen.id));
-      tokens.add(normalizeToken(scen.title));
-      if (scen.originalTitle) {
-        tokens.add(normalizeToken(scen.originalTitle));
-      }
+    for (const tag of mod.grantsTags ?? []) {
+      tokens.add(normalizeToken(tag));
     }
   }
 
-  const customIndex = buildSectionEntryIndex(customEntries, overrides);
+  const scen = selectedScenarioId
+    ? scenarioIndex
+      ? scenarioIndex.get(selectedScenarioId) ?? null
+      : findScenarioById(selectedScenarioId, overrides)
+    : null;
+  if (scen) {
+    tokens.add(normalizeToken(scen.id));
+    tokens.add(normalizeToken(scen.title));
+    if (scen.originalTitle) {
+      tokens.add(normalizeToken(scen.originalTitle));
+    }
+  }
+
   if (customIndex.size > 0) {
     const grantCustom = (id: string) => {
       const entry = customIndex.get(id);
@@ -329,6 +353,9 @@ export function collectGrantedTokens(
       if (entry.originalTitle) {
         tokens.add(normalizeToken(entry.originalTitle));
       }
+      if (entry.universe) {
+        tokens.add(normalizeToken(entry.universe));
+      }
       if (entry.category) {
         tokens.add(normalizeToken(entry.category));
       }
@@ -337,23 +364,74 @@ export function collectGrantedTokens(
       }
     };
     for (const id of selectedOptionIds) {
-      if (!optionIndex.has(id)) grantCustom(id);
+      if (!optionIndex.has(id) || customIndex.has(id)) grantCustom(id);
     }
     for (const id of selectedPowerIds) {
-      if (!powerIndex.has(id)) grantCustom(id);
+      if (!powerIndex.has(id) || customIndex.has(id)) grantCustom(id);
     }
     for (const id of selectedEntryIds) {
-      if (!entryIndex.has(id)) grantCustom(id);
+      if (!entryIndex.has(id) || customIndex.has(id)) grantCustom(id);
     }
     for (const id of selectedSettingModifierIds) {
-      if (!settingIndex.has(id)) grantCustom(id);
+      if (!settingIndex.has(id) || customIndex.has(id)) grantCustom(id);
     }
-    if (selectedScenarioId && !findScenarioById(selectedScenarioId, overrides)) {
+    if (selectedScenarioId && (!scen || customIndex.has(selectedScenarioId))) {
       grantCustom(selectedScenarioId);
     }
   }
 
   return tokens;
+}
+
+/**
+ * Evaluates an option's prerequisites against a precomputed granted token set.
+ * O(len(requires)) instead of rebuilding 4 full catalog Maps per call.
+ */
+export function evaluateRequirementsWithTokens(
+  option: Pick<CyoaOption, 'requires'>,
+  tokens: ReadonlySet<string>
+): RequirementCheck {
+  const reqs = option.requires ?? [];
+  if (reqs.length === 0) {
+    return { met: true, missing: [] };
+  }
+  const result = evaluatePrerequisiteList(reqs, (req) => tokens.has(normalizeToken(req)));
+  return {
+    met: result.met,
+    missing: result.missing,
+    ...(result.forbidden.length > 0 ? { forbidden: result.forbidden } : {}),
+    ...(result.summary ? { summary: result.summary } : {}),
+  };
+}
+
+export function collectGrantedTokens(
+  selectedOptionIds: string[],
+  optionIndex: Map<string, CyoaOption>,
+  activeOrigin: FranchiseOrigin | FranchiseOrigin[] | null,
+  selectedPowerIds: string[] = [],
+  selectedEntryIds: string[] = [],
+  overrides?: Record<string, EntryOverride>,
+  selectedSettingModifierIds: string[] = [],
+  selectedScenarioId: string | null = null,
+  customEntries: SectionEntryOption[] = []
+): Set<string> {
+  const indexes: GrantedTokenIndexes = {
+    optionIndex,
+    powerIndex: buildPowerIndex(POWER_OPTIONS, overrides),
+    entryIndex: buildSectionEntryIndex(SECTION_ENTRIES, overrides),
+    settingIndex: buildSettingIndex(SETTING_MODIFIER_OPTIONS, overrides),
+    customIndex: customEntries.length > 0 ? buildSectionEntryIndex(customEntries, overrides) : new Map(),
+  };
+  return collectGrantedTokensFromIndexes(
+    indexes,
+    selectedOptionIds,
+    activeOrigin,
+    selectedPowerIds,
+    selectedEntryIds,
+    overrides,
+    selectedSettingModifierIds,
+    selectedScenarioId
+  );
 }
 
 export function areRequirementsMet(
@@ -383,13 +461,7 @@ export function areRequirementsMet(
     selectedScenarioId,
     customEntries
   );
-  const result = evaluatePrerequisiteList(reqs, (req) => tokens.has(normalizeToken(req)));
-  return {
-    met: result.met,
-    missing: result.missing,
-    ...(result.forbidden.length > 0 ? { forbidden: result.forbidden } : {}),
-    ...(result.summary ? { summary: result.summary } : {}),
-  };
+  return evaluateRequirementsWithTokens(option, tokens);
 }
 
 

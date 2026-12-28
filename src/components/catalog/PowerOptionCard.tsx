@@ -12,7 +12,7 @@ import {
   CardTitleField,
   CardUniverseField,
 } from '../EditableCardFields';
-import { useUiPreferences } from '../UiPreferences';
+import { useCardUiPreferences } from '../UiPreferences';
 
 interface PowerOptionCardProps {
   power: PowerOption;
@@ -32,7 +32,7 @@ interface PowerOptionCardProps {
  * so cards moved across catalogs keep identical visuals, editing, images, and
  * selection wiring.
  */
-export const PowerOptionCard: React.FC<PowerOptionCardProps> = ({
+export const PowerOptionCard: React.FC<PowerOptionCardProps> = React.memo(({
   power,
   isSelected,
   requirementsMet,
@@ -44,20 +44,22 @@ export const PowerOptionCard: React.FC<PowerOptionCardProps> = ({
   onUpdateOverride,
   onClearOverride,
 }) => {
-  const { showEditor, lockCardEditing } = useUiPreferences();
+  const { showEditor, lockCardEditing } = useCardUiPreferences();
   const canEditCard = showEditor && !lockCardEditing;
   const primaryTag = power.primaryTag ?? power.category;
-  const failureReason = formatRequirementFailure({
-    missing: missingRequirements,
-    forbidden: forbiddenRequirements,
-    summary: requirementSummary,
-  });
+  const failureReason = requirementsMet
+    ? ''
+    : formatRequirementFailure({
+        missing: missingRequirements,
+        forbidden: forbiddenRequirements,
+        summary: requirementSummary,
+      });
 
   return (
     <article
       data-testid={`power-card-${power.id}`}
       data-selected={isSelected ? 'true' : 'false'}
-      className={`flex flex-col justify-between rounded-md border p-5 transition-colors ${
+      className={`codex-card-cv flex flex-col justify-between rounded-md border p-5 transition-colors ${
         isSelected
           ? 'border-[#FACC15] bg-[#1B2B5C]'
           : !requirementsMet
@@ -185,4 +187,4 @@ export const PowerOptionCard: React.FC<PowerOptionCardProps> = ({
       </div>
     </article>
   );
-};
+});

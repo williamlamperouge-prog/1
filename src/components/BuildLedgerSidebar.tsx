@@ -18,6 +18,7 @@ import {
   getMaxOriginSlots,
   combineGroups,
 } from '../utils/cyoaEngine';
+import { applyTombstonesById } from '../utils/tombstones';
 
 interface BuildLedgerSidebarProps {
   state: BuildState;
@@ -64,11 +65,18 @@ export const BuildLedgerSidebar: React.FC<BuildLedgerSidebarProps> = ({
     () => combineGroups(groups, state.customGroups),
     [groups, state.customGroups],
   );
+  const deadSet = useMemo(() => new Set(state.deletedIds ?? []), [state.deletedIds]);
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
-  const powerIndex = buildPowerIndex(POWER_OPTIONS, state.entryOverrides);
-  const settingIndex = buildSettingIndex(SETTING_MODIFIER_OPTIONS, state.entryOverrides);
+  const powerIndex = buildPowerIndex(
+    applyTombstonesById(POWER_OPTIONS, state.deletedIds),
+    state.entryOverrides
+  );
+  const settingIndex = buildSettingIndex(
+    applyTombstonesById(SETTING_MODIFIER_OPTIONS, state.deletedIds),
+    state.entryOverrides
+  );
   const entryIndex = buildSectionEntryIndex(
-    [...SECTION_ENTRIES, ...state.customSectionEntries],
+    [...applyTombstonesById(SECTION_ENTRIES, state.deletedIds), ...state.customSectionEntries],
     state.entryOverrides
   );
 
@@ -78,18 +86,23 @@ export const BuildLedgerSidebar: React.FC<BuildLedgerSidebarProps> = ({
     return raw ? applySectionEntryOverride(raw, state.entryOverrides) : null;
   };
 
-  const difficulty = findDifficultyById(state.selectedDifficultyId, state.entryOverrides);
+  const difficulty =
+    state.selectedDifficultyId && !deadSet.has(state.selectedDifficultyId)
+      ? findDifficultyById(state.selectedDifficultyId, state.entryOverrides)
+      : null;
   const customDifficulty = difficulty
     ? null
     : findCustomEntry(state.selectedDifficultyId, 'difficulty');
   const originHits = getActiveOriginHits(state, franchises);
   const maxOriginSlots = getMaxOriginSlots(state);
   const scenario =
-    findScenarioById(state.selectedScenarioId, state.entryOverrides) ??
-    findCustomEntry(state.selectedScenarioId, 'scenario');
+    (state.selectedScenarioId && !deadSet.has(state.selectedScenarioId)
+      ? findScenarioById(state.selectedScenarioId, state.entryOverrides)
+      : null) ?? findCustomEntry(state.selectedScenarioId, 'scenario');
   const powersOrigin =
-    findSectionEntryById(state.selectedPowersOriginId, state.entryOverrides) ??
-    findCustomEntry(state.selectedPowersOriginId, 'powers-origin');
+    (state.selectedPowersOriginId && !deadSet.has(state.selectedPowersOriginId)
+      ? findSectionEntryById(state.selectedPowersOriginId, state.entryOverrides)
+      : null) ?? findCustomEntry(state.selectedPowersOriginId, 'powers-origin');
 
   const nonPowersOriginEntryIds = collectAllSelectedEntryIds(state).filter(
     (id) => id !== state.selectedPowersOriginId
@@ -318,7 +331,9 @@ export const BuildLedgerSidebar: React.FC<BuildLedgerSidebarProps> = ({
                   className="flex items-start justify-between gap-2 border-b border-[#856414]/30 pb-2 text-xs"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-medium text-[#F3F4F6]">{entry.title}</p>
+                    <p className="truncate font-medium text-[#F3F4F6]" title={entry.title}>
+                      {entry.title}
+                    </p>
                     <p className="text-[#CBD5E1]">
                       {entry.categoryLabel} ·{' '}
                       <span className="font-mono">{formatCpDelta(effectiveDelta)}</span>
@@ -362,7 +377,9 @@ export const BuildLedgerSidebar: React.FC<BuildLedgerSidebarProps> = ({
                   className="flex items-start justify-between gap-2 border-b border-[#856414]/30 pb-2 text-xs"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-medium text-[#F3F4F6]">{mod.title}</p>
+                    <p className="truncate font-medium text-[#F3F4F6]" title={mod.title}>
+                      {mod.title}
+                    </p>
                     <p className="text-[#CBD5E1]">
                       {mod.category === 'Franchise Universe'
                         ? mod.primaryTag ?? 'Franchise Universe'
@@ -391,16 +408,19 @@ export const BuildLedgerSidebar: React.FC<BuildLedgerSidebarProps> = ({
                 ? { title: custom.title, cpDelta: custom.cpDelta }
                 : null;
               if (!pwr) return null;
+              const effectiveDelta = scalePositive(pwr.cpDelta, metrics.drawbackMultiplier);
               return (
                 <li
                   key={id}
                   className="flex items-start justify-between gap-2 border-b border-[#856414]/30 pb-2 text-xs"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-medium text-[#F3F4F6]">{pwr.title}</p>
+                    <p className="truncate font-medium text-[#F3F4F6]" title={pwr.title}>
+                      {pwr.title}
+                    </p>
                     <p className="text-[#CBD5E1]">
                       Power ·{' '}
-                      <span className="font-mono">{formatCpDelta(pwr.cpDelta)}</span>
+                      <span className="font-mono">{formatCpDelta(effectiveDelta)}</span>
                     </p>
                   </div>
                   <button
@@ -430,7 +450,10 @@ export const BuildLedgerSidebar: React.FC<BuildLedgerSidebarProps> = ({
                   className="flex items-start justify-between gap-2 border-b border-[#856414]/30 pb-2 text-xs last:border-b-0"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-medium text-[#F3F4F6]">
+                    <p
+                      className="truncate font-medium text-[#F3F4F6]"
+                      title={`${opt.title}${opt.maxRank && opt.maxRank > 1 ? ` (Rank ${rank})` : ''}`}
+                    >
                       {opt.title}
                       {opt.maxRank && opt.maxRank > 1 ? ` (Rank ${rank})` : ''}
                     </p>

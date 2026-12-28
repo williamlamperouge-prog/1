@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   loadCardOrder,
   mergeCardOrder,
@@ -63,6 +63,7 @@ export function useCardGridDragDrop<T extends { id: string }>({
   const [dropHint, setDropHint] = useState<DropHint | null>(null);
   const [crossGridHover, setCrossGridHover] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const lastSelectedIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     setStoredOrder(loadCardOrder(orderKey));
@@ -73,10 +74,6 @@ export function useCardGridDragDrop<T extends { id: string }>({
     });
   }, [orderKey]);
 
-  useEffect(() => {
-    setSelectedIds(new Set());
-  }, [orderKey]);
-
   const clearDragState = useCallback(() => {
     setDraggingId(null);
     setDropHint(null);
@@ -85,6 +82,12 @@ export function useCardGridDragDrop<T extends { id: string }>({
       activeCrossGridDrag = null;
     }
   }, [orderKey]);
+
+  useEffect(() => {
+    setSelectedIds(new Set());
+    lastSelectedIdRef.current = null;
+    clearDragState();
+  }, [orderKey, clearDragState]);
 
   useEffect(() => {
     if (!enabled) {
@@ -139,17 +142,27 @@ export function useCardGridDragDrop<T extends { id: string }>({
         const next = new Set(prev);
         if (rangeAnchor) {
           const ids = orderedItems.map((item) => item.id);
-          const anchor = prev.size > 0 ? ids.findIndex((cid) => prev.has(cid)) : -1;
+          const anchorId =
+            lastSelectedIdRef.current && ids.includes(lastSelectedIdRef.current)
+              ? lastSelectedIdRef.current
+              : null;
+          const anchor = anchorId
+            ? ids.indexOf(anchorId)
+            : prev.size > 0
+              ? ids.findIndex((cid) => prev.has(cid))
+              : -1;
           const target = ids.indexOf(id);
           if (anchor !== -1 && target !== -1 && anchor !== target) {
             for (let i = Math.min(anchor, target); i <= Math.max(anchor, target); i++) {
               next.add(ids[i]);
             }
+            lastSelectedIdRef.current = id;
             return next;
           }
         }
         if (next.has(id)) next.delete(id);
         else next.add(id);
+        lastSelectedIdRef.current = id;
         return next;
       });
     },
@@ -260,7 +273,7 @@ export function useCardGridDragDrop<T extends { id: string }>({
         dropHint?.id === id && !dropHint.before ? targetIndex + 1 : targetIndex;
       const movingIds =
         selectedIds.has(draggingId) && selectedIds.size > 1
-          ? [...selectedIds]
+          ? ids.filter((cid) => selectedIds.has(cid))
           : [draggingId];
       const anchorCount = movingIds.filter((cid) => ids.indexOf(cid) < insertAt).length;
       commitOrder(moveIdBlock(ids, movingIds, insertAt - anchorCount));
@@ -293,6 +306,7 @@ export function useCardGridDragDrop<T extends { id: string }>({
     (e: React.DragEvent) => {
       if (!canAcceptCrossGrid() || !activeCrossGridDrag || !onCrossGridDrop) return;
       e.preventDefault();
+      e.stopPropagation();
       const payload = activeCrossGridDrag;
       activeCrossGridDrag = null;
       setDropHint(null);

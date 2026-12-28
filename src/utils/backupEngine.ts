@@ -34,6 +34,7 @@ import {
   SETTING_MODIFIER_OPTIONS,
 } from '../data/powersAndSetting';
 import { DIFFICULTY_OPTIONS, SECTION_ENTRIES } from '../data/sectionsCatalog';
+import { applyStateTombstones, tombstoneSet } from './tombstones';
 
 export const BACKUP_KIND_V4 = 'multiverse-codex-backup';
 export const BACKUP_KIND_LEGACY_EDITS = 'multiverse-codex-persisted-edits';
@@ -82,8 +83,10 @@ export interface BackupEnvelopeV4 {
   build?: BuildBackupPayload;
 }
 
+const META_OVERRIDE_KEY_RE = /^meta-[a-z0-9-]+:/;
+
 export function isMetaOverrideKey(key: string): boolean {
-  return key.startsWith('meta-');
+  return META_OVERRIDE_KEY_RE.test(key);
 }
 
 export function extractBuildPayload(state: BuildState): BuildBackupPayload {
@@ -149,13 +152,26 @@ export function computeSummaryCounts(
   };
 }
 
-function canonicalStringify(value: unknown): string {
+function canonicalStringify(value: unknown, seen = new WeakSet<object>()): string {
+  if (typeof value === 'number') {
+    return Object.is(value, -0) ? '0' : JSON.stringify(value);
+  }
   if (Array.isArray(value)) {
-    return '[' + value.map(canonicalStringify).join(',') + ']';
+    if (seen.has(value)) return '"[Circular]"';
+    seen.add(value);
+    const body = value.map((item) => canonicalStringify(item, seen)).join(',');
+    seen.delete(value);
+    return '[' + body + ']';
   }
   if (isRecord(value)) {
+    if (seen.has(value)) return '"[Circular]"';
+    seen.add(value);
     const keys = Object.keys(value).sort();
-    return '{' + keys.map((k) => JSON.stringify(k) + ':' + canonicalStringify(value[k])).join(',') + '}';
+    const body = keys
+      .map((k) => JSON.stringify(k) + ':' + canonicalStringify(value[k], seen))
+      .join(',');
+    seen.delete(value);
+    return '{' + body + '}';
   }
   return JSON.stringify(value);
 }
@@ -388,7 +404,9 @@ export async function parseBackupJsonText(rawText: string): Promise<ParsedBackup
         const expected = await computePayloadChecksum(edits, build);
         if (parsed.checksum.startsWith('fnv1a:') || expected.startsWith('sha256:')) {
           // Verify directly only when algorithm matches; skip silently across fallback envs.
-          if (parsed.checksum.slice(0, 6) === expected.slice(0, 6)) {
+          const parsedAlgo = parsed.checksum.split(':')[0];
+          const expectedAlgo = expected.split(':')[0];
+          if (parsedAlgo === expectedAlgo) {
             checksumStatus = parsed.checksum === expected ? 'verified' : 'mismatch';
           } else {
             checksumStatus = 'unsupported';
@@ -660,6 +678,10 @@ export function computeBackupDiff(
 
   const orphanWarnings: string[] = [];
   const knownIds = knownCatalogIdSet(local, parsed.edits);
+  const effectiveDead = new Set([
+    ...(local.deletedIds ?? []),
+    ...(parsed.edits?.deletedIds ?? []),
+  ]);
   if (incomingBuild) {
     const allSelected = [
       ...incomingBuild.selectedOptionIds,
@@ -675,11 +697,23 @@ export function computeBackupDiff(
       ...incomingBuild.selectedExtraOriginIds,
       ...(incomingBuild.selectedPowersOriginId ? [incomingBuild.selectedPowersOriginId] : []),
       ...(incomingBuild.selectedScenarioId ? [incomingBuild.selectedScenarioId] : []),
+      ...(incomingBuild.selectedDifficultyId ? [incomingBuild.selectedDifficultyId] : []),
     ];
-    const missing = Array.from(new Set(allSelected.filter((id) => !knownIds.has(id))));
+    const allRefIds = [
+      ...allSelected,
+      ...Object.keys(incomingBuild.optionRanks ?? {}),
+      ...Object.keys(incomingBuild.customInputs ?? {}),
+    ];
+    const missing = Array.from(new Set(allRefIds.filter((id) => !knownIds.has(id))));
     if (missing.length > 0) {
       orphanWarnings.push(
-        `${missing.length} selected ID(s) not found in current catalog (will be pruned on apply): ${missing.slice(0, 6).join(', ')}${missing.length > 6 ? '...' : ''}`
+        `${missing.length} selected/referenced ID(s) not found in current catalog (will be pruned on apply): ${missing.slice(0, 6).join(', ')}${missing.length > 6 ? '...' : ''}`
+      );
+    }
+    const tombstoned = Array.from(new Set(allSelected.filter((id) => effectiveDead.has(id))));
+    if (tombstoned.length > 0) {
+      orphanWarnings.push(
+        `${tombstoned.length} selected ID(s) are tombstoned and will be ignored: ${tombstoned.slice(0, 6).join(', ')}${tombstoned.length > 6 ? '...' : ''}`
       );
     }
   }
@@ -828,31 +862,65 @@ export function applyBackupImport(
   // Build selections & custom inputs
   let buildFields: BuildBackupPayload = extractBuildPayload(local);
   if (scopes.build && incomingBuild) {
-    if (mode === 'replace' || mode === 'merge-prefer-incoming') {
+    if (mode === 'replace') {
       buildFields = {
         ...incomingBuild,
-        customInputs:
-          mode === 'replace'
-            ? { ...incomingBuild.customInputs }
-            : { ...buildFields.customInputs, ...incomingBuild.customInputs },
-        optionRanks:
-          mode === 'replace'
-            ? { ...incomingBuild.optionRanks }
-            : { ...buildFields.optionRanks, ...incomingBuild.optionRanks },
+        customInputs: { ...incomingBuild.customInputs },
+        optionRanks: { ...incomingBuild.optionRanks },
+      };
+    } else if (mode === 'merge-prefer-incoming') {
+      // Union selection lists; keep incoming scalar picks, characterName, startingBudget, and input/rank values on conflict.
+      const union = (a: string[], b: string[]) => Array.from(new Set([...a, ...b]));
+      const primaryOrigin = incomingBuild.selectedOriginId ?? buildFields.selectedOriginId;
+      buildFields = {
+        ...incomingBuild,
+        selectedOriginId: primaryOrigin,
+        selectedExtraOriginIds: union(
+          buildFields.selectedExtraOriginIds,
+          incomingBuild.selectedExtraOriginIds
+        ).filter((id) => id !== primaryOrigin),
+        selectedPowersOriginId:
+          incomingBuild.selectedPowersOriginId ?? buildFields.selectedPowersOriginId,
+        selectedScenarioId: incomingBuild.selectedScenarioId ?? buildFields.selectedScenarioId,
+        selectedDifficultyId:
+          incomingBuild.selectedDifficultyId ?? buildFields.selectedDifficultyId,
+        selectedMetaIds: union(buildFields.selectedMetaIds, incomingBuild.selectedMetaIds),
+        selectedCharacterIds: union(
+          buildFields.selectedCharacterIds,
+          incomingBuild.selectedCharacterIds
+        ),
+        selectedPowerIds: union(buildFields.selectedPowerIds, incomingBuild.selectedPowerIds),
+        selectedSkillIds: union(buildFields.selectedSkillIds, incomingBuild.selectedSkillIds),
+        selectedItemIds: union(buildFields.selectedItemIds, incomingBuild.selectedItemIds),
+        selectedCompanionIds: union(
+          buildFields.selectedCompanionIds,
+          incomingBuild.selectedCompanionIds
+        ),
+        selectedMissionIds: union(buildFields.selectedMissionIds, incomingBuild.selectedMissionIds),
+        selectedSettingModifierIds: union(
+          buildFields.selectedSettingModifierIds,
+          incomingBuild.selectedSettingModifierIds
+        ),
+        selectedOptionIds: union(buildFields.selectedOptionIds, incomingBuild.selectedOptionIds),
+        optionRanks: { ...buildFields.optionRanks, ...incomingBuild.optionRanks },
+        customInputs: { ...buildFields.customInputs, ...incomingBuild.customInputs },
       };
     } else {
       // merge-keep-local: union selection lists, keep local name/budget/primary picks/inputs on conflict
       const union = (a: string[], b: string[]) => Array.from(new Set([...a, ...b]));
+      const primaryOrigin = buildFields.selectedOriginId ?? incomingBuild.selectedOriginId;
       buildFields = {
         ...buildFields,
-        selectedOriginId: buildFields.selectedOriginId ?? incomingBuild.selectedOriginId,
+        selectedOriginId: primaryOrigin,
         selectedExtraOriginIds: union(
           buildFields.selectedExtraOriginIds,
           incomingBuild.selectedExtraOriginIds
-        ).filter((id) => id !== (buildFields.selectedOriginId ?? incomingBuild.selectedOriginId)),
+        ).filter((id) => id !== primaryOrigin),
         selectedPowersOriginId:
           buildFields.selectedPowersOriginId ?? incomingBuild.selectedPowersOriginId,
         selectedScenarioId: buildFields.selectedScenarioId ?? incomingBuild.selectedScenarioId,
+        selectedDifficultyId:
+          buildFields.selectedDifficultyId ?? incomingBuild.selectedDifficultyId,
         selectedMetaIds: union(buildFields.selectedMetaIds, incomingBuild.selectedMetaIds),
         selectedCharacterIds: union(
           buildFields.selectedCharacterIds,
@@ -877,13 +945,73 @@ export function applyBackupImport(
     }
   }
 
-  const nextState: BuildState = {
+  const rawNextState: BuildState = {
     ...buildFields,
     entryOverrides: nextOverrides,
     customGroups: nextGroups,
     customSectionEntries: nextEntries,
     deletedIds: nextDeletedIds,
   };
+  const includesEditsOrBuild =
+    scopes.entryOverrides ||
+    scopes.metaOverrides ||
+    scopes.customGroups ||
+    scopes.customSectionEntries ||
+    scopes.deletedIds ||
+    scopes.build;
+  const nextState = includesEditsOrBuild
+    ? (() => {
+        const tombstoned = applyStateTombstones(rawNextState);
+        const dead = tombstoneSet(tombstoned.deletedIds);
+        if (dead.size === 0) return tombstoned;
+        const keep = (ids: string[]) => ids.filter((id) => !dead.has(id));
+        const nextOv: Record<string, EntryOverride> = {};
+        for (const [key, val] of Object.entries(tombstoned.entryOverrides ?? {})) {
+          const rawId = key.includes(':') ? key.slice(key.indexOf(':') + 1) : key;
+          if (!dead.has(key) && !dead.has(rawId)) nextOv[key] = val;
+        }
+        const nextRanks: Record<string, number> = {};
+        for (const [key, val] of Object.entries(tombstoned.optionRanks)) {
+          if (!dead.has(key)) nextRanks[key] = val;
+        }
+        const nextInputs: Record<string, string> = {};
+        for (const [key, val] of Object.entries(tombstoned.customInputs)) {
+          if (!dead.has(key)) nextInputs[key] = val;
+        }
+        return {
+          ...tombstoned,
+          selectedDifficultyId:
+            tombstoned.selectedDifficultyId && dead.has(tombstoned.selectedDifficultyId)
+              ? null
+              : tombstoned.selectedDifficultyId,
+          selectedOriginId:
+            tombstoned.selectedOriginId && dead.has(tombstoned.selectedOriginId)
+              ? null
+              : tombstoned.selectedOriginId,
+          selectedExtraOriginIds: keep(tombstoned.selectedExtraOriginIds ?? []),
+          selectedPowersOriginId:
+            tombstoned.selectedPowersOriginId && dead.has(tombstoned.selectedPowersOriginId)
+              ? null
+              : tombstoned.selectedPowersOriginId,
+          selectedScenarioId:
+            tombstoned.selectedScenarioId && dead.has(tombstoned.selectedScenarioId)
+              ? null
+              : tombstoned.selectedScenarioId,
+          selectedMetaIds: keep(tombstoned.selectedMetaIds),
+          selectedCharacterIds: keep(tombstoned.selectedCharacterIds),
+          selectedPowerIds: keep(tombstoned.selectedPowerIds),
+          selectedSkillIds: keep(tombstoned.selectedSkillIds),
+          selectedItemIds: keep(tombstoned.selectedItemIds),
+          selectedCompanionIds: keep(tombstoned.selectedCompanionIds),
+          selectedMissionIds: keep(tombstoned.selectedMissionIds),
+          selectedSettingModifierIds: keep(tombstoned.selectedSettingModifierIds),
+          selectedOptionIds: keep(tombstoned.selectedOptionIds),
+          optionRanks: nextRanks,
+          customInputs: nextInputs,
+          entryOverrides: nextOv,
+        };
+      })()
+    : rawNextState;
 
   const parts: string[] = [];
   if (incomingEdits && scopes.entryOverrides) parts.push('overrides');

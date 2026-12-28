@@ -115,7 +115,7 @@ export function hasBooleanOperatorsInString(raw: string): boolean {
       t.kind === 'not' ||
       t.kind === 'lparen' ||
       t.kind === 'rparen' ||
-      (t.kind === 'and' && (raw.includes('&') || /\bAND\b/.test(raw)))
+      (t.kind === 'and' && (/(?:^|\s)&&?(?=\s|$)/.test(raw) || /\bAND\b/.test(raw)))
   );
 }
 
@@ -281,6 +281,27 @@ function evaluateNode(
   }
 }
 
+const PREREQ_PARSE_CACHE_LIMIT = 2000;
+const prereqParseCache = new Map<
+  string,
+  { usesBoolean: boolean; parsed: ReturnType<typeof parsePrerequisiteExpression> }
+>();
+
+function getCachedParsedPrereq(trimmed: string) {
+  const hit = prereqParseCache.get(trimmed);
+  if (hit) return hit;
+  const entry = {
+    usesBoolean: hasBooleanOperatorsInString(trimmed),
+    parsed: parsePrerequisiteExpression(trimmed),
+  };
+  if (prereqParseCache.size >= PREREQ_PARSE_CACHE_LIMIT) {
+    const firstKey = prereqParseCache.keys().next().value;
+    if (firstKey !== undefined) prereqParseCache.delete(firstKey);
+  }
+  prereqParseCache.set(trimmed, entry);
+  return entry;
+}
+
 export function evaluatePrerequisiteList(
   requires: string[] | undefined,
   hasToken: (raw: string) => boolean
@@ -298,9 +319,9 @@ export function evaluatePrerequisiteList(
   for (const entry of reqs) {
     const trimmed = entry.trim();
     if (!trimmed) continue;
-    if (hasBooleanOperatorsInString(trimmed)) usesBoolean = true;
-    const parsed = parsePrerequisiteExpression(trimmed);
-    if (!parsed.ast) {
+    const cached = getCachedParsedPrereq(trimmed);
+    if (cached.usesBoolean) usesBoolean = true;
+    if (!cached.parsed.ast) {
       // Fallback: treat unparseable free-text as a literal token match
       if (!hasToken(trimmed)) {
         met = false;
@@ -308,7 +329,7 @@ export function evaluatePrerequisiteList(
       }
       continue;
     }
-    const res = evaluateNode(parsed.ast, hasToken);
+    const res = evaluateNode(cached.parsed.ast, hasToken);
     if (!res.met) {
       met = false;
       missing.push(...res.missing);

@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { ImageOff, ImagePlus, Pencil, Trash2 } from 'lucide-react';
 import { formatObjectPosition } from '../utils/cardImageCrop';
-import { useCardImages } from './CardImagesProvider';
-import { useUiPreferences } from './UiPreferences';
+import { useCardImage, useCardImages } from './CardImagesProvider';
+import { useCardUiPreferences } from './UiPreferences';
 
 interface CardImageSlotProps {
   entryId: string;
@@ -20,18 +20,18 @@ interface CardImageSlotProps {
  * - Populated images render in an aspect-[5/3] cover frame with focal-point
  *   cropping, graceful broken-URL fallback, and hover/focus edit actions.
  */
-export const CardImageSlot: React.FC<CardImageSlotProps> = ({
+export const CardImageSlot: React.FC<CardImageSlotProps> = React.memo(({
   entryId,
   title,
   isSelected = false,
   isLocked = false,
   className = '',
 }) => {
-  const { showCardImages, showEditor, lockCardEditing } = useUiPreferences();
-  const { getImage, openImageEditor, removeImage } = useCardImages();
+  const { showCardImages, showEditor, lockCardEditing } = useCardUiPreferences();
+  const { openImageEditor, removeImage } = useCardImages();
   const [imgError, setImgError] = useState(false);
 
-  const image = getImage(entryId);
+  const image = useCardImage(entryId);
   const canEdit = showEditor && !lockCardEditing;
 
   useEffect(() => {
@@ -85,6 +85,9 @@ export const CardImageSlot: React.FC<CardImageSlotProps> = ({
           src={image.src}
           alt={title}
           loading="lazy"
+          decoding="async"
+          width={600}
+          height={360}
           referrerPolicy="no-referrer"
           onError={() => setImgError(true)}
           className={`h-full w-full object-cover transition-opacity duration-150 ${
@@ -124,4 +127,4 @@ export const CardImageSlot: React.FC<CardImageSlotProps> = ({
       )}
     </div>
   );
-};
+});

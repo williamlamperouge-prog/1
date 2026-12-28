@@ -29,6 +29,20 @@ function hasIndexedDb(): boolean {
   }
 }
 
+const MAX_CARD_IMAGE_BYTES = 15 * 1024 * 1024;
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
+  'image/webp',
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+]);
+
+function isValidImageBlob(blob: Blob): boolean {
+  if (blob.size <= 0 || blob.size > MAX_CARD_IMAGE_BYTES) return false;
+  if (!blob.type) return true;
+  return ALLOWED_IMAGE_MIME_TYPES.has(blob.type.toLowerCase());
+}
+
 function openDb(): Promise<IDBDatabase | null> {
   if (!hasIndexedDb()) return Promise.resolve(null);
   if (dbPromise) return dbPromise;
@@ -55,6 +69,7 @@ function openDb(): Promise<IDBDatabase | null> {
         resolve(null);
       };
       request.onblocked = () => {
+        dbPromise = null;
         resolve(null);
       };
     } catch {
@@ -96,6 +111,9 @@ export async function loadAllCardImages(): Promise<{
       request.onerror = () => {
         resolve({ records: new Map(memoryFallback), persistent: false });
       };
+      tx.onabort = () => {
+        resolve({ records: new Map(memoryFallback), persistent: false });
+      };
     } catch {
       resolve({ records: new Map(memoryFallback), persistent: false });
     }
@@ -105,19 +123,37 @@ export async function loadAllCardImages(): Promise<{
 export async function putCardImage(
   record: CardImageRecord
 ): Promise<{ persisted: boolean }> {
-  memoryFallback.set(record.entryId, record);
+  if (record.mode === 'blob' && record.blob && !isValidImageBlob(record.blob)) {
+    return { persisted: false };
+  }
   const db = await openDb();
-  if (!db) return { persisted: false };
+  if (!db) {
+    memoryFallback.set(record.entryId, record);
+    return { persisted: false };
+  }
 
   return new Promise((resolve) => {
+    let settled = false;
+    const finish = (persisted: boolean) => {
+      if (settled) return;
+      settled = true;
+      if (persisted) {
+        memoryFallback.delete(record.entryId);
+      } else {
+        memoryFallback.set(record.entryId, record);
+      }
+      resolve({ persisted });
+    };
     try {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       const store = tx.objectStore(STORE_NAME);
+      tx.oncomplete = () => finish(true);
+      tx.onerror = () => finish(false);
+      tx.onabort = () => finish(false);
       const request = store.put(record);
-      request.onsuccess = () => resolve({ persisted: true });
-      request.onerror = () => resolve({ persisted: false });
+      request.onerror = () => finish(false);
     } catch {
-      resolve({ persisted: false });
+      finish(false);
     }
   });
 }
@@ -128,14 +164,82 @@ export async function deleteCardImage(entryId: string): Promise<{ persisted: boo
   if (!db) return { persisted: false };
 
   return new Promise((resolve) => {
+    let settled = false;
+    const finish = (persisted: boolean) => {
+      if (settled) return;
+      settled = true;
+      resolve({ persisted });
+    };
     try {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       const store = tx.objectStore(STORE_NAME);
+      tx.oncomplete = () => finish(true);
+      tx.onerror = () => finish(false);
+      tx.onabort = () => finish(false);
       const request = store.delete(entryId);
-      request.onsuccess = () => resolve({ persisted: true });
-      request.onerror = () => resolve({ persisted: false });
+      request.onerror = () => finish(false);
     } catch {
-      resolve({ persisted: false });
+      finish(false);
+    }
+  });
+}
+
+export async function pruneOrphanCardImages(validIds: ReadonlySet<string>): Promise<number> {
+  let removed = 0;
+  for (const key of Array.from(memoryFallback.keys())) {
+    if (!validIds.has(key)) {
+      memoryFallback.delete(key);
+      removed += 1;
+    }
+  }
+  const db = await openDb();
+  if (!db) return removed;
+
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      const keysReq = store.getAllKeys();
+      keysReq.onsuccess = () => {
+        const keys = Array.isArray(keysReq.result) ? keysReq.result : [];
+        for (const rawKey of keys) {
+          if (typeof rawKey === 'string' && !validIds.has(rawKey)) {
+            store.delete(rawKey);
+            removed += 1;
+          }
+        }
+      };
+      tx.oncomplete = () => resolve(removed);
+      tx.onerror = () => resolve(removed);
+      tx.onabort = () => resolve(removed);
+    } catch {
+      resolve(removed);
+    }
+  });
+}
+
+export async function clearAllCardImages(): Promise<{ persisted: boolean }> {
+  memoryFallback.clear();
+  const db = await openDb();
+  if (!db) return { persisted: false };
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (persisted: boolean) => {
+      if (settled) return;
+      settled = true;
+      resolve({ persisted });
+    };
+    try {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      tx.oncomplete = () => finish(true);
+      tx.onerror = () => finish(false);
+      tx.onabort = () => finish(false);
+      const request = store.clear();
+      request.onerror = () => finish(false);
+    } catch {
+      finish(false);
     }
   });
 }
