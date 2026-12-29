@@ -1,15 +1,28 @@
-# Settings Menu (Setting & World Modifiers)
+# Setting & World Modifiers
 
-The "Settings" area of the app is the **Setting** section of the CYOA deck,
-implemented in `src/components/SettingView.tsx` and mounted by `App.tsx` when
-`activeSection` is `'setting'` (and inside the `ALL` view). Its data comes
-from `SETTING_MODIFIER_OPTIONS` and `SETTING_CATEGORIES`
-(`src/data/powersAndSetting.ts:449` and `:489`).
+## Purpose
 
-## What it does
+Documents the **Setting** section of the CYOA deck (`SettingPanel`), where a
+build binds itself to a world and applies world-bending modifiers. This is a
+CYOA build section—not the header Preferences dialog (see
+[Settings Popover](settings-popover.md)).
 
-The Setting panel lets a build bind itself to a world and then bend that
-world: 60+ multi-selectable modifiers across **9 domains**:
+## Entry Points
+
+- `src/components/SettingView.tsx` — exports `SettingPanel`, mounted lazily by
+  `App.tsx` when `activeSection` is `'setting'` (and inside the `ALL` view).
+- `src/data/powersAndSetting.ts` — defines `SETTING_CATEGORIES` and
+  `SETTING_MODIFIER_OPTIONS`.
+- `src/utils/engine/selection/selectionToggles.ts` — exports
+  `toggleSettingModifierSelection` (re-exported by `src/utils/cyoaEngine.ts`).
+- `src/utils/engine/overrides.ts` — exports `applySettingOverride`,
+  `updateEntryOverride`, and `clearEntryOverride`.
+
+## Core Behavior & Rules
+
+### Domains & State
+
+The Setting panel provides 60+ multi-selectable modifiers across **9 domains**:
 
 - Franchise Universe
 - Location
@@ -22,76 +35,67 @@ world: 60+ multi-selectable modifiers across **9 domains**:
 - Other Modifiers
 
 Selections are stored in `state.selectedSettingModifierIds` and mutated
-exclusively through `toggleSettingModifierSelection`
-(`src/utils/cyoaEngine.ts:989`), which enforces prerequisites and prunes
-stale selections. Each modifier's signed `cpDelta` flows into
-`calculateBuildMetrics` (positive gains are scaled by the difficulty's
-drawback multiplier).
+exclusively through `toggleSettingModifierSelection`, which enforces
+prerequisites and prunes newly invalid selections. Each modifier's signed
+`cpDelta` flows into `calculateBuildMetrics` (`src/utils/engine/metrics.ts`);
+positive gains scale with the active difficulty's `drawbackMultiplier`.
 
-## Panel layout
+### Panel Layout
 
 1. **Module header** — "Setting & World Modifiers" title, domain count, and a
    live `N active selections` counter.
 2. **Category navigation** — a full-width `ALL (total)` button plus one button
-   per domain in a responsive grid. Each button shows either `selected/total`
-   (when at least one modifier in that domain is selected) or `(total)`.
-3. **Modifier cards** — per selected/filtered domain, a 2-column grid of
-   cards (see below).
+   per domain showing either `selected/total` or `(total)`.
+3. **Modifier cards** — responsive grid of cards (`ReorderableCardGrid`)
+   supporting drag-and-drop reordering and Quick-Add custom entries scoped to
+   `section: 'setting'`.
 
-## Franchise Universe toolbar
+### Franchise Universe Toolbar
 
-The `Franchise Universe` domain gets an extra toolbar
+The `Franchise Universe` domain renders an extra toolbar
 (`data-testid="franchise-universe-toolbar"`):
 
 - **Search box** — free-text search across title, universe, tag, description,
-  and prerequisites (e.g. "Worm", "Wheel of Time", "Star Wars", "Naruto",
-  "Dune").
-- **Selected Worlds (N)** — toggle to show only currently selected universes.
-- **Genre tabs** — `All Worlds`, `Sci-Fi`, `Fantasy`, `Superhero`,
-  `Anime & Isekai`, `Crossover Rules`, each with live counts; filtering is by
-  the modifier's `primaryTag`.
-- **Open 32-Franchise Origins link** — jumps to the character-origins
-  compendium (`onOpenCharacterOrigins` callback in `App.tsx`); the current
-  origin is shown, or `Unassigned`.
+  and prerequisites.
+- **Selected Worlds (N)** — toggle showing only selected universes.
+- **Genre tabs** — `All Worlds` (other genre tabs were removed).
+- **Open Franchise Origins link** — jumps to `FranchiseOriginsView` via
+  `onOpenCharacterOrigins`, showing the current origin or `Unassigned`.
 
-Empty results show a "No matching universes" state with the total count, so
-filters can be cleared knowingly.
+### Modifier Cards & Inline Editing
 
-## Modifier cards
+Each card (`article[data-testid="setting-card-<id>"]`) displays:
 
-Each card (`article[data-testid="setting-card-<id>"][data-selected]`) shows:
+- **Universe label** — `universe`, falling back to title for Franchise Universe
+  entries or `Universal` otherwise.
+- **Primary tag** — override-editable chip.
+- **CP delta** — formatted by `formatCpDelta` (blue for costs, amber for gains).
+- **Requirement state** — unmet prerequisites dim the card and block selection
+  with the missing tokens reported via `areRequirementsMet`.
 
-- **Universe label** — `universe`, falling back to the title for Franchise
-  Universe entries or `Universal` otherwise.
-- **Primary tag** — tag chip (override-editable).
-- **CP delta** — formatted by `formatCpDelta` (blue for costs, amber for
-  gains).
-- **Rating badge** — a mature-content marker when `rating === 'mature'`.
-- **Requirement state** — unmet prerequisites dim the card
-  (`opacity-75`, dark border); selection is blocked with the missing tokens
-  reported, via `areRequirementsMet`.
-
-Selected cards switch to the active gold/navy treatment; hovering unselected
-cards highlights the gold border.
-
-## Inline editing (entry overrides)
-
-Every editable field on the card is an `InlineEditField` that commits an
-`EntryOverride` for that modifier id through `onUpdateOverride` (wired to
-`updateEntryOverride` in the engine):
+Double-click any editable field (`InlineEditField`) to commit an
+`EntryOverride` via `onUpdateOverride` → `updateEntryOverride`:
 
 - Universe label (text)
-- Primary tag (tag select; options include the setting tags plus `System` and
-  `Meta Perk`)
+- Primary tag (tag select)
 - Title, prerequisites (comma-separated, parsed by `parsePrerequisitesInput`),
   CP delta (`parseCpInput`), and description
 
-Overrides are read back through `applySettingOverride`, so edits re-skin the
-catalog without mutating it. A reset control on an overridden card calls
-`onClearOverride` → `clearEntryOverride` to restore the built-in values.
+Overrides apply on read through `applySettingOverride`. A **Reset Edits**
+button calls `onClearOverride` → `clearEntryOverride` to restore built-in
+values.
 
-## Tests
+## Invariants
 
-The engine tests cover setting-modifier toggling, prerequisite gating against
-universe tokens, override application/clearing, and metric contributions of
-setting modifiers (`npm test`).
+- Built-in setting modifiers are never mutated in place.
+- Custom setting entries (`customSectionEntries` with `section: 'setting'`)
+  filter strictly by section so entries from other sections cannot leak into
+  `SettingPanel`.
+
+## Tests & Verification
+
+- `src/components/SettingsMenu.test.tsx` — verifies `SettingPanel` custom
+  entry section filtering and inline editing.
+- `src/utils/cyoaEngine.test.ts` — covers `toggleSettingModifierSelection`,
+  universe prerequisite token grants, overrides, and metric contributions.
+- Run: `npm test`
