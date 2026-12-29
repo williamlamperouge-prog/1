@@ -62,7 +62,18 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
   onMoveCustomOption,
   onMoveCustomSectionEntry,
 }) => {
-  const allGroups = useMemo(() => [...baseGroups, ...customGroups], [baseGroups, customGroups]);
+  const customGroupIds = useMemo(
+    () => new Set(customGroups.map((g) => g.id)),
+    [customGroups]
+  );
+  const effectiveBaseGroups = useMemo(
+    () => baseGroups.filter((g) => !customGroupIds.has(g.id)),
+    [baseGroups, customGroupIds]
+  );
+  const allGroups = useMemo(
+    () => [...effectiveBaseGroups, ...customGroups],
+    [effectiveBaseGroups, customGroups]
+  );
   const [targetKind, setTargetKind] = useState<ForgeTargetKind>('group');
   const [groupId, setGroupId] = useState(allGroups[17]?.id ?? allGroups[0].id);
   const [sectionTarget, setSectionTarget] = useState<EntrySectionType>('meta');
@@ -481,7 +492,7 @@ export const CustomForgeView: React.FC<CustomForgeViewProps> = ({
           onSubmit={handleCreateGroup}
         />
         <ForgeEntriesList
-          baseGroups={baseGroups}
+          baseGroups={effectiveBaseGroups}
           customGroups={customGroups}
           editing={editing}
           onStartEditGroupOption={startEditingGroupOption}
