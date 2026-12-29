@@ -51,36 +51,53 @@ export function clampFocal(value: unknown): number {
 
 const RESERVED_MANIFEST_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
+const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/;
+const CANONICAL_BASE64_RE = /^[A-Za-z0-9+/]*={0,2}$/;
+
 export function isValidEntryId(entryId: unknown): entryId is string {
+  if (typeof entryId !== 'string') return false;
+  const trimmed = entryId.trim();
   return (
-    typeof entryId === 'string' &&
-    entryId.trim().length > 0 &&
+    trimmed.length > 0 &&
     entryId.length <= 200 &&
-    !RESERVED_MANIFEST_KEYS.has(entryId.trim())
+    !RESERVED_MANIFEST_KEYS.has(trimmed) &&
+    !CONTROL_CHAR_RE.test(entryId)
   );
 }
 
 export function isSafeHttpUrl(raw: unknown): raw is string {
   if (typeof raw !== 'string') return false;
   const trimmed = raw.trim();
-  if (!trimmed || trimmed.length > 2048) return false;
+  if (!trimmed || trimmed.length > 2048 || CONTROL_CHAR_RE.test(trimmed)) return false;
   try {
     const parsed = new URL(trimmed);
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+    if (parsed.username || parsed.password) return false;
+    return true;
   } catch {
     return false;
   }
+}
+
+export function isCanonicalBase64(raw: string): boolean {
+  if (!raw || raw.length % 4 !== 0) return false;
+  return CANONICAL_BASE64_RE.test(raw);
 }
 
 export function isSafeImageFilename(filename: unknown): filename is string {
   return typeof filename === 'string' && SAFE_FILENAME_RE.test(filename);
 }
 
-function firstHeaderValue(raw: string | string[] | undefined): string | null {
+function normalizeHostCandidate(raw: string | string[] | undefined): string | null {
   const value = Array.isArray(raw) ? raw[0] : raw;
   if (typeof value !== 'string') return null;
   const first = value.split(',')[0]?.trim().toLowerCase() ?? '';
-  return first || null;
+  if (!first || CONTROL_CHAR_RE.test(first)) return null;
+  try {
+    return new URL(`http://${first}`).host.toLowerCase();
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -108,8 +125,8 @@ export function isSameOriginRequest(headers: {
     return false;
   }
   const originHost = parsedOrigin.host.toLowerCase();
-  const hostCandidate = firstHeaderValue(headers.host);
-  const forwardedHostCandidate = firstHeaderValue(headers['x-forwarded-host']);
+  const hostCandidate = normalizeHostCandidate(headers.host);
+  const forwardedHostCandidate = normalizeHostCandidate(headers['x-forwarded-host']);
   return (
     (hostCandidate !== null && originHost === hostCandidate) ||
     (forwardedHostCandidate !== null && originHost === forwardedHostCandidate)
@@ -276,15 +293,15 @@ export function readImageManifest(baseDir = CARD_IMAGES_DIR): CardImagesManifest
   ensureCardImagesDir(baseDir);
   const manifestPath = path.resolve(baseDir, CARD_IMAGES_MANIFEST_FILENAME);
   if (!manifestPath.startsWith(path.resolve(baseDir) + path.sep)) {
-    return { version: 1, entries: {} };
+    return { version: 1, entries: Object.create(null) };
   }
-  let manifest: CardImagesManifest = { version: 1, entries: {} };
+  let manifest: CardImagesManifest = { version: 1, entries: Object.create(null) };
   if (fs.existsSync(manifestPath)) {
     try {
       const raw = JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as unknown;
       manifest = shapeManifest(raw);
     } catch {
-      manifest = { version: 1, entries: {} };
+      manifest = { version: 1, entries: Object.create(null) };
     }
   }
   return reconcileDiskImagesIntoManifest(manifest, baseDir);

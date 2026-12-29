@@ -13,7 +13,16 @@ if ($Running) {
 $NeedsBuild = -not (Test-Path $HtmlPath)
 if (-not $NeedsBuild) {
   $HtmlTime = (Get-Item $HtmlPath).LastWriteTimeUtc
-  $NewerSource = Get-ChildItem -Path (Join-Path $RootDir 'src'), (Join-Path $RootDir 'index.html'), (Join-Path $RootDir 'vite.config.ts') -Recurse -File -ErrorAction SilentlyContinue |
+  $ScanPaths = @(
+    (Join-Path $RootDir 'src'),
+    (Join-Path $RootDir 'public'),
+    (Join-Path $RootDir 'index.html'),
+    (Join-Path $RootDir 'vite.config.ts'),
+    (Join-Path $RootDir 'package.json'),
+    (Join-Path $RootDir 'scripts\persisted-edits-schema.ts'),
+    (Join-Path $RootDir 'scripts\card-images-schema.ts')
+  ) | Where-Object { Test-Path $_ }
+  $NewerSource = Get-ChildItem -Path $ScanPaths -Recurse -File -ErrorAction SilentlyContinue |
     Where-Object { $_.LastWriteTimeUtc -gt $HtmlTime } |
     Select-Object -First 1
   if ($NewerSource) {

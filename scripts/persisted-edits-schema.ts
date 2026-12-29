@@ -28,6 +28,11 @@ import {
   shapeSectionEntry,
   shapeSectionEntryList,
 } from '../src/utils/persistedEditsSchema.ts';
+import {
+  buildEditsBlockText,
+  replaceEditsBlockSafe,
+  resolveMetaOverrideDataFile,
+} from '../src/utils/editsBlock.ts';
 import type { CyoaGroup, SectionEntryOption } from '../src/types/cyoa.ts';
 
 export const CYOA_GROUPS_SOURCE = path.resolve(import.meta.dirname, '..', 'src/data/cyoaGroups.ts');
@@ -46,8 +51,6 @@ export const DATA_FILE_SOURCES = [
   { name: 'constants', path: path.resolve(import.meta.dirname, '..', 'src/data/constants.ts') },
 ] as const;
 
-const EDITS_BLOCK_START = '/* PERSISTED_EDITS_START';
-const EDITS_BLOCK_END = '/* PERSISTED_EDITS_END */';
 export const MAX_SAVE_BODY_BYTES = 8 * 1024 * 1024;
 
 export function sanitizeEntryOverrides(value: unknown): Record<string, Record<string, unknown>> {
@@ -75,11 +78,7 @@ export function sanitizeDeletedIds(value: unknown): string[] {
 }
 
 function buildEditsBlock(edits: Record<string, unknown>): string {
-  return [
-    EDITS_BLOCK_START + ' -- Auto-written by the dev server when in-app edits change. Do not edit manually. */',
-    'export const PERSISTED_EDITS: PersistedEdits = ' + JSON.stringify(edits, null, 2) + ';',
-    EDITS_BLOCK_END,
-  ].join('\n');
+  return buildEditsBlockText(edits);
 }
 
 /**
@@ -106,26 +105,6 @@ const ENTRY_IDS_BY_FILE: Record<(typeof DATA_FILE_SOURCES)[number]['name'], Set<
  * their owning catalog file, and entry overrides go to the first file defining
  * that entry id.
  */
-function resolveMetaTarget(entryId: string): string | null {
-  if (entryId.startsWith('meta-franchise:')) return 'franchiseOrigins';
-  if (
-    entryId.startsWith('meta-power-cat:') ||
-    entryId.startsWith('meta-oop-sec:') ||
-    entryId.startsWith('meta-setting-cat:')
-  ) {
-    return 'powersAndSetting';
-  }
-  if (entryId.startsWith('meta-section:')) return 'sectionsCatalog';
-  if (
-    entryId.startsWith('meta-group:') ||
-    entryId.startsWith('meta-chapter:') ||
-    entryId.startsWith('meta-comp-mod:')
-  ) {
-    return 'cyoaGroups';
-  }
-  return null;
-}
-
 export function partitionEntryOverrides(
   overrides: Record<string, Record<string, unknown>>,
 ): Map<string, Record<string, Record<string, unknown>>> {
@@ -133,7 +112,7 @@ export function partitionEntryOverrides(
     DATA_FILE_SOURCES.map(({ name }) => [name, {}]),
   );
   for (const [entryId, override] of Object.entries(overrides)) {
-    const metaTarget = resolveMetaTarget(entryId);
+    const metaTarget = resolveMetaOverrideDataFile(entryId);
     let target = metaTarget ?? 'cyoaGroups';
     if (!metaTarget) {
       for (const { name } of DATA_FILE_SOURCES) {
@@ -148,35 +127,13 @@ export function partitionEntryOverrides(
   return buckets;
 }
 
-const EDITS_START_LINE_RE = /^\/\* PERSISTED_EDITS_START\b[^\r\n]*$/gm;
-const EDITS_END_LINE_RE = /^\/\* PERSISTED_EDITS_END \*\/[ \t]*$/gm;
-
 /**
  * Replaces the trailing PERSISTED_EDITS block only when both start and end
  * markers sit on their own lines at column 0 with only whitespace after the
- * end marker. Because JSON.stringify escapes newlines as `\n`, literal marker
- * text inside a card field can never match a column-0 marker line.
+ * end marker.
  */
 export function replaceEditsBlock(source: string, block: string): string {
-  const endMatches = [...source.matchAll(EDITS_END_LINE_RE)];
-  const lastEnd = endMatches[endMatches.length - 1];
-  if (lastEnd && lastEnd.index !== undefined) {
-    const endStartIdx = lastEnd.index;
-    const endAfterIdx = endStartIdx + lastEnd[0].length;
-    const trailing = source.slice(endAfterIdx);
-    if (/^\s*$/.test(trailing)) {
-      const startMatches = [...source.slice(0, endStartIdx).matchAll(EDITS_START_LINE_RE)];
-      const lastStart = startMatches[startMatches.length - 1];
-      if (lastStart && lastStart.index !== undefined) {
-        const startIdx = lastStart.index;
-        const inner = source.slice(startIdx, endStartIdx);
-        if (inner.includes('export const PERSISTED_EDITS')) {
-          return source.slice(0, startIdx) + block + trailing;
-        }
-      }
-    }
-  }
-  return source.replace(/\s*$/, '') + '\n\n' + block + '\n';
+  return replaceEditsBlockSafe(source, block);
 }
 
 /**

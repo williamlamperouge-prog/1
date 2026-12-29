@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Hardened inline Markdown recursion/scan bounds, prerequisite parser depth cap/comma rewrites/`parseErrors`, shared `PERSISTED_EDITS` block replacement (`src/utils/editsBlock.ts`), persisted schema bounds & ISO timestamp validation, and serialized `/__codex-save`/`/__codex-images` middleware queues with `Content-Type` (`415`) and strict base64 checks.
+- Fixed offline HTML serialization stripping write tokens and rejecting external stylesheet/modulepreload links, sparse-array checksum canonicalization in `backupEngine.ts`, cross-platform ZIP path validation and deduplication (`zipArchive.ts`), multi-colon meta override prefix stripping, and tombstone propagation across engine mutators, filtering, and exports (including preserving `scenarioIndex` during custom entry pruning and showing `0 CP` entries under `Perks`).
+- Hardened custom ID renaming (safe-key checks, collision checks, `optionRanks` migration, and prerequisite rewriting), aligned `exportBuildMarkdown` multipliers with `calculateBuildMetrics`, guarded undo/redo shortcuts while dialogs are open, reconciled selections on undo/redo, aligned client image validation with server limits, added `O(1)` bundled image lookup and LRU search normalization, fixed CI workflow lint script/permissions/concurrency, expanded `build-win-exe.ps1` staleness checks, and updated docs for the modular architecture.
+
 ### Added
 - Persisted-edits hardening: durable deletions (`deletedIds` tombstones) so deleted forged content stays deleted across stale data files and the legacy sidecar; an Edits Backup modal (export/import the persisted-edit slice, the production persistence path on hosts without the write-back endpoint); undo/redo (Ctrl+Z / Ctrl+Shift+Z) over inline edits, forge actions and reorders; worker-backed compendium filtering with accent- and punctuation-insensitive search; prerequisite tokens migrate from title strings to stable entry ids on load.
 - Shared zod validation module (`src/utils/persistedEditsSchema.ts`) used by the app loaders, the legacy sidecar merge, backup imports, and the node write-back sanitizers, so shape rules can no longer drift between them; malformed `optionRanks`/`customInputs` values are now dropped on load.

@@ -29,17 +29,54 @@ function hasIndexedDb(): boolean {
   }
 }
 
-const MAX_CARD_IMAGE_BYTES = 15 * 1024 * 1024;
+const MAX_CARD_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_MEMORY_FALLBACK_ENTRIES = 200;
+const MAX_URL_LENGTH = 2048;
 const ALLOWED_IMAGE_MIME_TYPES = new Set([
   'image/webp',
   'image/png',
   'image/jpeg',
-  'image/gif',
 ]);
+
+function isSafeEntryId(entryId: unknown): entryId is string {
+  if (typeof entryId !== 'string') return false;
+  const trimmed = entryId.trim();
+  if (!trimmed || trimmed.length > 200) return false;
+  if (trimmed === '__proto__' || trimmed === 'constructor' || trimmed === 'prototype') return false;
+  return !/[\0-\x1f\x7f]/.test(entryId);
+}
+
+function isSafeImageUrl(raw: unknown): raw is string {
+  if (typeof raw !== 'string') return false;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > MAX_URL_LENGTH || /[\0-\x1f\x7f]/.test(trimmed)) return false;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+    return !parsed.username && !parsed.password;
+  } catch {
+    return false;
+  }
+}
+
+function clampFocalCoord(value: number): number {
+  if (!Number.isFinite(value)) return 50;
+  return Math.min(100, Math.max(0, value));
+}
+
+function setMemoryFallback(record: CardImageRecord): void {
+  if (memoryFallback.has(record.entryId)) {
+    memoryFallback.delete(record.entryId);
+  } else if (memoryFallback.size >= MAX_MEMORY_FALLBACK_ENTRIES) {
+    const oldest = memoryFallback.keys().next().value;
+    if (oldest !== undefined) memoryFallback.delete(oldest);
+  }
+  memoryFallback.set(record.entryId, record);
+}
 
 function isValidImageBlob(blob: Blob): boolean {
   if (blob.size <= 0 || blob.size > MAX_CARD_IMAGE_BYTES) return false;
-  if (!blob.type) return true;
+  if (!blob.type) return false;
   return ALLOWED_IMAGE_MIME_TYPES.has(blob.type.toLowerCase());
 }
 
@@ -60,6 +97,9 @@ function openDb(): Promise<IDBDatabase | null> {
         const db = request.result;
         db.onversionchange = () => {
           db.close();
+          dbPromise = null;
+        };
+        db.onclose = () => {
           dbPromise = null;
         };
         resolve(db);
@@ -123,12 +163,29 @@ export async function loadAllCardImages(): Promise<{
 export async function putCardImage(
   record: CardImageRecord
 ): Promise<{ persisted: boolean }> {
-  if (record.mode === 'blob' && record.blob && !isValidImageBlob(record.blob)) {
+  if (!isSafeEntryId(record.entryId)) {
     return { persisted: false };
   }
+  if (record.mode === 'blob') {
+    if (!record.blob || !isValidImageBlob(record.blob)) {
+      return { persisted: false };
+    }
+  } else if (record.mode === 'url') {
+    if (!isSafeImageUrl(record.url)) {
+      return { persisted: false };
+    }
+  } else {
+    return { persisted: false };
+  }
+  const normalized: CardImageRecord = {
+    ...record,
+    url: record.mode === 'url' && record.url ? record.url.trim() : record.url,
+    focalX: clampFocalCoord(record.focalX),
+    focalY: clampFocalCoord(record.focalY),
+  };
   const db = await openDb();
   if (!db) {
-    memoryFallback.set(record.entryId, record);
+    setMemoryFallback(normalized);
     return { persisted: false };
   }
 
@@ -138,9 +195,9 @@ export async function putCardImage(
       if (settled) return;
       settled = true;
       if (persisted) {
-        memoryFallback.delete(record.entryId);
+        memoryFallback.delete(normalized.entryId);
       } else {
-        memoryFallback.set(record.entryId, record);
+        setMemoryFallback(normalized);
       }
       resolve({ persisted });
     };
@@ -150,7 +207,7 @@ export async function putCardImage(
       tx.oncomplete = () => finish(true);
       tx.onerror = () => finish(false);
       tx.onabort = () => finish(false);
-      const request = store.put(record);
+      const request = store.put(normalized);
       request.onerror = () => finish(false);
     } catch {
       finish(false);

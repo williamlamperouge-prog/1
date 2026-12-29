@@ -15,7 +15,7 @@ all origins, plus a Custom Forge for authoring your own chapters.
   `src/utils/cyoaEngine.ts`).
 - **Prerequisite engine** — options declare `requires: string[]` prerequisites
   and `grantsTags: string[]`; `collectGrantedTokens` and `areRequirementsMet`
-  in `src/utils/engine/requirements.ts` (re-exported from
+  in `src/utils/engine/lookups.ts` (re-exported from
   `src/utils/cyoaEngine.ts`) gate every selection and prune stale selections
   when requirements are lost.
 - **Sections** — meta, difficulty, scenario, character, perks, drawbacks,
@@ -41,11 +41,11 @@ all origins, plus a Custom Forge for authoring your own chapters.
   clipboard and downloads/imports the full build state as JSON
   (`src/components/ExportSheetModal.tsx`).
 - **Persistence** — the build autosaves to `localStorage` under the key
-  `multiverse_codex_build_v1` (`src/App.tsx`) and is validated on load. In dev,
-  double-click edits, forged chapters, and forged section entries are also
-  written back to the `PERSISTED_EDITS` block in `src/data/cyoaGroups.ts`
-  (via the `/__codex-save` middleware in `vite.config.ts`) so they survive
-  cache clears, other browsers, and redeploys.
+  `multiverse_codex_build_v1` (`src/hooks/useBuildPersistence.ts`) and is
+  validated on load. In dev, double-click edits, forged chapters, and forged
+  section entries are also written back to the partitioned `PERSISTED_EDITS`
+  blocks in `src/data/*.ts` (via the `/__codex-save` middleware in
+  `vite.config.ts`) so they survive cache clears, other browsers, and redeploys.
 
 ## Documentation
 
@@ -95,9 +95,9 @@ build-exe.bat
 ```
 
 Runs `scripts/build-win-exe.ps1`, which builds `dist/index.html` when it is
-missing or stale (any file under `src/`, `index.html`, or `vite.config.ts`
-newer than the bundle; running `npm install`/`npm run build` when needed),
-then compiles a thin
+missing or stale (any file under `src/`, `public/`, `index.html`,
+`vite.config.ts`, `package.json`, or `scripts/*.ts` newer than the bundle;
+running `npm install`/`npm run build` when needed), then compiles a thin
 .NET launcher with `csc.exe` into `dist\MultiverseCodex.exe` that opens the
 offline bundle in a browser window. Requires .NET Framework 4's C# compiler
 (present on stock Windows) and Node.js only if `dist/index.html` is absent.

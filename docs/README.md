@@ -16,15 +16,18 @@ Documentation for the Multiverse Codex interactive CYOA character builder
 ```
 src/
 ├── main.tsx              React root
-├── App.tsx               Single source of UI state; workspaces; localStorage
+├── App.tsx               Top-level layout, workspace tabs, modal coordination
+├── hooks/                useBuildPersistence, useEditsHistory, useBuildHandlers, …
 ├── types/cyoa.ts         BuildState, option/section types, tags, categories
 ├── utils/
-│   ├── cyoaEngine.ts     All pure state logic (selection, prerequisites, metrics)
+│   ├── cyoaEngine.ts     Barrel re-export for split src/utils/engine/* modules
+│   ├── engine/           Selection, lookups, overrides, filters, metrics, export
+│   ├── editsBlock.ts     Shared PERSISTED_EDITS block formatting & safe replacement
 │   └── cyoaEngine.test.ts Engine tests (node:test via tsx)
 ├── data/                 Static catalogs (groups, origins, powers, setting, sections)
 └── components/           Views and UI primitives
 ```
 
 All build mutations flow through pure engine functions; catalogs in `src/data/`
-are immutable data; `App.tsx` owns the `BuildState` and persists it to
-`localStorage` under `multiverse_codex_build_v1`.
+are immutable data; `useBuildPersistence` owns the `BuildState` and persists it
+to `localStorage` under `multiverse_codex_build_v1`.

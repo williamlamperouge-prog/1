@@ -62,6 +62,9 @@ function openDb(): Promise<IDBDatabase | null> {
           db.close();
           dbPromise = null;
         };
+        db.onclose = () => {
+          dbPromise = null;
+        };
         resolve(db);
       };
       request.onerror = () => {
@@ -69,6 +72,7 @@ function openDb(): Promise<IDBDatabase | null> {
         resolve(null);
       };
       request.onblocked = () => {
+        dbPromise = null;
         resolve(null);
       };
     } catch {
@@ -81,7 +85,10 @@ function openDb(): Promise<IDBDatabase | null> {
 }
 
 function makeSnapshotId(): string {
-  return `snap-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `snap-${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
+  }
+  return `snap-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 function sortNewestFirst(list: BackupSnapshotRecord[]): BackupSnapshotRecord[] {

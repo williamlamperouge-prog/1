@@ -4,27 +4,36 @@
  * "pokemon" and "pok mon" match the same entries.
  */
 
-const ACCENT_RE = /[\u0300-\u036f]/g;
+const ACCENT_RE = /\p{Diacritic}/gu;
 const SEPARATOR_RE = /[^\p{L}\p{N}]+/gu;
 
 const NORM_CACHE_LIMIT = 4000;
+const NORM_CACHE_MAX_KEY_LENGTH = 1024;
 const normCache = new Map<string, string>();
 
 /** Folds accents, lowercases, and collapses punctuation/whitespace to single spaces. */
 export function normalizeSearchText(value: string): string {
-  const cached = normCache.get(value);
-  if (cached !== undefined) return cached;
+  if (value.length <= NORM_CACHE_MAX_KEY_LENGTH) {
+    const cached = normCache.get(value);
+    if (cached !== undefined) {
+      normCache.delete(value);
+      normCache.set(value, cached);
+      return cached;
+    }
+  }
   const normalized = value
     .normalize('NFD')
     .replace(ACCENT_RE, '')
     .toLowerCase()
     .replace(SEPARATOR_RE, ' ')
     .trim();
-  if (normCache.size >= NORM_CACHE_LIMIT) {
-    const oldest = normCache.keys().next().value;
-    if (oldest !== undefined) normCache.delete(oldest);
+  if (value.length <= NORM_CACHE_MAX_KEY_LENGTH) {
+    if (normCache.size >= NORM_CACHE_LIMIT) {
+      const oldest = normCache.keys().next().value;
+      if (oldest !== undefined) normCache.delete(oldest);
+    }
+    normCache.set(value, normalized);
   }
-  normCache.set(value, normalized);
   return normalized;
 }
 
@@ -39,7 +48,7 @@ export function matchesNormalizedQuery(
 ): boolean {
   const q = normalizeSearchText(query);
   if (!q) return true;
-  const terms = q.split(' ');
+  const terms = Array.from(new Set(q.split(' ')));
   const normalizedFields: string[] = [];
   for (let i = 0; i < haystacks.length; i++) {
     const value = haystacks[i];

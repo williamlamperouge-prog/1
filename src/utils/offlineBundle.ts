@@ -28,6 +28,15 @@ export function isSelfContainedOfflineHtml(html: string): boolean {
   if (/<script\b[^>]*\bsrc=["'][^"']*(?:\/src\/main\.tsx|\/@vite\/client)["']/i.test(html)) {
     return false;
   }
+  if (/<link\b[^>]*\brel=["'](?:[^"']*\s)?stylesheet(?:\s[^"']*)?["'][^>]*\bhref=["'](?:https?:)?\/\//i.test(html)) {
+    return false;
+  }
+  if (/<link\b[^>]*\bhref=["'](?:https?:)?\/\/[^"']*["'][^>]*\brel=["'](?:[^"']*\s)?stylesheet(?:\s[^"']*)?["']/i.test(html)) {
+    return false;
+  }
+  if (/<link\b[^>]*\brel=["'](?:[^"']*\s)?modulepreload(?:\s[^"']*)?["']/i.test(html)) {
+    return false;
+  }
   return /<script\b/i.test(html);
 }
 
@@ -37,6 +46,7 @@ export function serializeCleanDocumentHtml(doc: Document | undefined = typeof do
   }
   const clone = doc.documentElement.cloneNode(true) as HTMLElement;
   clone.removeAttribute('style');
+  clone.querySelectorAll('meta[name="codex-write-token"]').forEach((el) => el.remove());
   const root = clone.querySelector('#root');
   if (root) {
     root.replaceChildren();

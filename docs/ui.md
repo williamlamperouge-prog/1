@@ -2,8 +2,9 @@
 
 The UI is React 19 function components styled with Tailwind CSS v4 (via
 `@tailwindcss/vite`) and `lucide-react` icons, with an archive/plate
-"codex" visual theme (dark navy + gold). `App.tsx` owns all state; every
-component is presentational and receives state plus callbacks.
+"codex" visual theme (dark navy + gold). State orchestration lives in
+`src/hooks/` (`useBuildPersistence`, `useEditsHistory`, `useBuildHandlers`,
+`useCatalogSelectors`); view components receive state and callbacks.
 
 ## Top-level structure (`src/App.tsx`)
 
@@ -76,11 +77,18 @@ the `ALL` view renders every panel stacked.
 - `BuildSummaryView.tsx` — full-page build sheet with sections, metrics, and
   lore glossary.
 - `ExportSheetModal.tsx` — modal for Markdown copy, JSON download/import.
+- `EditsBackupModal.tsx` — unified Backup v4 export/import with checksum
+  verification, diff preview, and IndexedDB safety snapshots.
+- `ModalShell.tsx` — accessible dialog wrapper with focus trapping, Escape
+  handling (respecting `defaultPrevented`), and ref-counted scroll locking.
+- `CardImagesProvider.tsx` — coordinates bundled manifest, dev folder images,
+  and IndexedDB fallback storage.
 
 ## State flow
 
-All callbacks funnel back to engine functions in `App.tsx`
+All callbacks funnel through `useBuildHandlers` to pure engine functions
 (`toggleOptionSelection`, `selectOrigin`, `updateEntryOverride`, …), which
-return the next `BuildState`; `App` sets it as the new single state and the
-autosave `useEffect` persists it to `localStorage`. Metrics and token
-sets are recomputed on each render from state — never cached.
+return the next `BuildState`. `useBuildPersistence` persists it to
+`localStorage` and (in dev / local checkout EXE sessions) `/__codex-save`,
+while `useEditsHistory` manages undo/redo and reconciles selections after
+reverting edits.

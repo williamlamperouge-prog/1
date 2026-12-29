@@ -1,5 +1,6 @@
 import type { BuildState, CyoaGroup, CyoaOption, FranchiseEntry } from '../../types/cyoa';
 import { matchesNormalizedQuery } from '../searchNorm';
+import { applyTombstonesById, applyTombstonesToGroups } from '../tombstones';
 import type { CompendiumFilters } from './formatting';
 import {
   collectAllSelectedEntryIds,
@@ -15,7 +16,8 @@ export function filterGroups(
   franchises: FranchiseEntry[],
   filters: CompendiumFilters
 ): CyoaGroup[] {
-  const effectiveGroups = applyOverridesToGroups(groups, state.entryOverrides);
+  const liveGroups = applyTombstonesToGroups(groups, state.deletedIds);
+  const effectiveGroups = applyOverridesToGroups(liveGroups, state.entryOverrides);
   const selectedOptionIdSet = new Set(state.selectedOptionIds);
   const query = filters.searchQuery;
   const trimmedQuery = query.trim();
@@ -24,7 +26,7 @@ export function filterGroups(
 
   let grantedTokens: Set<string> | null = null;
   if (needsLockCheck) {
-    // Build optionIndex directly from already-overridden groups instead of re-applying overrides.
+    // Build optionIndex directly from already-overridden live groups instead of re-applying overrides.
     const optionIndex = new Map<string, CyoaOption>();
     for (const group of effectiveGroups) {
       for (const option of group.options) {
@@ -33,6 +35,7 @@ export function filterGroups(
     }
     const activeOrigin = getActiveOrigins(state, franchises);
     const entryIds = collectAllSelectedEntryIds(state);
+    const liveCustomEntries = applyTombstonesById(state.customSectionEntries, state.deletedIds);
     grantedTokens = collectGrantedTokens(
       state.selectedOptionIds,
       optionIndex,
@@ -42,7 +45,8 @@ export function filterGroups(
       state.entryOverrides,
       state.selectedSettingModifierIds,
       state.selectedScenarioId,
-      state.customSectionEntries
+      liveCustomEntries,
+      state.deletedIds
     );
   }
 
@@ -58,7 +62,7 @@ export function filterGroups(
     })
     .map((group) => {
       const filteredOptions = group.options.filter((opt) => {
-        if (filters.polarityFilter === 'perks' && opt.cpDelta >= 0) {
+        if (filters.polarityFilter === 'perks' && opt.cpDelta > 0) {
           return false;
         }
         if (filters.polarityFilter === 'drawbacks' && opt.cpDelta <= 0) {
@@ -79,7 +83,9 @@ export function filterGroups(
         if (trimmedQuery) {
           // Accent-folded, punctuation-insensitive matching (see searchNorm.ts).
           const matches = matchesNormalizedQuery(trimmedQuery, [
+            opt.id,
             opt.title,
+            opt.originalTitle ?? '',
             opt.universe,
             opt.description,
             group.title,

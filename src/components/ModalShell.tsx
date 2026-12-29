@@ -96,8 +96,15 @@ export const ModalShell: React.FC<ModalShellProps> = ({
     const focusFrame = window.requestAnimationFrame(() => {
       const panel = panelRef.current;
       if (!panel) return;
-      if (initialFocusRef?.current) {
-        initialFocusRef.current.focus();
+      const preferred = initialFocusRef?.current;
+      if (
+        preferred &&
+        preferred.isConnected &&
+        !preferred.hasAttribute('disabled') &&
+        preferred.getAttribute('aria-hidden') !== 'true' &&
+        !preferred.closest('[inert]')
+      ) {
+        preferred.focus();
         return;
       }
       if (panel.contains(document.activeElement)) return;
@@ -112,7 +119,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (modalStack[modalStack.length - 1] !== token) return;
 
-      if (e.key === 'Escape' && closeOnEscapeRef.current && !e.isComposing) {
+      if (e.key === 'Escape' && closeOnEscapeRef.current && !e.isComposing && !e.defaultPrevented) {
         e.preventDefault();
         e.stopPropagation();
         onCloseRef.current();

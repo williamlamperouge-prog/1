@@ -15,6 +15,8 @@ export type BlockNode =
 const UNORDERED_ITEM_RE = /^\s*[-*]\s+(.*)$/;
 const ORDERED_ITEM_RE = /^\s*\d+\.\s+(.*)$/;
 const BLOCKQUOTE_RE = /^\s*>\s?(.*)$/;
+const MAX_MARKDOWN_DEPTH = 8;
+const MAX_INLINE_SCAN_LENGTH = 50_000;
 
 function isWordChar(ch: string | undefined): boolean {
   return Boolean(ch && /[A-Za-z0-9]/.test(ch));
@@ -70,18 +72,46 @@ function findClosingDelimiter(
   return -1;
 }
 
+/** Find a closing run of exactly `tickCount` backticks per CommonMark rules. */
+function findClosingBackticks(input: string, tickCount: number, searchStart: number): number {
+  let idx = searchStart;
+  while (idx < input.length) {
+    const found = input.indexOf('`', idx);
+    if (found === -1) return -1;
+    let end = found;
+    while (end < input.length && input[end] === '`') end += 1;
+    if (end - found === tickCount) return found;
+    idx = end;
+  }
+  return -1;
+}
+
 /**
  * Safely parses inline Markdown (**bold**, __bold__, *italic*, _italic_,
- * ~~strike~~, `code`, and \n line breaks) into structured AST nodes.
- * Unmatched markers gracefully fall back to literal text.
+ * ~~strike~~, `code`, `` `code` ``, and \n line breaks) into structured AST
+ * nodes. Unmatched markers gracefully fall back to literal text, and recursion
+ * depth is strictly bounded for every delimiter type.
  */
-const MAX_MARKDOWN_DEPTH = 8;
-
 export function parseInlineMarkdown(input: string, depth = 0): InlineNode[] {
-  if (depth >= MAX_MARKDOWN_DEPTH) {
-    return input ? [{ type: 'text', value: input }] : [];
+  if (!input) return [];
+  if (depth >= MAX_MARKDOWN_DEPTH || input.length > MAX_INLINE_SCAN_LENGTH) {
+    return [{ type: 'text', value: input }];
   }
+
   const nodes: InlineNode[] = [];
+  const failedDelims = new Set<string>();
+  const findClose = (
+    delim: string,
+    searchStart: number,
+    requireBoundaryAfter = false
+  ): number => {
+    const failKey = `${delim}:${requireBoundaryAfter ? 1 : 0}`;
+    if (failedDelims.has(failKey)) return -1;
+    const found = findClosingDelimiter(input, delim, searchStart, requireBoundaryAfter);
+    if (found === -1) failedDelims.add(failKey);
+    return found;
+  };
+
   let i = 0;
 
   while (i < input.length) {
@@ -101,26 +131,39 @@ export function parseInlineMarkdown(input: string, depth = 0): InlineNode[] {
       continue;
     }
 
-    // Inline code span: `...` (content is literal, never nested)
+    // Inline code span: `...` or ``...`` (content is literal, never nested)
     if (ch === '`') {
-      const close = input.indexOf('`', i + 1);
-      if (close > i + 1) {
-        nodes.push({ type: 'code', value: input.slice(i + 1, close) });
-        i = close + 1;
+      let tickEnd = i;
+      while (tickEnd < input.length && input[tickEnd] === '`') tickEnd += 1;
+      const tickCount = tickEnd - i;
+      const close = findClosingBackticks(input, tickCount, tickEnd);
+      if (close > tickEnd) {
+        let codeValue = input.slice(tickEnd, close);
+        if (
+          tickCount > 1 &&
+          codeValue.length >= 2 &&
+          codeValue.startsWith(' ') &&
+          codeValue.endsWith(' ') &&
+          codeValue.trim().length > 0
+        ) {
+          codeValue = codeValue.slice(1, -1);
+        }
+        nodes.push({ type: 'code', value: codeValue });
+        i = close + tickCount;
         continue;
       }
-      appendText(nodes, ch);
-      i += 1;
+      appendText(nodes, input.slice(i, tickEnd));
+      i = tickEnd;
       continue;
     }
 
     // Strikethrough: ~~...~~
     if (ch === '~' && input[i + 1] === '~' && !/\s/.test(input[i + 2] ?? ' ')) {
-      const close = findClosingDelimiter(input, '~~', i + 2);
+      const close = findClose('~~', i + 2);
       if (close !== -1) {
         nodes.push({
           type: 'strike',
-          children: parseInlineMarkdown(input.slice(i + 2, close)),
+          children: parseInlineMarkdown(input.slice(i + 2, close), depth + 1),
         });
         i = close + 2;
         continue;
@@ -137,7 +180,7 @@ export function parseInlineMarkdown(input: string, depth = 0): InlineNode[] {
       input[i + 2] === '*' &&
       !/\s/.test(input[i + 3] ?? ' ')
     ) {
-      const close = findClosingDelimiter(input, '***', i + 3);
+      const close = findClose('***', i + 3);
       if (close !== -1) {
         nodes.push({
           type: 'bold',
@@ -158,11 +201,11 @@ export function parseInlineMarkdown(input: string, depth = 0): InlineNode[] {
 
     // Bold: **...**
     if (ch === '*' && input[i + 1] === '*' && !/\s/.test(input[i + 2] ?? ' ')) {
-      const close = findClosingDelimiter(input, '**', i + 2);
+      const close = findClose('**', i + 2);
       if (close !== -1) {
         nodes.push({
           type: 'bold',
-          children: parseInlineMarkdown(input.slice(i + 2, close)),
+          children: parseInlineMarkdown(input.slice(i + 2, close), depth + 1),
         });
         i = close + 2;
         continue;
@@ -179,11 +222,11 @@ export function parseInlineMarkdown(input: string, depth = 0): InlineNode[] {
       !isWordChar(input[i - 1]) &&
       !/\s/.test(input[i + 2] ?? ' ')
     ) {
-      const close = findClosingDelimiter(input, '__', i + 2, true);
+      const close = findClose('__', i + 2, true);
       if (close !== -1) {
         nodes.push({
           type: 'bold',
-          children: parseInlineMarkdown(input.slice(i + 2, close)),
+          children: parseInlineMarkdown(input.slice(i + 2, close), depth + 1),
         });
         i = close + 2;
         continue;
@@ -195,11 +238,11 @@ export function parseInlineMarkdown(input: string, depth = 0): InlineNode[] {
 
     // Italic: *...*
     if (ch === '*' && input[i + 1] !== '*' && !/\s/.test(input[i + 1] ?? ' ')) {
-      const close = findClosingDelimiter(input, '*', i + 1);
+      const close = findClose('*', i + 1);
       if (close !== -1) {
         nodes.push({
           type: 'italic',
-          children: parseInlineMarkdown(input.slice(i + 1, close)),
+          children: parseInlineMarkdown(input.slice(i + 1, close), depth + 1),
         });
         i = close + 1;
         continue;
@@ -216,11 +259,11 @@ export function parseInlineMarkdown(input: string, depth = 0): InlineNode[] {
       !isWordChar(input[i - 1]) &&
       !/\s/.test(input[i + 1] ?? ' ')
     ) {
-      const close = findClosingDelimiter(input, '_', i + 1, true);
+      const close = findClose('_', i + 1, true);
       if (close !== -1) {
         nodes.push({
           type: 'italic',
-          children: parseInlineMarkdown(input.slice(i + 1, close)),
+          children: parseInlineMarkdown(input.slice(i + 1, close), depth + 1),
         });
         i = close + 1;
         continue;
@@ -281,7 +324,7 @@ export function parseMarkdownBlocks(input: string, depth = 0): BlockNode[] {
       const items: InlineNode[][] = [];
       while (i < lines.length && UNORDERED_ITEM_RE.test(lines[i])) {
         const match = UNORDERED_ITEM_RE.exec(lines[i]);
-        items.push(parseInlineMarkdown(match ? match[1] : ''));
+        items.push(parseInlineMarkdown(match ? match[1] : '', depth));
         i += 1;
       }
       blocks.push({ type: 'unordered-list', items });
@@ -293,7 +336,7 @@ export function parseMarkdownBlocks(input: string, depth = 0): BlockNode[] {
       const items: InlineNode[][] = [];
       while (i < lines.length && ORDERED_ITEM_RE.test(lines[i])) {
         const match = ORDERED_ITEM_RE.exec(lines[i]);
-        items.push(parseInlineMarkdown(match ? match[1] : ''));
+        items.push(parseInlineMarkdown(match ? match[1] : '', depth));
         i += 1;
       }
       blocks.push({ type: 'ordered-list', items });
@@ -314,7 +357,7 @@ export function parseMarkdownBlocks(input: string, depth = 0): BlockNode[] {
     }
     blocks.push({
       type: 'paragraph',
-      children: parseInlineMarkdown(paraLines.join('\n')),
+      children: parseInlineMarkdown(paraLines.join('\n'), depth),
     });
   }
 

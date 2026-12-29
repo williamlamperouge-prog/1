@@ -87,8 +87,9 @@ export interface CompendiumFilters {
 
 
 export function formatCpDelta(cpDelta: number): string {
-  if (cpDelta < 0) return `Cost ${Math.abs(cpDelta)} CP`;
-  if (cpDelta > 0) return `Gain +${cpDelta} CP`;
+  const normalized = Object.is(cpDelta, -0) || cpDelta === 0 ? 0 : cpDelta;
+  if (normalized < 0) return `Cost ${Math.abs(normalized)} CP`;
+  if (normalized > 0) return `Gain +${normalized} CP`;
   return '0 CP';
 }
 

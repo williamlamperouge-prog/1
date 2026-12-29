@@ -19,6 +19,56 @@ import {
   type EditsHistoryState,
 } from '../utils/editsHistory';
 import { readJson, removeKey, StorageKeys, writeJson } from '../utils/storage';
+import { CYOA_GROUPS } from '../data/cyoaGroups';
+import { FRANCHISE_ORIGINS } from '../data/franchiseOrigins';
+import {
+  buildOptionIndex,
+  collectAllSelectedEntryIds,
+  combineGroups,
+  getActiveOrigins,
+  pruneInvalidSelections,
+  pruneOrphanedStateKeys,
+} from '../utils/cyoaEngine';
+import { applyStateTombstones, applyTombstonesToGroups } from '../utils/tombstones';
+
+function reconcileStateAfterHistory(state: BuildState): BuildState {
+  const tombstoned = applyStateTombstones(state);
+  const liveBaseGroups = applyTombstonesToGroups(CYOA_GROUPS, tombstoned.deletedIds);
+  const allGroups = combineGroups(liveBaseGroups, tombstoned.customGroups);
+  const optionIndex = buildOptionIndex(allGroups, tombstoned.entryOverrides);
+  const activeOrigins = getActiveOrigins(tombstoned, FRANCHISE_ORIGINS);
+  const pruned = pruneInvalidSelections(
+    tombstoned.selectedOptionIds,
+    tombstoned.optionRanks,
+    optionIndex,
+    activeOrigins,
+    tombstoned.selectedPowerIds,
+    collectAllSelectedEntryIds(tombstoned),
+    tombstoned.entryOverrides,
+    tombstoned.selectedSettingModifierIds,
+    tombstoned.selectedScenarioId,
+    tombstoned.customSectionEntries,
+    tombstoned.deletedIds
+  );
+  const kept = new Set(pruned.selectedEntryIds);
+  return pruneOrphanedStateKeys(
+    {
+      ...tombstoned,
+      selectedMetaIds: tombstoned.selectedMetaIds.filter((id) => kept.has(id)),
+      selectedCharacterIds: tombstoned.selectedCharacterIds.filter((id) => kept.has(id)),
+      selectedSkillIds: tombstoned.selectedSkillIds.filter((id) => kept.has(id)),
+      selectedItemIds: tombstoned.selectedItemIds.filter((id) => kept.has(id)),
+      selectedCompanionIds: tombstoned.selectedCompanionIds.filter((id) => kept.has(id)),
+      selectedMissionIds: tombstoned.selectedMissionIds.filter((id) => kept.has(id)),
+      selectedOptionIds: pruned.selectedOptionIds,
+      selectedPowerIds: pruned.selectedPowerIds,
+      selectedSettingModifierIds: pruned.selectedSettingModifierIds,
+      selectedScenarioId: pruned.selectedScenarioId,
+      optionRanks: pruned.optionRanks,
+    },
+    allGroups
+  );
+}
 
 interface UseEditsHistoryOptions {
   buildState: BuildState;
@@ -174,7 +224,9 @@ export function useEditsHistory({
     historyRef.current = result.history;
     setEditsHistory(result.history);
     prevEditsSliceRef.current = result.slice;
-    setBuildState((prev) => applyEditsSlice(prev, result.slice as EditsSlice));
+    setBuildState((prev) =>
+      reconcileStateAfterHistory(applyEditsSlice(prev, result.slice as EditsSlice))
+    );
     flushPendingImageDeletes(result.slice, result.history);
     setTransientNotice('Undid last edit.');
   }, [buildStateRef, setBuildState, setTransientNotice, flushPendingImageDeletes]);
@@ -188,7 +240,9 @@ export function useEditsHistory({
     historyRef.current = result.history;
     setEditsHistory(result.history);
     prevEditsSliceRef.current = result.slice;
-    setBuildState((prev) => applyEditsSlice(prev, result.slice as EditsSlice));
+    setBuildState((prev) =>
+      reconcileStateAfterHistory(applyEditsSlice(prev, result.slice as EditsSlice))
+    );
     flushPendingImageDeletes(result.slice, result.history);
     setTransientNotice('Redid edit.');
   }, [buildStateRef, setBuildState, setTransientNotice, flushPendingImageDeletes]);
@@ -198,6 +252,9 @@ export function useEditsHistory({
       if (event.defaultPrevented) return;
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
       if (isEditableTarget(event.target)) return;
+      if (typeof document !== 'undefined' && document.querySelector('[role="dialog"][aria-modal="true"]')) {
+        return;
+      }
       const key = event.key.toLowerCase();
       const isZ = event.code === 'KeyZ' || key === 'z';
       const isY = event.code === 'KeyY' || key === 'y';

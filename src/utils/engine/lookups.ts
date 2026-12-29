@@ -19,6 +19,7 @@ import {
 import { DIFFICULTY_OPTIONS, SECTION_ENTRIES } from '../../data/sectionsCatalog';
 import { FRANCHISE_ORIGINS } from '../../data/franchiseOrigins';
 import { evaluatePrerequisiteList, formatBlockedReason } from '../prereqLogic';
+import { applyTombstonesById } from '../tombstones';
 import { normalizeToken, type RequirementCheck } from './formatting';
 import {
   applyDifficultyOverride,
@@ -413,14 +414,35 @@ export function collectGrantedTokens(
   overrides?: Record<string, EntryOverride>,
   selectedSettingModifierIds: string[] = [],
   selectedScenarioId: string | null = null,
-  customEntries: SectionEntryOption[] = []
+  customEntries: SectionEntryOption[] = [],
+  deletedIds?: string[]
 ): Set<string> {
+  const liveCustom = deletedIds ? applyTombstonesById(customEntries, deletedIds) : customEntries;
+  const liveScenarios = deletedIds ? applyTombstonesById(SCENARIO_OPTIONS, deletedIds) : SCENARIO_OPTIONS;
+  const scenarioIndex = deletedIds
+    ? new Map(
+        liveScenarios.map((s) => {
+          const applied = applyScenarioOverride(s, overrides);
+          return [applied.id, applied] as const;
+        })
+      )
+    : undefined;
   const indexes: GrantedTokenIndexes = {
     optionIndex,
-    powerIndex: buildPowerIndex(POWER_OPTIONS, overrides),
-    entryIndex: buildSectionEntryIndex(SECTION_ENTRIES, overrides),
-    settingIndex: buildSettingIndex(SETTING_MODIFIER_OPTIONS, overrides),
-    customIndex: customEntries.length > 0 ? buildSectionEntryIndex(customEntries, overrides) : new Map(),
+    powerIndex: buildPowerIndex(
+      deletedIds ? applyTombstonesById(POWER_OPTIONS, deletedIds) : POWER_OPTIONS,
+      overrides
+    ),
+    entryIndex: buildSectionEntryIndex(
+      deletedIds ? applyTombstonesById(SECTION_ENTRIES, deletedIds) : SECTION_ENTRIES,
+      overrides
+    ),
+    settingIndex: buildSettingIndex(
+      deletedIds ? applyTombstonesById(SETTING_MODIFIER_OPTIONS, deletedIds) : SETTING_MODIFIER_OPTIONS,
+      overrides
+    ),
+    customIndex: liveCustom.length > 0 ? buildSectionEntryIndex(liveCustom, overrides) : new Map(),
+    ...(scenarioIndex ? { scenarioIndex } : {}),
   };
   return collectGrantedTokensFromIndexes(
     indexes,
@@ -444,7 +466,8 @@ export function areRequirementsMet(
   overrides?: Record<string, EntryOverride>,
   selectedSettingModifierIds: string[] = [],
   selectedScenarioId: string | null = null,
-  customEntries: SectionEntryOption[] = []
+  customEntries: SectionEntryOption[] = [],
+  deletedIds?: string[]
 ): RequirementCheck {
   const reqs = option.requires ?? [];
   if (reqs.length === 0) {
@@ -459,7 +482,8 @@ export function areRequirementsMet(
     overrides,
     selectedSettingModifierIds,
     selectedScenarioId,
-    customEntries
+    customEntries,
+    deletedIds
   );
   return evaluateRequirementsWithTokens(option, tokens);
 }

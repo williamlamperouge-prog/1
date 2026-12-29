@@ -1,10 +1,12 @@
 # Engine
 
-`src/utils/cyoaEngine.ts` (≈1.7k lines) is the single place where build state
-is mutated. It is pure: every exported function takes a `BuildState` (plus
-catalog data) and returns a new `BuildState` — no React, no DOM, no I/O.
-This makes the whole ruleset unit-testable (`src/utils/cyoaEngine.test.ts`,
-run with `npm test` via `tsx --test`).
+`src/utils/cyoaEngine.ts` re-exports the pure engine split across
+`src/utils/engine/` (`lookups.ts`, `overrides.ts`, `selection.ts`, `metrics.ts`,
+`filters.ts`, `formatting.ts`, and `export.ts`). Every exported function takes
+a `BuildState` (plus catalog data) and returns a new `BuildState` — no React,
+no DOM, no I/O. This makes the whole ruleset unit-testable
+(`src/utils/cyoaEngine.test.ts`, run with `npm test` via `tsx --test`, plus
+Vitest suites such as `src/utils/auditPlanFixes.test.ts`).
 
 ## Core data
 
@@ -34,8 +36,12 @@ Catalogs come from `src/data/` and are treated as immutable.
 - `collectGrantedTokens` — union of ids, titles, original titles, `grantsTags`
   of: the active origin, all selected compendium options, powers, section
   entries, setting modifiers (plus their `universe`), and the scenario.
-- `areRequirementsMet` — every token in `requires` must be granted;
-  returns `{ met, missing }` so the UI can show what is lacking.
+- `areRequirementsMet` — evaluates boolean and literal prerequisite expressions
+  against the granted token set (with tombstones applied to both built-in and
+  custom catalogs). Returns `{ met, missing, forbidden?, summary? }`.
+  `evaluatePrerequisiteList` in `src/utils/prereqLogic.ts` also enforces a
+  recursion depth cap, flattens nested `OR` branches, and reports `parseErrors`
+  whenever malformed syntax falls back to literal matching.
 
 ## Mutations
 
@@ -62,11 +68,14 @@ Catalogs come from `src/data/` and are treated as immutable.
   modifiers, and non-powers-origin entries; `scenarioMultiplier` scales
   positive scenario deltas only. Nothing is stored — the sidebar, summary,
   hub counters, and export all recompute.
-- `filterGroups` — search + tag + polarity filtering for the Compendium,
-  driven by `CompendiumFilters`.
-- `formatCpDelta` — `+10` / `−10` display formatting.
+- `filterGroups` — search + tag + polarity + lock filtering for the Compendium,
+  driven by `CompendiumFilters`. Neutral `0 CP` entries are included under
+  `polarityFilter: 'perks'` so they remain visible in polarity-filtered views,
+  and search matches include `opt.id` and `opt.originalTitle`.
+- `formatCpDelta` — `+10` / `−10` / `0 CP` display formatting (normalizing `-0`).
 - `exportBuildMarkdown` — serializes the build into a Markdown character
-  sheet grouped by section.
+  sheet grouped by section, reusing `calculateBuildMetrics` indexes and
+  sanitizing single-line titles and custom inputs.
 
 ## Tests
 

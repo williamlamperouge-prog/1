@@ -27,8 +27,10 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
 
   render() {
     if (this.state.error) {
-      const errorMessage =
+      const rawMessage =
         this.state.error.message?.trim() || String(this.state.error) || 'Unknown error';
+      const errorMessage =
+        rawMessage.length > 2000 ? `${rawMessage.slice(0, 2000)}\n… (truncated)` : rawMessage;
       return (
         <div className="flex min-h-screen items-center justify-center bg-[#060910] p-8 text-[#F3F4F6]">
           <div className="max-w-lg space-y-3 rounded-lg border border-[#CA8A04] bg-[#0B0F19] p-6 shadow-2xl">

@@ -15,7 +15,8 @@ import {
 } from '../../data/powersAndSetting';
 import { DIFFICULTY_OPTIONS, SECTION_ENTRIES } from '../../data/sectionsCatalog';
 import { FRANCHISE_ORIGINS } from '../../data/franchiseOrigins';
-import { formatBlockedReason } from '../prereqLogic';
+import { formatBlockedReason, rewritePrerequisiteExpression } from '../prereqLogic';
+import { isSafeRecordKey } from '../persistedEditsSchema';
 import { applyTombstonesById } from '../tombstones';
 import {
   applyOverridesToGroups,
@@ -267,7 +268,9 @@ export function toggleOptionSelection(
       entryIds,
       state.entryOverrides,
       state.selectedSettingModifierIds,
-      state.selectedScenarioId, state.customSectionEntries);
+      state.selectedScenarioId,
+      state.customSectionEntries,
+      state.deletedIds);
     if (!check.met) {
       return {
         nextState: state,
@@ -366,7 +369,10 @@ export function togglePowerSelection(
 ): { nextState: BuildState; blockedReason?: string; cascadedIds: string[] } {
   const allGroups = combineGroups(groups, state.customGroups);
   const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
-  const powerIndex = buildPowerIndex(POWER_OPTIONS, state.entryOverrides);
+  const powerIndex = buildPowerIndex(
+    applyTombstonesById(POWER_OPTIONS, state.deletedIds),
+    state.entryOverrides
+  );
   const power = powerIndex.get(powerId);
   if (!power) {
     return { nextState: state, cascadedIds: [] };
@@ -386,7 +392,9 @@ export function togglePowerSelection(
       entryIds,
       state.entryOverrides,
       state.selectedSettingModifierIds,
-      state.selectedScenarioId, state.customSectionEntries);
+      state.selectedScenarioId,
+      state.customSectionEntries,
+      state.deletedIds);
     if (!check.met) {
       return {
         nextState: state,
@@ -473,7 +481,8 @@ function toggleCustomSectionEntry(
       state.entryOverrides,
       state.selectedSettingModifierIds,
       state.selectedScenarioId,
-      state.customSectionEntries
+      state.customSectionEntries,
+      state.deletedIds
     );
 
   if (entry.section === 'difficulty') {
@@ -596,12 +605,20 @@ function toggleCustomSectionEntry(
   ];
   const liveCustomEntries = applyTombstonesById(current.customSectionEntries, current.deletedIds);
   const customIndex = buildSectionEntryIndex(liveCustomEntries, current.entryOverrides);
+  const liveScenarios = applyTombstonesById(SCENARIO_OPTIONS, current.deletedIds);
+  const scenarioIndex = new Map(
+    liveScenarios.map((s) => {
+      const applied = applyScenarioOverride(s, current.entryOverrides);
+      return [applied.id, applied] as const;
+    })
+  );
   const tokenIndexes: GrantedTokenIndexes = {
     optionIndex,
     powerIndex: buildPowerIndex(applyTombstonesById(POWER_OPTIONS, current.deletedIds), current.entryOverrides),
     entryIndex: buildSectionEntryIndex(applyTombstonesById(SECTION_ENTRIES, current.deletedIds), current.entryOverrides),
     settingIndex: buildSettingIndex(applyTombstonesById(SETTING_MODIFIER_OPTIONS, current.deletedIds), current.entryOverrides),
     customIndex,
+    scenarioIndex,
   };
   let changed = true;
   while (changed) {
@@ -709,17 +726,88 @@ export function deleteCustomSectionEntry(
   return pruneAfterCustomChange(preState, groups, nextFranchises);
 }
 
+function hasOwn(record: object, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(record, key);
+}
+
 function renameRecordKey<T>(
   record: Record<string, T>,
   from: string,
   to: string
 ): Record<string, T> {
-  if (!(from in record) || to in record) return record;
+  if (!hasOwn(record, from) || hasOwn(record, to)) return record;
   const next: Record<string, T> = {};
   for (const [key, value] of Object.entries(record)) {
     next[key === from ? to : key] = value;
   }
   return next;
+}
+
+function isBuiltInOrTombstonedId(state: BuildState, id: string): boolean {
+  if ((state.deletedIds ?? []).includes(id)) return true;
+  if (POWER_OPTIONS.some((p) => p.id === id)) return true;
+  if (SETTING_MODIFIER_OPTIONS.some((m) => m.id === id)) return true;
+  if (SECTION_ENTRIES.some((e) => e.id === id)) return true;
+  if (DIFFICULTY_OPTIONS.some((d) => d.id === id)) return true;
+  if (SCENARIO_OPTIONS.some((s) => s.id === id)) return true;
+  if (FRANCHISE_ORIGINS.some((f) => f.origins.some((o) => o.id === id))) return true;
+  return false;
+}
+
+function rewriteRequiresForRename(
+  requires: string[] | undefined,
+  from: string,
+  to: string
+): string[] | undefined {
+  if (!requires || requires.length === 0) return requires;
+  const fromNorm = normalizeToken(from);
+  let changed = false;
+  const next = requires.map((entry) => {
+    const rewritten = rewritePrerequisiteExpression(entry, (term) =>
+      normalizeToken(term) === fromNorm ? to : term
+    );
+    if (rewritten !== entry) changed = true;
+    return rewritten;
+  });
+  return changed ? next : requires;
+}
+
+function rewriteStateRequires(
+  state: BuildState,
+  from: string,
+  to: string
+): Pick<BuildState, 'customGroups' | 'customSectionEntries' | 'entryOverrides'> {
+  const nextCustomGroups = state.customGroups.map((g) => ({
+    ...g,
+    options: g.options.map((o) => {
+      const nextReq = rewriteRequiresForRename(o.requires, from, to);
+      return nextReq === o.requires ? o : { ...o, requires: nextReq };
+    }),
+  }));
+  const nextCustomEntries = state.customSectionEntries.map((e) => {
+    const nextReq = rewriteRequiresForRename(e.requires, from, to);
+    return nextReq === e.requires ? e : { ...e, requires: nextReq };
+  });
+  let nextOverrides = state.entryOverrides;
+  if (state.entryOverrides) {
+    let anyOverrideChanged = false;
+    const mapped: Record<string, EntryOverride> = {};
+    for (const [key, ov] of Object.entries(state.entryOverrides)) {
+      const nextReq = rewriteRequiresForRename(ov.requires, from, to);
+      if (nextReq !== ov.requires) {
+        anyOverrideChanged = true;
+        mapped[key] = { ...ov, requires: nextReq };
+      } else {
+        mapped[key] = ov;
+      }
+    }
+    if (anyOverrideChanged) nextOverrides = mapped;
+  }
+  return {
+    customGroups: nextCustomGroups,
+    customSectionEntries: nextCustomEntries,
+    entryOverrides: nextOverrides,
+  };
 }
 
 export function renameCustomSectionEntry(
@@ -728,14 +816,29 @@ export function renameCustomSectionEntry(
   newId: string
 ): BuildState {
   const trimmed = newId.trim();
-  if (!trimmed || trimmed === entryId) return state;
+  if (!trimmed || trimmed === entryId || !isSafeRecordKey(trimmed)) return state;
   if (state.customSectionEntries.some((e) => e.id === trimmed)) return state;
+  if (state.customGroups.some((g) => g.id === trimmed || g.options.some((o) => o.id === trimmed))) {
+    return state;
+  }
+  if (isBuiltInOrTombstonedId(state, trimmed)) return state;
   const swap = (ids: string[]) => ids.map((id) => (id === entryId ? trimmed : id));
+  const rewritten = rewriteStateRequires(
+    {
+      ...state,
+      customSectionEntries: state.customSectionEntries.map((e) =>
+        e.id === entryId ? { ...e, id: trimmed } : e
+      ),
+      entryOverrides: state.entryOverrides
+        ? renameRecordKey(state.entryOverrides, entryId, trimmed)
+        : state.entryOverrides,
+    },
+    entryId,
+    trimmed
+  );
   return {
     ...state,
-    customSectionEntries: state.customSectionEntries.map((e) =>
-      e.id === entryId ? { ...e, id: trimmed } : e
-    ),
+    ...rewritten,
     selectedMetaIds: swap(state.selectedMetaIds),
     selectedCharacterIds: swap(state.selectedCharacterIds),
     selectedSkillIds: swap(state.selectedSkillIds),
@@ -755,10 +858,8 @@ export function renameCustomSectionEntry(
       state.selectedPowersOriginId === entryId ? trimmed : state.selectedPowersOriginId,
     selectedDifficultyId:
       state.selectedDifficultyId === entryId ? trimmed : state.selectedDifficultyId,
+    optionRanks: renameRecordKey(state.optionRanks, entryId, trimmed),
     customInputs: renameRecordKey(state.customInputs, entryId, trimmed),
-    entryOverrides: state.entryOverrides
-      ? renameRecordKey(state.entryOverrides, entryId, trimmed)
-      : state.entryOverrides,
   };
 }
 
@@ -768,22 +869,34 @@ export function renameCustomOption(
   newId: string
 ): BuildState {
   const trimmed = newId.trim();
-  if (!trimmed || trimmed === optionId) return state;
-  if (state.customGroups.some((g) => g.options.some((o) => o.id === trimmed))) return state;
+  if (!trimmed || trimmed === optionId || !isSafeRecordKey(trimmed)) return state;
+  if (state.customGroups.some((g) => g.id === trimmed || g.options.some((o) => o.id === trimmed))) {
+    return state;
+  }
+  if (state.customSectionEntries.some((e) => e.id === trimmed)) return state;
+  if (isBuiltInOrTombstonedId(state, trimmed)) return state;
+  const rewritten = rewriteStateRequires(
+    {
+      ...state,
+      customGroups: state.customGroups.map((g) => ({
+        ...g,
+        options: g.options.map((o) => (o.id === optionId ? { ...o, id: trimmed } : o)),
+      })),
+      entryOverrides: state.entryOverrides
+        ? renameRecordKey(state.entryOverrides, optionId, trimmed)
+        : state.entryOverrides,
+    },
+    optionId,
+    trimmed
+  );
   return {
     ...state,
-    customGroups: state.customGroups.map((g) => ({
-      ...g,
-      options: g.options.map((o) => (o.id === optionId ? { ...o, id: trimmed } : o)),
-    })),
+    ...rewritten,
     selectedOptionIds: state.selectedOptionIds.map((id) =>
       id === optionId ? trimmed : id
     ),
     optionRanks: renameRecordKey(state.optionRanks, optionId, trimmed),
     customInputs: renameRecordKey(state.customInputs, optionId, trimmed),
-    entryOverrides: state.entryOverrides
-      ? renameRecordKey(state.entryOverrides, optionId, trimmed)
-      : state.entryOverrides,
   };
 }
 
@@ -798,6 +911,9 @@ export function toggleSectionEntry(
     return toggleCustomSectionEntry(state, customEntry, groups, franchises);
   }
 
+  if ((state.deletedIds ?? []).includes(entryId)) {
+    return { nextState: state, cascadedIds: [] };
+  }
   const entry = findSectionEntryById(entryId, state.entryOverrides);
   if (!entry) return { nextState: state, cascadedIds: [] };
 
@@ -833,7 +949,9 @@ export function toggleSectionEntry(
       collectAllSelectedEntryIds(state),
       state.entryOverrides,
       state.selectedSettingModifierIds,
-      state.selectedScenarioId, state.customSectionEntries);
+      state.selectedScenarioId,
+      state.customSectionEntries,
+      state.deletedIds);
     if (!check.met) {
       return {
         nextState: state,
@@ -863,7 +981,9 @@ export function toggleSectionEntry(
     collectAllSelectedEntryIds(nextStatePrePrune),
     state.entryOverrides,
     state.selectedSettingModifierIds,
-    state.selectedScenarioId, state.customSectionEntries);
+    state.selectedScenarioId,
+    state.customSectionEntries,
+    state.deletedIds);
 
   return {
     nextState: {
@@ -904,7 +1024,9 @@ export function selectPowersOrigin(
     collectAllSelectedEntryIds(nextStatePrePrune),
     state.entryOverrides,
     state.selectedSettingModifierIds,
-    state.selectedScenarioId, state.customSectionEntries);
+    state.selectedScenarioId,
+    state.customSectionEntries,
+    state.deletedIds);
 
   return {
     nextState: {
@@ -969,7 +1091,9 @@ export function updateEntryOverride(
     collectAllSelectedEntryIds(nextStatePrePrune),
     nextOverrides,
     nextStatePrePrune.selectedSettingModifierIds,
-    nextStatePrePrune.selectedScenarioId, state.customSectionEntries);
+    nextStatePrePrune.selectedScenarioId,
+    state.customSectionEntries,
+    state.deletedIds);
 
   return {
     nextState: {
@@ -1022,7 +1146,9 @@ export function clearEntryOverride(
     collectAllSelectedEntryIds(nextStatePrePrune),
     nextOverrides,
     nextStatePrePrune.selectedSettingModifierIds,
-    nextStatePrePrune.selectedScenarioId, state.customSectionEntries);
+    nextStatePrePrune.selectedScenarioId,
+    state.customSectionEntries,
+    state.deletedIds);
 
   return {
     nextState: {
@@ -1064,7 +1190,10 @@ export function toggleSettingModifierSelection(
   const entryIds = collectAllSelectedEntryIds(state);
 
   if (!exists) {
-    const settingIndex = buildSettingIndex(SETTING_MODIFIER_OPTIONS, state.entryOverrides);
+    const settingIndex = buildSettingIndex(
+      applyTombstonesById(SETTING_MODIFIER_OPTIONS, state.deletedIds),
+      state.entryOverrides
+    );
     const mod = settingIndex.get(modifierId);
     if (mod?.requires && mod.requires.length > 0) {
       const check = areRequirementsMet(
@@ -1076,7 +1205,9 @@ export function toggleSettingModifierSelection(
         entryIds,
         state.entryOverrides,
         state.selectedSettingModifierIds,
-        state.selectedScenarioId, state.customSectionEntries);
+        state.selectedScenarioId,
+        state.customSectionEntries,
+        state.deletedIds);
       if (!check.met) return state;
     }
     const nextSettingIds = [...state.selectedSettingModifierIds, modifierId];
@@ -1090,7 +1221,8 @@ export function toggleSettingModifierSelection(
       state.entryOverrides,
       nextSettingIds,
       state.selectedScenarioId,
-      state.customSectionEntries
+      state.customSectionEntries,
+      state.deletedIds
     );
     return {
       ...state,
@@ -1113,7 +1245,9 @@ export function toggleSettingModifierSelection(
     entryIds,
     state.entryOverrides,
     nextSettingIds,
-    state.selectedScenarioId, state.customSectionEntries);
+    state.selectedScenarioId,
+    state.customSectionEntries,
+    state.deletedIds);
   return {
     ...state,
     ...applyPrunedEntryIds(state, pruned.selectedEntryIds),
@@ -1155,7 +1289,8 @@ export function selectScenario(
         state.entryOverrides,
         state.selectedSettingModifierIds,
         state.selectedScenarioId,
-        state.customSectionEntries
+        state.customSectionEntries,
+        state.deletedIds
       );
       if (!check.met) return state;
     }
@@ -1171,7 +1306,8 @@ export function selectScenario(
     state.entryOverrides,
     state.selectedSettingModifierIds,
     nextId,
-    state.customSectionEntries
+    state.customSectionEntries,
+    state.deletedIds
   );
   return {
     ...state,
@@ -1196,6 +1332,7 @@ export function setOptionRank(
   const option = optionIndex.get(optionId);
   if (!option) return state;
 
+  if (!Number.isFinite(rank)) return state;
   const maxRank = option.maxRank ?? 1;
   const clamped = Math.max(0, Math.min(maxRank, Math.floor(rank)));
   const activeOrigin = getActiveOrigins(state, franchises);
@@ -1229,7 +1366,9 @@ export function setOptionRank(
       entryIds,
       state.entryOverrides,
       state.selectedSettingModifierIds,
-      state.selectedScenarioId, state.customSectionEntries);
+      state.selectedScenarioId,
+      state.customSectionEntries,
+      state.deletedIds);
     return {
       ...state,
       ...applyPrunedEntryIds(state, pruned.selectedEntryIds),
@@ -1252,7 +1391,9 @@ export function setOptionRank(
     entryIds,
     state.entryOverrides,
     state.selectedSettingModifierIds,
-    state.selectedScenarioId, state.customSectionEntries);
+    state.selectedScenarioId,
+    state.customSectionEntries,
+    state.deletedIds);
   if (!check.met) return state;
 
   const nextSelected = state.selectedOptionIds.includes(optionId)
@@ -1291,7 +1432,8 @@ export function setOptionRank(
           state.entryOverrides,
           state.selectedSettingModifierIds,
           state.selectedScenarioId,
-          state.customSectionEntries
+          state.customSectionEntries,
+          state.deletedIds
         )
       : null;
 
@@ -1354,7 +1496,8 @@ export function selectOrigin(
         state.entryOverrides,
         state.selectedSettingModifierIds,
         state.selectedScenarioId,
-        state.customSectionEntries
+        state.customSectionEntries,
+        state.deletedIds
       );
       if (!check.met) {
         return {
@@ -1401,7 +1544,8 @@ export function selectOrigin(
     state.entryOverrides,
     state.selectedSettingModifierIds,
     state.selectedScenarioId,
-    state.customSectionEntries
+    state.customSectionEntries,
+    state.deletedIds
   );
 
   return {
@@ -1530,7 +1674,9 @@ function pruneAfterCustomChange(
     collectAllSelectedEntryIds(state),
     state.entryOverrides,
     state.selectedSettingModifierIds,
-    state.selectedScenarioId, state.customSectionEntries);
+    state.selectedScenarioId,
+    state.customSectionEntries,
+    state.deletedIds);
   const nextState: BuildState = {
     ...state,
     ...applyPrunedEntryIds(state, pruned.selectedEntryIds),

@@ -92,10 +92,11 @@ export function writeJson(key: string, value: unknown): boolean {
   return writeRaw(key, serialized);
 }
 
-export function removeKey(key: string): void {
+export function removeKey(key: string): boolean {
   try {
     localStorage.removeItem(key);
+    return true;
   } catch {
-    // Nothing to clean up.
+    return false;
   }
 }

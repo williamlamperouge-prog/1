@@ -59,9 +59,13 @@ export function applyStateTombstones(state: BuildState): BuildState {
 /** Records ids as deleted (deduplicated, ignoring ids already present). */
 export function withTombstones(state: BuildState, ids: string[]): BuildState {
   const existing = state.deletedIds ?? [];
+  const seen = new Set(existing);
   const next = [...existing];
   for (const id of ids) {
-    if (id && !next.includes(id)) next.push(id);
+    if (id && !seen.has(id)) {
+      seen.add(id);
+      next.push(id);
+    }
   }
   return next.length === existing.length ? state : { ...state, deletedIds: next };
 }

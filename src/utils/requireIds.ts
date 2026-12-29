@@ -23,7 +23,10 @@ export interface RequiresIdIndex {
   ids: Set<string>;
 }
 
+let cachedRequiresIdIndex: RequiresIdIndex | null = null;
+
 export function buildRequiresIdIndex(): RequiresIdIndex {
+  if (cachedRequiresIdIndex) return cachedRequiresIdIndex;
   const tokenToId = new Map<string, string>();
   const ids = new Set<string>();
   const add = (id: string, titles: ReadonlyArray<string | undefined>) => {
@@ -46,7 +49,8 @@ export function buildRequiresIdIndex(): RequiresIdIndex {
   for (const franchise of FRANCHISE_ORIGINS) {
     for (const origin of franchise.origins) add(origin.id, [origin.title, origin.originalTitle]);
   }
-  return { tokenToId, ids };
+  cachedRequiresIdIndex = { tokenToId, ids };
+  return cachedRequiresIdIndex;
 }
 
 /**

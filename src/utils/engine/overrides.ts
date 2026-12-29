@@ -50,6 +50,12 @@ export function applyOriginOverride(
           ? ov.requires
           : undefined
         : origin.requires,
+    grantsTags:
+      ov.grantsTags !== undefined
+        ? ov.grantsTags.length > 0
+          ? ov.grantsTags
+          : undefined
+        : origin.grantsTags,
     cpDelta: ov.cpDelta !== undefined ? ov.cpDelta : origin.cpDelta,
     maxRank: ov.maxRank !== undefined ? ov.maxRank : origin.maxRank,
     rankLabels: ov.rankLabels !== undefined ? ov.rankLabels : origin.rankLabels,
@@ -63,6 +69,10 @@ export function applyDifficultyOverride(
 ): DifficultyOption {
   const ov = overrides?.[diff.id];
   if (!ov) return diff;
+  const nextStartingCP =
+    ov.cpDelta !== undefined && Number.isFinite(ov.cpDelta)
+      ? Math.max(0, Math.round(ov.cpDelta))
+      : diff.startingCP;
   return {
     ...diff,
     id: resolveOverrideId(diff.id, overrides),
@@ -76,7 +86,7 @@ export function applyDifficultyOverride(
           ? ov.requires
           : undefined
         : diff.requires,
-    startingCP: ov.cpDelta !== undefined ? ov.cpDelta : diff.startingCP,
+    startingCP: nextStartingCP,
     drawbackMultiplier:
       ov.drawbackMultiplier !== undefined && Number.isFinite(ov.drawbackMultiplier) && ov.drawbackMultiplier >= 0
         ? ov.drawbackMultiplier
@@ -109,6 +119,12 @@ export function applyOptionOverride(
     universe: ov.universe !== undefined ? ov.universe : option.universe,
     tags: nextTags,
     requires: ov.requires !== undefined ? (ov.requires.length > 0 ? ov.requires : undefined) : option.requires,
+    grantsTags:
+      ov.grantsTags !== undefined
+        ? ov.grantsTags.length > 0
+          ? ov.grantsTags
+          : undefined
+        : option.grantsTags,
     cpDelta: ov.cpDelta !== undefined ? ov.cpDelta : option.cpDelta,
     description: ov.description !== undefined ? ov.description : option.description,
     maxRank: ov.maxRank !== undefined ? ov.maxRank : option.maxRank,
@@ -121,10 +137,19 @@ export function applyOverridesToGroups(
   overrides?: Record<string, EntryOverride>
 ): CyoaGroup[] {
   if (!overrides || Object.keys(overrides).length === 0) return groups;
-  return groups.map((group) => ({
-    ...group,
-    options: group.options.map((opt) => applyOptionOverride(opt, overrides)),
-  }));
+  let anyGroupChanged = false;
+  const nextGroups = groups.map((group) => {
+    let anyOptionChanged = false;
+    const nextOptions = group.options.map((opt) => {
+      const overridden = applyOptionOverride(opt, overrides);
+      if (overridden !== opt) anyOptionChanged = true;
+      return overridden;
+    });
+    if (!anyOptionChanged) return group;
+    anyGroupChanged = true;
+    return { ...group, options: nextOptions };
+  });
+  return anyGroupChanged ? nextGroups : groups;
 }
 
 /** Serializes maxRank + rankLabels into the double-click rank editor format "N; Label; ...". */

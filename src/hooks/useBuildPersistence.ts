@@ -10,7 +10,9 @@ import {
   pruneOrphanedStateKeysWithReport,
 } from '../utils/cyoaEngine';
 import { extractEditsSlice } from '../utils/editsHistory';
+import { stripMetaOverridePrefix } from '../utils/editsBlock';
 import {
+  isSafeRecordKey,
   shapeCustomInputMap,
   shapeDeletedIds,
   shapeGroupList,
@@ -51,6 +53,32 @@ function isRecord(val: unknown): val is Record<string, unknown> {
 
 function entryOverrideMapOrEmpty(val: unknown): Record<string, EntryOverride> {
   return shapeOverrideMap(val);
+}
+
+function stableSerialize(value: unknown): string {
+  if (typeof value === 'number') {
+    return Object.is(value, -0) ? '0' : JSON.stringify(value);
+  }
+  if (Array.isArray(value)) {
+    const parts: string[] = [];
+    for (let i = 0; i < value.length; i++) {
+      const item = value[i];
+      parts.push(item === undefined ? 'null' : stableSerialize(item));
+    }
+    return '[' + parts.join(',') + ']';
+  }
+  if (value && typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    return (
+      '{' +
+      Object.keys(record)
+        .sort()
+        .map((k) => JSON.stringify(k) + ':' + stableSerialize(record[k]))
+        .join(',') +
+      '}'
+    );
+  }
+  return JSON.stringify(value);
 }
 
 export const DEFAULT_BUILD_STATE: BuildState = {
@@ -121,7 +149,8 @@ export function detectFileEditsConflict(
 
   const localOverrides = local.entryOverrides ?? {};
   for (const [key, fileOverride] of Object.entries(fileBaseline.entryOverrides ?? {})) {
-    const rawId = key.includes(':') ? key.slice(key.indexOf(':') + 1) : key;
+    if (!isSafeRecordKey(key)) continue;
+    const rawId = stripMetaOverridePrefix(key);
     if (localDeleted.has(key) || localDeleted.has(rawId)) continue;
     const localOverride = localOverrides[key];
     if (!localOverride) {
@@ -200,7 +229,8 @@ export function mergeEditsByTimestamp(
   const incomingOverrides = incoming.entryOverrides ?? {};
   const mergedOverrides: Record<string, EntryOverride> = { ...currentOverrides };
   for (const [key, inc] of Object.entries(incomingOverrides)) {
-    const rawId = key.includes(':') ? key.slice(key.indexOf(':') + 1) : key;
+    if (!isSafeRecordKey(key)) continue;
+    const rawId = stripMetaOverridePrefix(key);
     if (dead.has(key) || dead.has(rawId)) continue;
     const cur = mergedOverrides[key];
     mergedOverrides[key] = cur ? pickByTimestamp(cur, inc, preferIncomingOnTie) : inc;
@@ -239,7 +269,7 @@ export function mergeEditsByTimestamp(
   }
 
   const sameEdits =
-    JSON.stringify(extractEditsSlice(current)) === JSON.stringify(extractEditsSlice(incoming));
+    stableSerialize(extractEditsSlice(current)) === stableSerialize(extractEditsSlice(incoming));
   const baseForSelections = source === 'tab' && sameEdits ? incoming : current;
 
   const merged: BuildState = {
@@ -503,6 +533,8 @@ export function useBuildPersistence({
   const saveEndpointUnavailable = useRef(false);
   const staticHostConfirmedRef = useRef(false);
   const needsEndpointFlushRef = useRef(false);
+  const saveSeqRef = useRef(0);
+  const lastCompletedSaveSeqRef = useRef(0);
   const saveEditsToEndpointRef = useRef<((state: BuildState) => void) | null>(null);
   const lastSavedEditsRef = useRef<string>(
     JSON.stringify(extractEditsSlice(initialLoad.nextState))
@@ -624,6 +656,7 @@ export function useBuildPersistence({
         deletedIds: state.deletedIds,
       };
       editsDirtySinceSaveRef.current = false;
+      const requestSeq = ++saveSeqRef.current;
       fetch('/__codex-save', {
         method: 'POST',
         headers: withCodexWriteTokenHeader({ 'Content-Type': 'application/json' }),
@@ -636,8 +669,13 @@ export function useBuildPersistence({
               clearTimeout(devRetryTimerRef.current);
               devRetryTimerRef.current = null;
             }
-            lastSavedEditsRef.current = editsKey;
-            needsEndpointFlushRef.current = false;
+            if (requestSeq >= lastCompletedSaveSeqRef.current) {
+              lastCompletedSaveSeqRef.current = requestSeq;
+              lastSavedEditsRef.current = editsKey;
+            }
+            if (requestSeq === saveSeqRef.current) {
+              needsEndpointFlushRef.current = false;
+            }
             return;
           }
           if (res.status === 404 || res.status === 405) {
@@ -861,13 +899,12 @@ export function useBuildPersistence({
 
   useEffect(() => {
     if (import.meta.env.DEV) return;
-    if (
-      typeof window !== 'undefined' &&
-      window.location &&
-      window.location.protocol !== 'http:' &&
-      window.location.protocol !== 'https:'
-    ) {
-      return;
+    if (typeof window !== 'undefined' && window.location) {
+      const { protocol, hostname } = window.location;
+      if (protocol !== 'http:' && protocol !== 'https:') return;
+      const isLoopback =
+        hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]';
+      if (!isLoopback) return;
     }
     let stopped = false;
     const timer = setInterval(() => {
@@ -904,7 +941,7 @@ export function useBuildPersistence({
     if (import.meta.env.DEV) return;
     if (readRaw(StorageKeys.SIDECAR_MIGRATED) === 'done') return;
     let cancelled = false;
-    fetch('codex-edits.json')
+    fetch('./codex-edits.json')
       .then((res) => {
         if (res.status === 404 || res.status === 405) return { done: true, data: null };
         if (!res.ok) return { done: false, data: null };
@@ -937,23 +974,6 @@ export function useBuildPersistence({
   }, []);
 
   useEffect(() => {
-    const stableSerialize = (value: unknown): string => {
-      if (Array.isArray(value)) {
-        return '[' + value.map(stableSerialize).join(',') + ']';
-      }
-      if (value && typeof value === 'object') {
-        const record = value as Record<string, unknown>;
-        return (
-          '{' +
-          Object.keys(record)
-            .sort()
-            .map((k) => JSON.stringify(k) + ':' + stableSerialize(record[k]))
-            .join(',') +
-          '}'
-        );
-      }
-      return JSON.stringify(value);
-    };
     const onStorage = (event: StorageEvent) => {
       if (event.key !== STORAGE_KEY || !event.newValue) return;
       const incoming = parseBuildStateJson(event.newValue);

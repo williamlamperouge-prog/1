@@ -28,7 +28,7 @@ import {
   type GrantedTokenIndexes,
 } from './lookups';
 
-function normalizeRank(raw: number | undefined, maxRank: number | undefined): number {
+export function normalizeRank(raw: number | undefined, maxRank: number | undefined): number {
   if (!maxRank || maxRank <= 1) return 1;
   if (typeof raw !== 'number' || !Number.isFinite(raw)) return 1;
   return Math.min(Math.floor(maxRank), Math.max(1, Math.floor(raw)));
@@ -186,7 +186,11 @@ export function calculateBuildMetrics(
     tallyDelta(entry.cpDelta, true, mult);
   }
 
-  const remainingCP = state.startingBudget + gainedCP - spentCP;
+  const safeStartingBudget =
+    typeof state.startingBudget === 'number' && Number.isFinite(state.startingBudget)
+      ? Math.max(0, Math.round(state.startingBudget))
+      : 0;
+  const remainingCP = safeStartingBudget + gainedCP - spentCP;
   const selectedCount =
     resolvedCount +
     activeOriginHits.length +
@@ -194,7 +198,7 @@ export function calculateBuildMetrics(
     (hasResolvedDifficulty ? 1 : 0);
 
   return {
-    startingBudget: state.startingBudget,
+    startingBudget: safeStartingBudget,
     drawbackMultiplier,
     scenarioMultiplier,
     originDelta,

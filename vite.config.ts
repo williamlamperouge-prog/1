@@ -20,6 +20,7 @@ import {
   MAX_IMAGE_BODY_BYTES,
   MAX_IMAGE_UPLOAD_BYTES,
   clampFocal,
+  isCanonicalBase64,
   isSafeHttpUrl,
   isSafeImageFilename,
   isSameOriginRequest,
@@ -32,6 +33,24 @@ import {
   writeConfinedImageFile,
   writeImageManifest,
 } from './scripts/card-images-schema.ts';
+
+function isJsonContentType(header: string | string[] | undefined): boolean {
+  const raw = Array.isArray(header) ? header[0] : header;
+  if (typeof raw !== 'string') return false;
+  return raw.split(';')[0]?.trim().toLowerCase() === 'application/json';
+}
+
+function createSerialQueue() {
+  let chain: Promise<void> = Promise.resolve();
+  return <T>(task: () => T | Promise<T>): Promise<T> => {
+    const next = chain.then(task, task);
+    chain = next.then(
+      () => undefined,
+      () => undefined
+    );
+    return next;
+  };
+}
 
 const CYOA_GROUPS_SOURCE = path.resolve(import.meta.dirname, 'src/data/cyoaGroups.ts');
 const WRITE_TOKEN_HEADER = 'x-codex-write-token';
@@ -85,6 +104,9 @@ export default defineConfig(() => {
             isSameOriginRequest(headers) &&
             isValidWriteToken(headers[WRITE_TOKEN_HEADER], sessionWriteToken);
 
+          const runSaveExclusive = createSerialQueue();
+          const runImagesExclusive = createSerialQueue();
+
           server.middlewares.use('/__codex-save', (req, res) => {
             if (req.method !== 'POST') {
               res.statusCode = 405;
@@ -99,16 +121,32 @@ export default defineConfig(() => {
               res.end('{"ok":false,"error":"unauthorized write request rejected"}');
               return;
             }
+            if (!isJsonContentType(req.headers['content-type'])) {
+              res.statusCode = 415;
+              res.setHeader('Content-Type', 'application/json');
+              res.end('{"ok":false,"error":"Expected application/json content type"}');
+              return;
+            }
             let body = '';
             let bodyBytes = 0;
-            let overflow = false;
+            let settled = false;
+            req.on('error', () => {
+              if (settled) return;
+              settled = true;
+              body = '';
+              if (!res.writableEnded) {
+                res.statusCode = 400;
+                res.setHeader('Content-Type', 'application/json');
+                res.end('{"ok":false,"error":"Request stream error"}');
+              }
+            });
             req.on('data', (chunk) => {
-              if (overflow) return;
+              if (settled) return;
               const chunkBytes =
                 typeof chunk === 'string' ? Buffer.byteLength(chunk, 'utf-8') : chunk.byteLength;
               bodyBytes += chunkBytes;
               if (bodyBytes > MAX_SAVE_BODY_BYTES) {
-                overflow = true;
+                settled = true;
                 body = '';
                 res.statusCode = 413;
                 res.setHeader('Content-Type', 'application/json');
@@ -118,40 +156,52 @@ export default defineConfig(() => {
               body += typeof chunk === 'string' ? chunk : chunk.toString('utf-8');
             });
             req.on('end', () => {
-              if (overflow) return;
+              if (settled) return;
+              settled = true;
+              let parsed: Record<string, unknown>;
               try {
-                const parsed = JSON.parse(body) as Record<string, unknown>;
-                const hasKnownKey = [
-                  'entryOverrides',
-                  'customGroups',
-                  'customSectionEntries',
-                  'deletedIds',
-                ].some((key) => key in parsed);
-                if (!hasKnownKey) {
-                  res.statusCode = 400;
-                  res.setHeader('Content-Type', 'application/json');
-                  res.end('{"ok":false,"error":"Missing edits payload"}');
-                  return;
-                }
-                const edits = {
-                  entryOverrides: sanitizeEntryOverrides(parsed.entryOverrides),
-                  customGroups: Array.isArray(parsed.customGroups)
-                    ? parsed.customGroups.map(sanitizeCyoaGroup).filter(Boolean)
-                    : [],
-                  customSectionEntries: Array.isArray(parsed.customSectionEntries)
-                    ? parsed.customSectionEntries.map(sanitizeSectionEntry).filter(Boolean)
-                    : [],
-                  deletedIds: sanitizeDeletedIds(parsed.deletedIds),
-                };
-                writePersistedEdits(edits);
-                res.statusCode = 200;
-                res.setHeader('Content-Type', 'application/json');
-                res.end('{"ok":true}');
+                parsed = JSON.parse(body) as Record<string, unknown>;
               } catch {
                 res.statusCode = 400;
                 res.setHeader('Content-Type', 'application/json');
                 res.end('{"ok":false,"error":"Failed to save edits"}');
+                return;
               }
+              const hasKnownKey = [
+                'entryOverrides',
+                'customGroups',
+                'customSectionEntries',
+                'deletedIds',
+              ].some((key) => key in parsed);
+              if (!hasKnownKey) {
+                res.statusCode = 400;
+                res.setHeader('Content-Type', 'application/json');
+                res.end('{"ok":false,"error":"Missing edits payload"}');
+                return;
+              }
+              const edits = {
+                entryOverrides: sanitizeEntryOverrides(parsed.entryOverrides),
+                customGroups: Array.isArray(parsed.customGroups)
+                  ? parsed.customGroups.map(sanitizeCyoaGroup).filter(Boolean)
+                  : [],
+                customSectionEntries: Array.isArray(parsed.customSectionEntries)
+                  ? parsed.customSectionEntries.map(sanitizeSectionEntry).filter(Boolean)
+                  : [],
+                deletedIds: sanitizeDeletedIds(parsed.deletedIds),
+              };
+              void runSaveExclusive(() => {
+                writePersistedEdits(edits);
+              })
+                .then(() => {
+                  res.statusCode = 200;
+                  res.setHeader('Content-Type', 'application/json');
+                  res.end('{"ok":true}');
+                })
+                .catch(() => {
+                  res.statusCode = 500;
+                  res.setHeader('Content-Type', 'application/json');
+                  res.end('{"ok":false,"error":"Failed to save edits"}');
+                });
             });
           });
 
@@ -233,6 +283,8 @@ export default defineConfig(() => {
               res.statusCode = 200;
               res.setHeader('Content-Type', mime);
               res.setHeader('X-Content-Type-Options', 'nosniff');
+              res.setHeader('Referrer-Policy', 'no-referrer');
+              res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
               res.setHeader('Cache-Control', 'no-store');
               fs.createReadStream(filePath).pipe(res);
               return;
@@ -256,7 +308,7 @@ export default defineConfig(() => {
                 sendJson(400, { ok: false, error: 'Invalid entryId' });
                 return;
               }
-              try {
+              void runImagesExclusive(() => {
                 const manifest = readImageManifest(CARD_IMAGES_DIR);
                 const existing = manifest.entries[entryId];
                 if (existing?.mode === 'file' && existing.filename) {
@@ -264,10 +316,14 @@ export default defineConfig(() => {
                 }
                 delete manifest.entries[entryId];
                 writeImageManifest(manifest, CARD_IMAGES_DIR);
-                sendJson(200, { ok: true, deleted: Boolean(existing) });
-              } catch {
-                sendJson(500, { ok: false, error: 'Failed to remove image from src/data/images' });
-              }
+                return Boolean(existing);
+              })
+                .then((deleted) => {
+                  sendJson(200, { ok: true, deleted });
+                })
+                .catch(() => {
+                  sendJson(500, { ok: false, error: 'Failed to remove image from src/data/images' });
+                });
               return;
             }
 
@@ -277,16 +333,28 @@ export default defineConfig(() => {
                 sendJson(403, { ok: false, error: 'unauthorized write request rejected' });
                 return;
               }
+              if (!isJsonContentType(req.headers['content-type'])) {
+                sendJson(415, { ok: false, error: 'Expected application/json content type' });
+                return;
+              }
               let body = '';
               let bodyBytes = 0;
-              let overflow = false;
+              let settled = false;
+              req.on('error', () => {
+                if (settled) return;
+                settled = true;
+                body = '';
+                if (!res.writableEnded) {
+                  sendJson(400, { ok: false, error: 'Request stream error' });
+                }
+              });
               req.on('data', (chunk) => {
-                if (overflow) return;
+                if (settled) return;
                 const chunkBytes =
                   typeof chunk === 'string' ? Buffer.byteLength(chunk, 'utf-8') : chunk.byteLength;
                 bodyBytes += chunkBytes;
                 if (bodyBytes > MAX_IMAGE_BODY_BYTES) {
-                  overflow = true;
+                  settled = true;
                   body = '';
                   sendJson(413, { ok: false, error: 'Image request exceeds 8 MB limit' });
                   return;
@@ -294,7 +362,8 @@ export default defineConfig(() => {
                 body += typeof chunk === 'string' ? chunk : chunk.toString('utf-8');
               });
               req.on('end', () => {
-                if (overflow) return;
+                if (settled) return;
+                settled = true;
                 let parsed: Record<string, unknown>;
                 try {
                   parsed = JSON.parse(body) as Record<string, unknown>;
@@ -302,63 +371,72 @@ export default defineConfig(() => {
                   sendJson(400, { ok: false, error: 'Malformed request body' });
                   return;
                 }
-                try {
-                  const entryId = parsed.entryId;
-                  if (!isValidEntryId(entryId)) {
-                    sendJson(400, { ok: false, error: 'Invalid entryId' });
+                const entryId = parsed.entryId;
+                if (!isValidEntryId(entryId)) {
+                  sendJson(400, { ok: false, error: 'Invalid entryId' });
+                  return;
+                }
+                const focalX = clampFocal(parsed.focalX);
+                const focalY = clampFocal(parsed.focalY);
+                const updatedAt = new Date().toISOString();
+
+                if (parsed.mode === 'url') {
+                  if (!isSafeHttpUrl(parsed.url)) {
+                    sendJson(400, { ok: false, error: 'Only http/https URLs are allowed' });
                     return;
                   }
-                  const focalX = clampFocal(parsed.focalX);
-                  const focalY = clampFocal(parsed.focalY);
-                  const updatedAt = new Date().toISOString();
-                  const manifest = readImageManifest(CARD_IMAGES_DIR);
-                  const prevEntry = manifest.entries[entryId];
-
-                  if (parsed.mode === 'url') {
-                    if (!isSafeHttpUrl(parsed.url)) {
-                      sendJson(400, { ok: false, error: 'Only http/https URLs are allowed' });
-                      return;
-                    }
+                  const safeUrl = parsed.url.trim();
+                  void runImagesExclusive(() => {
+                    const manifest = readImageManifest(CARD_IMAGES_DIR);
+                    const prevEntry = manifest.entries[entryId];
                     if (prevEntry?.mode === 'file' && prevEntry.filename) {
                       removeConfinedFileIfExists(prevEntry.filename, CARD_IMAGES_DIR);
                     }
                     const nextEntry = {
                       entryId,
                       mode: 'url' as const,
-                      url: parsed.url.trim(),
+                      url: safeUrl,
                       focalX,
                       focalY,
                       updatedAt,
                     };
                     manifest.entries[entryId] = nextEntry;
                     writeImageManifest(manifest, CARD_IMAGES_DIR);
-                    sendJson(200, { ok: true, entry: nextEntry });
+                    return nextEntry;
+                  })
+                    .then((entry) => sendJson(200, { ok: true, entry }))
+                    .catch(() =>
+                      sendJson(500, { ok: false, error: 'Failed to save image to src/data/images' })
+                    );
+                  return;
+                }
+
+                if (parsed.mode === 'blob') {
+                  const mimeType =
+                    typeof parsed.mimeType === 'string' ? parsed.mimeType.toLowerCase() : '';
+                  const ext = ALLOWED_MIME_TO_EXT[mimeType];
+                  if (!ext) {
+                    sendJson(400, { ok: false, error: 'Unsupported image MIME type' });
                     return;
                   }
-
-                  if (parsed.mode === 'blob') {
-                    const mimeType =
-                      typeof parsed.mimeType === 'string' ? parsed.mimeType.toLowerCase() : '';
-                    const ext = ALLOWED_MIME_TO_EXT[mimeType];
-                    if (!ext) {
-                      sendJson(400, { ok: false, error: 'Unsupported image MIME type' });
-                      return;
-                    }
-                    const dataBase64 =
-                      typeof parsed.dataBase64 === 'string' ? parsed.dataBase64 : '';
-                    if (!dataBase64) {
-                      sendJson(400, { ok: false, error: 'Missing image data' });
-                      return;
-                    }
-                    const buffer = Buffer.from(dataBase64, 'base64');
-                    if (buffer.length === 0 || buffer.length > MAX_IMAGE_UPLOAD_BYTES) {
-                      sendJson(413, { ok: false, error: 'Image exceeds 5 MB limit' });
-                      return;
-                    }
-                    if (!verifyImageMagicBytes(buffer, mimeType)) {
-                      sendJson(400, { ok: false, error: 'Image bytes do not match declared type' });
-                      return;
-                    }
+                  const dataBase64 =
+                    typeof parsed.dataBase64 === 'string' ? parsed.dataBase64 : '';
+                  if (!isCanonicalBase64(dataBase64)) {
+                    sendJson(400, { ok: false, error: 'Invalid base64 image data' });
+                    return;
+                  }
+                  const buffer = Buffer.from(dataBase64, 'base64');
+                  if (buffer.length === 0 || buffer.length > MAX_IMAGE_UPLOAD_BYTES) {
+                    sendJson(413, { ok: false, error: 'Image exceeds 5 MB limit' });
+                    return;
+                  }
+                  if (!verifyImageMagicBytes(buffer, mimeType)) {
+                    sendJson(400, { ok: false, error: 'Image bytes do not match declared type' });
+                    return;
+                  }
+                  void runImagesExclusive(() => {
+                    const manifest = readImageManifest(CARD_IMAGES_DIR);
+                    const prevEntry = manifest.entries[entryId];
                     const filename = sanitizeImageEntryFilename(entryId, ext);
                     writeConfinedImageFile(filename, buffer, CARD_IMAGES_DIR);
                     if (
@@ -378,14 +456,16 @@ export default defineConfig(() => {
                     };
                     manifest.entries[entryId] = nextEntry;
                     writeImageManifest(manifest, CARD_IMAGES_DIR);
-                    sendJson(200, { ok: true, entry: nextEntry });
-                    return;
-                  }
-
-                  sendJson(400, { ok: false, error: 'Invalid mode' });
-                } catch {
-                  sendJson(500, { ok: false, error: 'Failed to save image to src/data/images' });
+                    return nextEntry;
+                  })
+                    .then((entry) => sendJson(200, { ok: true, entry }))
+                    .catch(() =>
+                      sendJson(500, { ok: false, error: 'Failed to save image to src/data/images' })
+                    );
+                  return;
                 }
+
+                sendJson(400, { ok: false, error: 'Invalid mode' });
               });
               return;
             }

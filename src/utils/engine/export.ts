@@ -1,6 +1,7 @@
 import type {
   BuildState,
   CyoaGroup,
+  CyoaOption,
   FranchiseEntry,
 } from '../../types/cyoa';
 import { POWER_OPTIONS, SETTING_MODIFIER_OPTIONS } from '../../data/powersAndSetting';
@@ -9,23 +10,23 @@ import { applyTombstonesById } from '../tombstones';
 import { formatCpDelta } from './formatting';
 import {
   applyOverridesToGroups,
-  applyPowerOverride,
   applySectionEntryOverride,
-  applySettingOverride,
 } from './overrides';
 import {
   buildPowerIndex,
   buildSectionEntryIndex,
   buildSettingIndex,
   combineGroups,
-  findCustomSectionEntry,
   findDifficultyById,
   findScenarioById,
   findSectionEntryById,
   getActiveOriginHits,
-  getActiveOrigins,
 } from './lookups';
-import { calculateBuildMetrics } from './metrics';
+import { calculateBuildMetrics, normalizeRank } from './metrics';
+
+function sanitizeMdInline(value: string): string {
+  return value.replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
 
 export function exportBuildMarkdown(
   state: BuildState,
@@ -38,6 +39,12 @@ export function exportBuildMarkdown(
     combineGroups(groups, state.customGroups),
     state.entryOverrides
   );
+  const optionIndex = new Map<string, CyoaOption>();
+  for (const group of allGroups) {
+    for (const opt of group.options) {
+      optionIndex.set(opt.id, opt);
+    }
+  }
   const powerIndex = buildPowerIndex(
     applyTombstonesById(POWER_OPTIONS, state.deletedIds),
     state.entryOverrides
@@ -46,16 +53,23 @@ export function exportBuildMarkdown(
     applyTombstonesById(SETTING_MODIFIER_OPTIONS, state.deletedIds),
     state.entryOverrides
   );
-  const entryIndex = buildSectionEntryIndex(
-    [...applyTombstonesById(SECTION_ENTRIES, state.deletedIds), ...liveCustomEntries],
+  const builtInEntryIndex = buildSectionEntryIndex(
+    applyTombstonesById(SECTION_ENTRIES, state.deletedIds),
     state.entryOverrides
   );
-  const normalizeRank = (raw: number | undefined, maxRank: number | undefined): number => {
-    if (!maxRank || maxRank <= 1) return 1;
-    if (typeof raw !== 'number' || !Number.isFinite(raw)) return 1;
-    return Math.min(Math.floor(maxRank), Math.max(1, Math.floor(raw)));
-  };
-  const metrics = calculateBuildMetrics(state, groups, franchises);
+  const customIndex = buildSectionEntryIndex(liveCustomEntries, state.entryOverrides);
+  const entryIndex = new Map(builtInEntryIndex);
+  for (const [id, entry] of customIndex.entries()) {
+    entryIndex.set(id, entry);
+  }
+  const metrics = calculateBuildMetrics(state, groups, franchises, {
+    optionIndex,
+    powerIndex,
+    settingIndex,
+    entryIndex: builtInEntryIndex,
+    customIndex,
+  });
+  const selectedOptionIdSet = new Set(state.selectedOptionIds);
   const activeOriginHits = getActiveOriginHits(state, franchises).filter(
     (hit) => !deadSet.has(hit.origin.id)
   );
@@ -106,18 +120,18 @@ export function exportBuildMarkdown(
     : null;
 
   const lines: string[] = [];
-  lines.push(`# ${state.characterName.trim() || 'Unnamed Character'} — Multiverse Codex Build`);
+  lines.push(`# ${sanitizeMdInline(state.characterName) || 'Unnamed Character'} — Multiverse Codex Build`);
   lines.push('');
-  const scalePositive = (raw: number) =>
-    raw > 0 ? Math.round(raw * metrics.drawbackMultiplier) : raw;
+  const scalePositive = (raw: number, mult = metrics.drawbackMultiplier) =>
+    raw > 0 ? Math.round(raw * mult) : raw;
 
   if (difficulty) {
     lines.push(
-      `- **Difficulty:** ${difficulty.title} (${difficulty.drawbackMultiplier}× Drawbacks / ${difficulty.scenarioMultiplier}× Scenario)`
+      `- **Difficulty:** ${sanitizeMdInline(difficulty.title)} (${difficulty.drawbackMultiplier}× Drawbacks / ${difficulty.scenarioMultiplier}× Scenario)`
     );
   } else if (customDifficulty) {
     lines.push(
-      `- **Difficulty:** ${customDifficulty.title} (${metrics.drawbackMultiplier}× Drawbacks / ${metrics.scenarioMultiplier}× Scenario · custom)`
+      `- **Difficulty:** ${sanitizeMdInline(customDifficulty.title)} (${metrics.drawbackMultiplier}× Drawbacks / ${metrics.scenarioMultiplier}× Scenario · custom)`
     );
   }
   lines.push(`- **Starting Budget:** ${metrics.startingBudget} CP`);
@@ -127,11 +141,11 @@ export function exportBuildMarkdown(
   lines.push('');
 
   if (scenario) {
-    lines.push(`## Scenario: ${scenario.title} · ${formatCpDelta(metrics.scenarioDelta)}`);
+    lines.push(`## Scenario: ${sanitizeMdInline(scenario.title)} · ${formatCpDelta(metrics.scenarioDelta)}`);
     lines.push(scenario.summary);
     lines.push('');
   } else if (customScenario) {
-    lines.push(`## Scenario: ${customScenario.title} · ${formatCpDelta(metrics.scenarioDelta)}`);
+    lines.push(`## Scenario: ${sanitizeMdInline(customScenario.title)} · ${formatCpDelta(metrics.scenarioDelta)}`);
     lines.push(customScenario.description);
     lines.push('');
   }
@@ -141,7 +155,7 @@ export function exportBuildMarkdown(
       const rank = normalizeRank(state.optionRanks[hit.origin.id], hit.origin.maxRank);
       const rankLabel =
         hit.origin.maxRank && hit.origin.maxRank > 1
-          ? ` (Rank ${rank}${hit.origin.rankLabels?.[rank - 1] ? ` — ${hit.origin.rankLabels[rank - 1]}` : ''})`
+          ? ` (Rank ${rank}${hit.origin.rankLabels?.[rank - 1] ? ` — ${sanitizeMdInline(hit.origin.rankLabels[rank - 1])}` : ''})`
           : '';
       return {
         rankLabel,
@@ -152,7 +166,7 @@ export function exportBuildMarkdown(
       const originHit = activeOriginHits[0];
       const { rankLabel, delta } = formatOriginLine(originHit);
       lines.push(
-        `## Character Origin: ${originHit.origin.title}${rankLabel} (${originHit.franchise.name}) · ${delta}`
+        `## Character Origin: ${sanitizeMdInline(originHit.origin.title)}${rankLabel} (${sanitizeMdInline(originHit.franchise.name)}) · ${delta}`
       );
       lines.push(`${originHit.origin.summary}`);
       lines.push('');
@@ -161,7 +175,7 @@ export function exportBuildMarkdown(
       for (const hit of activeOriginHits) {
         const { rankLabel, delta } = formatOriginLine(hit);
         lines.push(
-          `- **${hit.origin.title}**${rankLabel} (${hit.franchise.name}) · ${delta}`
+          `- **${sanitizeMdInline(hit.origin.title)}**${rankLabel} (${sanitizeMdInline(hit.franchise.name)}) · ${delta}`
         );
         lines.push(`  ${hit.origin.summary}`);
       }
@@ -173,7 +187,7 @@ export function exportBuildMarkdown(
   }
 
   if (powersOrigin) {
-    lines.push(`## Powers Origin: ${powersOrigin.title} · ${formatCpDelta(powersOrigin.cpDelta)}`);
+    lines.push(`## Powers Origin: ${sanitizeMdInline(powersOrigin.title)} · ${formatCpDelta(powersOrigin.cpDelta)}`);
     lines.push(powersOrigin.description);
     lines.push('');
   }
@@ -194,10 +208,15 @@ export function exportBuildMarkdown(
       if (deadSet.has(id)) continue;
       const item = entryIndex.get(id);
       if (!item) continue;
-      const customNote = state.customInputs[id]?.trim()
-        ? ` — "${state.customInputs[id].trim()}"`
-        : '';
-      lines.push(`- **${item.title}** · ${formatCpDelta(scalePositive(item.cpDelta))}${customNote}`);
+      const sanitizedInput = state.customInputs[id] ? sanitizeMdInline(state.customInputs[id]) : '';
+      const customNote = sanitizedInput ? ` — "${sanitizedInput}"` : '';
+      const mult =
+        item.section === 'powers-origin'
+          ? 1.0
+          : item.section === 'scenario' && item.cpDelta > 0
+            ? metrics.scenarioMultiplier
+            : metrics.drawbackMultiplier;
+      lines.push(`- **${sanitizeMdInline(item.title)}** · ${formatCpDelta(scalePositive(item.cpDelta, mult))}${customNote}`);
     }
     lines.push('');
   }
@@ -208,8 +227,8 @@ export function exportBuildMarkdown(
       if (deadSet.has(id)) continue;
       const mod = settingIndex.get(id);
       if (mod) {
-        const tagNote = mod.primaryTag ? ` · ${mod.primaryTag}` : '';
-        lines.push(`- **${mod.title}** (${mod.category}${tagNote}) · ${formatCpDelta(scalePositive(mod.cpDelta))}`);
+        const tagNote = mod.primaryTag ? ` · ${sanitizeMdInline(mod.primaryTag)}` : '';
+        lines.push(`- **${sanitizeMdInline(mod.title)}** (${sanitizeMdInline(mod.category)}${tagNote}) · ${formatCpDelta(scalePositive(mod.cpDelta))}`);
         continue;
       }
       const rawCustomMod = liveCustomEntries.find(
@@ -218,7 +237,7 @@ export function exportBuildMarkdown(
       if (rawCustomMod) {
         const customMod = applySectionEntryOverride(rawCustomMod, state.entryOverrides);
         lines.push(
-          `- **${customMod.title}** (${customMod.category ?? 'Custom'} · custom) · ${formatCpDelta(scalePositive(customMod.cpDelta))}`
+          `- **${sanitizeMdInline(customMod.title)}** (${sanitizeMdInline(customMod.category ?? 'Custom')} · custom) · ${formatCpDelta(scalePositive(customMod.cpDelta))}`
         );
       }
     }
@@ -231,7 +250,7 @@ export function exportBuildMarkdown(
       if (deadSet.has(id)) continue;
       const pwr = powerIndex.get(id);
       if (pwr) {
-        lines.push(`- **${pwr.title}** (${pwr.category}) · ${formatCpDelta(scalePositive(pwr.cpDelta))}`);
+        lines.push(`- **${sanitizeMdInline(pwr.title)}** (${sanitizeMdInline(pwr.category)}) · ${formatCpDelta(scalePositive(pwr.cpDelta))}`);
         continue;
       }
       const rawCustomPower = liveCustomEntries.find(
@@ -240,7 +259,7 @@ export function exportBuildMarkdown(
       if (rawCustomPower) {
         const customPower = applySectionEntryOverride(rawCustomPower, state.entryOverrides);
         lines.push(
-          `- **${customPower.title}** (${customPower.category ?? 'Custom'} · custom) · ${formatCpDelta(scalePositive(customPower.cpDelta))}`
+          `- **${sanitizeMdInline(customPower.title)}** (${sanitizeMdInline(customPower.category ?? 'Custom')} · custom) · ${formatCpDelta(scalePositive(customPower.cpDelta))}`
         );
       }
     }
@@ -253,22 +272,23 @@ export function exportBuildMarkdown(
   } else {
     for (const group of allGroups) {
       const picked = group.options.filter(
-        (o) => !deadSet.has(o.id) && state.selectedOptionIds.includes(o.id)
+        (o) => !deadSet.has(o.id) && selectedOptionIdSet.has(o.id)
       );
       if (picked.length === 0) continue;
-      lines.push(`### ${group.number}. ${group.title}`);
+      lines.push(`### ${sanitizeMdInline(group.number)}. ${sanitizeMdInline(group.title)}`);
       for (const opt of picked) {
         const rank = normalizeRank(state.optionRanks[opt.id], opt.maxRank);
         const delta = scalePositive(opt.cpDelta * rank);
         const rankLabel =
           opt.maxRank && opt.maxRank > 1
-            ? ` (Rank ${rank}${opt.rankLabels?.[rank - 1] ? ` — ${opt.rankLabels[rank - 1]}` : ''})`
+            ? ` (Rank ${rank}${opt.rankLabels?.[rank - 1] ? ` — ${sanitizeMdInline(opt.rankLabels[rank - 1])}` : ''})`
             : '';
-        const customNote = state.customInputs[opt.id]?.trim()
-          ? ` — Custom choice: "${state.customInputs[opt.id].trim()}"`
+        const sanitizedInput = state.customInputs[opt.id] ? sanitizeMdInline(state.customInputs[opt.id]) : '';
+        const customNote = sanitizedInput
+          ? ` — Custom choice: "${sanitizedInput}"`
           : '';
         lines.push(
-          `- **${opt.title}**${rankLabel} (${opt.universe}) · ${formatCpDelta(delta)}${customNote}`
+          `- **${sanitizeMdInline(opt.title)}**${rankLabel} (${sanitizeMdInline(opt.universe)}) · ${formatCpDelta(delta)}${customNote}`
         );
       }
       lines.push('');

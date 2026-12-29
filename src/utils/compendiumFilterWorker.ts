@@ -5,8 +5,9 @@
  * Static catalogs are synced once via `sync-catalog` so keystrokes only
  * send lightweight selection and filter payloads.
  */
-import { filterGroups } from './cyoaEngine';
+import { applyOverridesToGroups, filterGroups } from './cyoaEngine';
 import type { CompendiumFilters } from './cyoaEngine';
+import { applyTombstonesToGroups } from './tombstones';
 import type {
   BuildState,
   CyoaGroup,
@@ -56,13 +57,32 @@ interface ResponseMessage {
 }
 
 let cachedCatalog: WorkerCatalogPayload | null = null;
+let cachedEffectiveGroups: CyoaGroup[] | null = null;
 
-self.onmessage = (event: MessageEvent<RequestMessage>) => {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+self.onmessage = (event: MessageEvent<unknown>) => {
   const request = event.data;
+  if (!isRecord(request) || typeof request.type !== 'string') return;
   if (request.type === 'sync-catalog') {
-    cachedCatalog = request.catalog;
+    const catalog = request.catalog;
+    if (!isRecord(catalog) || !Array.isArray(catalog.groups) || !Array.isArray(catalog.franchises)) {
+      return;
+    }
+    const typedCatalog = catalog as unknown as WorkerCatalogPayload;
+    cachedCatalog = typedCatalog;
+    cachedEffectiveGroups = applyOverridesToGroups(
+      applyTombstonesToGroups(typedCatalog.groups, typedCatalog.deletedIds),
+      typedCatalog.entryOverrides
+    );
     return;
   }
+  if (request.type !== 'filter' || typeof request.id !== 'number' || !isRecord(request.selection) || !isRecord(request.filters)) {
+    return;
+  }
+  const typedRequest = request as unknown as Extract<RequestMessage, { type: 'filter' }>;
   let groups: CyoaGroup[] | null = null;
   try {
     if (!cachedCatalog) {
@@ -73,24 +93,24 @@ self.onmessage = (event: MessageEvent<RequestMessage>) => {
         startingBudget: 0,
         optionRanks: {},
         customInputs: {},
-        ...request.selection,
+        ...typedRequest.selection,
         customGroups: cachedCatalog.customGroups,
         customSectionEntries: cachedCatalog.customSectionEntries,
         entryOverrides: cachedCatalog.entryOverrides,
         deletedIds: cachedCatalog.deletedIds,
       };
       groups = filterGroups(
-        cachedCatalog.groups,
+        cachedEffectiveGroups ?? cachedCatalog.groups,
         state,
         cachedCatalog.franchises,
-        request.filters
+        typedRequest.filters
       );
     }
   } catch {
     groups = null; // the caller falls back to synchronous filtering
   }
   (self as unknown as DedicatedWorkerGlobalScope).postMessage({
-    id: request.id,
+    id: typedRequest.id,
     groups,
   } satisfies ResponseMessage);
 };

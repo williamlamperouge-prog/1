@@ -20,7 +20,7 @@ export type PrereqNode =
 type Token =
   | { kind: 'lparen' }
   | { kind: 'rparen' }
-  | { kind: 'and' }
+  | { kind: 'and'; explicit: boolean }
   | { kind: 'or' }
   | { kind: 'not' }
   | { kind: 'term'; value: string };
@@ -36,26 +36,30 @@ export interface PrereqEvaluationResult {
   forbidden: string[];
   /** Human-readable explanation when OR / NOT operators are used. */
   summary?: string;
+  /** Any prerequisite expressions that failed syntax parsing and fell back to literal matching. */
+  parseErrors?: string[];
 }
 
-const KEYWORD_OP_RE = /(?:^|\s)(AND|OR|NOT)(?=\s|$)/g;
+const MAX_PREREQ_DEPTH = 32;
+const PREREQ_PARSE_CACHE_LIMIT = 2000;
+const PREREQ_CACHE_MAX_KEY_LENGTH = 512;
 
 function pushTermChunk(chunk: string, out: Token[]): void {
   const trimmed = chunk.trim();
   if (!trimmed) return;
 
-  // Match uppercase AND / OR / NOT bounded by whitespace (or start/end).
-  KEYWORD_OP_RE.lastIndex = 0;
+  // Local non-shared regex avoids mutable lastIndex state across calls.
+  const keywordRe = /(?:^|\s)(AND|OR|NOT)(?=\s|$)/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
-  while ((match = KEYWORD_OP_RE.exec(trimmed)) !== null) {
+  while ((match = keywordRe.exec(trimmed)) !== null) {
     const keyword = match[1];
     const keywordStart = match.index + match[0].indexOf(keyword);
     const before = trimmed.slice(lastIndex, keywordStart).trim();
     if (before) {
       out.push({ kind: 'term', value: before });
     }
-    if (keyword === 'AND') out.push({ kind: 'and' });
+    if (keyword === 'AND') out.push({ kind: 'and', explicit: true });
     else if (keyword === 'OR') out.push({ kind: 'or' });
     else out.push({ kind: 'not' });
     lastIndex = keywordStart + keyword.length;
@@ -87,15 +91,23 @@ export function tokenizePrerequisiteExpression(raw: string): Token[] {
       tokens.push({ kind: 'rparen' });
     } else if (ch === ',') {
       flush();
-      tokens.push({ kind: 'and' });
+      tokens.push({ kind: 'and', explicit: false });
     } else if (ch === '|') {
       flush();
       if (raw[i + 1] === '|') i += 1;
       tokens.push({ kind: 'or' });
     } else if (ch === '&') {
-      flush();
-      if (raw[i + 1] === '&') i += 1;
-      tokens.push({ kind: 'and' });
+      const isDouble = raw[i + 1] === '&';
+      const prevCh = i > 0 ? raw[i - 1] : ' ';
+      const nextCh = i + 1 < raw.length ? raw[i + 1] : ' ';
+      const isIntraword = !isDouble && /\w/.test(prevCh) && /\w/.test(nextCh);
+      if (isIntraword) {
+        buf += ch;
+      } else {
+        flush();
+        if (isDouble) i += 1;
+        tokens.push({ kind: 'and', explicit: true });
+      }
     } else if (ch === '!') {
       flush();
       tokens.push({ kind: 'not' });
@@ -115,7 +127,7 @@ export function hasBooleanOperatorsInString(raw: string): boolean {
       t.kind === 'not' ||
       t.kind === 'lparen' ||
       t.kind === 'rparen' ||
-      (t.kind === 'and' && (/(?:^|\s)&&?(?=\s|$)/.test(raw) || /\bAND\b/.test(raw)))
+      (t.kind === 'and' && t.explicit)
   );
 }
 
@@ -134,36 +146,45 @@ export function parsePrerequisiteExpression(raw: string): ParsedPrereqExpression
   const peek = (): Token | undefined => tokens[pos];
   const consume = (): Token | undefined => tokens[pos++];
 
-  const parseOr = (): PrereqNode | string => {
-    let left = parseAnd();
+  const parseOr = (depth: number): PrereqNode | string => {
+    if (depth > MAX_PREREQ_DEPTH) {
+      return `Prerequisite expression exceeds maximum nesting depth (${MAX_PREREQ_DEPTH}).`;
+    }
+    let left = parseAnd(depth);
     if (typeof left === 'string') return left;
     while (peek()?.kind === 'or') {
       consume();
-      const right = parseAnd();
+      const right = parseAnd(depth);
       if (typeof right === 'string') return right;
       left = { type: 'or', left, right };
     }
     return left;
   };
 
-  const parseAnd = (): PrereqNode | string => {
-    let left = parseUnary();
+  const parseAnd = (depth: number): PrereqNode | string => {
+    if (depth > MAX_PREREQ_DEPTH) {
+      return `Prerequisite expression exceeds maximum nesting depth (${MAX_PREREQ_DEPTH}).`;
+    }
+    let left = parseUnary(depth);
     if (typeof left === 'string') return left;
     while (peek()?.kind === 'and') {
       consume();
-      const right = parseUnary();
+      const right = parseUnary(depth);
       if (typeof right === 'string') return right;
       left = { type: 'and', left, right };
     }
     return left;
   };
 
-  const parseUnary = (): PrereqNode | string => {
+  const parseUnary = (depth: number): PrereqNode | string => {
+    if (depth > MAX_PREREQ_DEPTH) {
+      return `Prerequisite expression exceeds maximum nesting depth (${MAX_PREREQ_DEPTH}).`;
+    }
     const token = peek();
     if (!token) return 'Unexpected end of prerequisite expression.';
     if (token.kind === 'not') {
       consume();
-      const child = parseUnary();
+      const child = parseUnary(depth + 1);
       if (typeof child === 'string') return child;
       return { type: 'not', child };
     }
@@ -172,7 +193,7 @@ export function parsePrerequisiteExpression(raw: string): ParsedPrereqExpression
       if (peek()?.kind === 'rparen') {
         return 'Empty parentheses () in prerequisite expression.';
       }
-      const inner = parseOr();
+      const inner = parseOr(depth + 1);
       if (typeof inner === 'string') return inner;
       if (peek()?.kind !== 'rparen') {
         return 'Unclosed parenthesis "(" in prerequisite expression.';
@@ -190,7 +211,7 @@ export function parsePrerequisiteExpression(raw: string): ParsedPrereqExpression
     return 'Expected a prerequisite name or "(" before operator.';
   };
 
-  const result = parseOr();
+  const result = parseOr(0);
   if (typeof result === 'string') {
     return { ast: null, error: result };
   }
@@ -214,6 +235,15 @@ export function validatePrerequisiteInput(raw: string): string | null {
   return parsed.error ?? null;
 }
 
+function collectOrBranches(node: PrereqNode, out: PrereqNode[]): void {
+  if (node.type === 'or') {
+    collectOrBranches(node.left, out);
+    collectOrBranches(node.right, out);
+    return;
+  }
+  out.push(node);
+}
+
 export function formatPrereqNode(node: PrereqNode): string {
   switch (node.type) {
     case 'term':
@@ -224,8 +254,11 @@ export function formatPrereqNode(node: PrereqNode): string {
         : `NOT (${formatPrereqNode(node.child)})`;
     case 'and':
       return `${formatMaybeParen(node.left, 'or')} AND ${formatMaybeParen(node.right, 'or')}`;
-    case 'or':
-      return `${formatPrereqNode(node.left)} OR ${formatPrereqNode(node.right)}`;
+    case 'or': {
+      const branches: PrereqNode[] = [];
+      collectOrBranches(node, branches);
+      return branches.map((b) => formatPrereqNode(b)).join(' OR ');
+    }
   }
 }
 
@@ -246,6 +279,10 @@ function evaluateNode(
         : { met: false, missing: [node.value], forbidden: [] };
     }
     case 'not': {
+      // Collapse double negation so NOT NOT X reports X cleanly instead of "exclude NOT X".
+      if (node.child.type === 'not') {
+        return evaluateNode(node.child.child, hasToken);
+      }
       if (node.child.type === 'term') {
         const present = hasToken(node.child.value);
         return present
@@ -281,15 +318,25 @@ function evaluateNode(
   }
 }
 
-const PREREQ_PARSE_CACHE_LIMIT = 2000;
 const prereqParseCache = new Map<
   string,
   { usesBoolean: boolean; parsed: ReturnType<typeof parsePrerequisiteExpression> }
 >();
 
 function getCachedParsedPrereq(trimmed: string) {
+  if (trimmed.length > PREREQ_CACHE_MAX_KEY_LENGTH) {
+    return {
+      usesBoolean: hasBooleanOperatorsInString(trimmed),
+      parsed: parsePrerequisiteExpression(trimmed),
+    };
+  }
   const hit = prereqParseCache.get(trimmed);
-  if (hit) return hit;
+  if (hit) {
+    // Refresh recency for true LRU eviction.
+    prereqParseCache.delete(trimmed);
+    prereqParseCache.set(trimmed, hit);
+    return hit;
+  }
   const entry = {
     usesBoolean: hasBooleanOperatorsInString(trimmed),
     parsed: parsePrerequisiteExpression(trimmed),
@@ -314,6 +361,7 @@ export function evaluatePrerequisiteList(
   let met = true;
   const missing: string[] = [];
   const forbidden: string[] = [];
+  const parseErrors: string[] = [];
   let usesBoolean = false;
 
   for (const entry of reqs) {
@@ -322,6 +370,9 @@ export function evaluatePrerequisiteList(
     const cached = getCachedParsedPrereq(trimmed);
     if (cached.usesBoolean) usesBoolean = true;
     if (!cached.parsed.ast) {
+      if (cached.parsed.error) {
+        parseErrors.push(`${trimmed}: ${cached.parsed.error}`);
+      }
       // Fallback: treat unparseable free-text as a literal token match
       if (!hasToken(trimmed)) {
         met = false;
@@ -354,6 +405,7 @@ export function evaluatePrerequisiteList(
       missing: uniqueMissing,
       forbidden: uniqueForbidden,
       summary: parts.join(' · '),
+      ...(parseErrors.length > 0 ? { parseErrors } : {}),
     };
   }
 
@@ -361,6 +413,7 @@ export function evaluatePrerequisiteList(
     met,
     missing: uniqueMissing,
     forbidden: uniqueForbidden,
+    ...(parseErrors.length > 0 ? { parseErrors } : {}),
   };
 }
 
@@ -399,24 +452,26 @@ export function formatBlockedReason(check: {
 }
 
 /**
- * Rewrites every term leaf inside a prerequisite expression while keeping
- * boolean operators, commas, and parentheses intact.
+ * Rewrites every term leaf inside a prerequisite expression (including
+ * comma-separated implicit AND lists) while keeping operators and parens intact.
  */
 export function rewritePrerequisiteExpression(
   raw: string,
   mapTerm: (term: string) => string
 ): string {
-  if (!raw.trim() || !hasBooleanOperatorsInString(raw)) {
+  if (!raw.trim()) return raw;
+  const tokens = tokenizePrerequisiteExpression(raw);
+  if (tokens.length === 0) return raw;
+  if (tokens.length === 1 && tokens[0].kind === 'term') {
     return mapTerm(raw);
   }
-  const tokens = tokenizePrerequisiteExpression(raw);
   const parts: string[] = [];
   for (let i = 0; i < tokens.length; i += 1) {
     const t = tokens[i];
     if (t.kind === 'lparen') parts.push('(');
     else if (t.kind === 'rparen') parts.push(')');
     else if (t.kind === 'not') parts.push('NOT ');
-    else if (t.kind === 'and') parts.push(' AND ');
+    else if (t.kind === 'and') parts.push(t.explicit ? ' AND ' : ', ');
     else if (t.kind === 'or') parts.push(' OR ');
     else parts.push(mapTerm(t.value));
   }
@@ -424,6 +479,7 @@ export function rewritePrerequisiteExpression(
     .join('')
     .replace(/\(\s+/g, '(')
     .replace(/\s+\)/g, ')')
+    .replace(/\s+,/g, ',')
     .replace(/\s{2,}/g, ' ')
     .trim();
 }

@@ -6,64 +6,105 @@
  *
  * Validation uses zod. Prototype-pollution keys are always stripped, malformed
  * overrides are dropped instead of turning into empty objects, duplicate custom
- * IDs are deduplicated, and numbers are canonicalized to finite integers.
+ * IDs are deduplicated, strings/arrays are bounded, timestamps are validated,
+ * and numbers are canonicalized to safe finite ranges.
  */
 import { z } from 'zod';
 import { CYOA_CHAPTER_VALUES, CYOA_TAG_VALUES, ENTRY_SECTIONS } from '../data/constants';
 import type { CyoaGroup, CyoaOption, CyoaTag, EntryOverride, SectionEntryOption } from '../types/cyoa';
 
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/;
+
+export const MAX_ID_LENGTH = 200;
+export const MAX_TITLE_LENGTH = 300;
+export const MAX_SHORT_LABEL_LENGTH = 160;
+export const MAX_DESCRIPTION_LENGTH = 50_000;
+export const MAX_TOKEN_LENGTH = 500;
+export const MAX_ARRAY_ITEMS = 500;
+export const MAX_RANK_VALUE = 100;
+export const MAX_CP_ABS = 1_000_000;
+export const MAX_MULTIPLIER_VALUE = 1_000;
 
 export function isRecord(val: unknown): val is Record<string, unknown> {
   return typeof val === 'object' && val !== null && !Array.isArray(val);
 }
 
 export function isSafeRecordKey(key: string): boolean {
-  return key.length > 0 && !UNSAFE_KEYS.has(key);
+  const trimmed = key.trim();
+  return (
+    trimmed.length > 0 &&
+    key.length <= MAX_ID_LENGTH &&
+    !UNSAFE_KEYS.has(trimmed) &&
+    !CONTROL_CHAR_RE.test(key)
+  );
 }
 
-const stringArray = z.array(z.string());
+function isValidIsoTimestamp(value: string): boolean {
+  if (!value || value.length > 64) return false;
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(value)) return false;
+  return Number.isFinite(Date.parse(value));
+}
+
+function clampCp(val: number): number {
+  return Math.max(-MAX_CP_ABS, Math.min(MAX_CP_ABS, Math.round(val)));
+}
+
+function clampRank(val: number): number {
+  return Math.max(1, Math.min(MAX_RANK_VALUE, Math.round(val)));
+}
+
+function clampMultiplier(val: number): number {
+  return Math.max(0, Math.min(MAX_MULTIPLIER_VALUE, val));
+}
+
+const stringArray = z.array(z.string().max(MAX_TOKEN_LENGTH)).max(MAX_ARRAY_ITEMS);
+const optionalTimestamp = z.string().max(64).optional();
 
 const entryOverrideSchema = z.object({
-  title: z.string().optional(),
-  universe: z.string().optional(),
-  primaryTag: z.string().optional(),
+  title: z.string().max(MAX_TITLE_LENGTH).optional(),
+  universe: z.string().max(MAX_SHORT_LABEL_LENGTH).optional(),
+  primaryTag: z.string().max(MAX_SHORT_LABEL_LENGTH).optional(),
   requires: stringArray.optional(),
-  description: z.string().optional(),
+  description: z.string().max(MAX_DESCRIPTION_LENGTH).optional(),
   cpDelta: z.number().finite().optional(),
   maxRank: z.number().finite().optional(),
   rankLabels: stringArray.optional(),
-  drawbackMultiplier: z.number().finite().min(0).optional(),
-  scenarioMultiplier: z.number().finite().min(0).optional(),
+  drawbackMultiplier: z.number().finite().min(0).max(MAX_MULTIPLIER_VALUE).optional(),
+  scenarioMultiplier: z.number().finite().min(0).max(MAX_MULTIPLIER_VALUE).optional(),
   grantsTags: stringArray.optional(),
-  // Provenance timestamps (set by the engine on create/update).
-  createdAt: z.string().optional(),
-  updatedAt: z.string().optional(),
+  createdAt: optionalTimestamp,
+  updatedAt: optionalTimestamp,
 });
 
-export function shapeEntryOverride(val: unknown): EntryOverride {
-  const parsed = entryOverrideSchema.safeParse(val);
-  if (!parsed.success) return {};
-  const raw = parsed.data;
+type ParsedEntryOverride = z.infer<typeof entryOverrideSchema>;
+
+function buildEntryOverrideFromParsed(raw: ParsedEntryOverride): EntryOverride {
   const out: EntryOverride = {};
   if (raw.title !== undefined) out.title = raw.title;
   if (raw.universe !== undefined) out.universe = raw.universe;
   if (raw.primaryTag !== undefined) out.primaryTag = raw.primaryTag;
   if (raw.requires !== undefined) out.requires = raw.requires;
   if (raw.description !== undefined) out.description = raw.description;
-  if (raw.cpDelta !== undefined) out.cpDelta = Math.round(raw.cpDelta);
-  if (raw.maxRank !== undefined) out.maxRank = Math.max(1, Math.round(raw.maxRank));
+  if (raw.cpDelta !== undefined) out.cpDelta = clampCp(raw.cpDelta);
+  if (raw.maxRank !== undefined) out.maxRank = clampRank(raw.maxRank);
   if (raw.rankLabels !== undefined) out.rankLabels = raw.rankLabels;
   if (raw.drawbackMultiplier !== undefined && Number.isFinite(raw.drawbackMultiplier) && raw.drawbackMultiplier >= 0) {
-    out.drawbackMultiplier = raw.drawbackMultiplier;
+    out.drawbackMultiplier = clampMultiplier(raw.drawbackMultiplier);
   }
   if (raw.scenarioMultiplier !== undefined && Number.isFinite(raw.scenarioMultiplier) && raw.scenarioMultiplier >= 0) {
-    out.scenarioMultiplier = raw.scenarioMultiplier;
+    out.scenarioMultiplier = clampMultiplier(raw.scenarioMultiplier);
   }
   if (raw.grantsTags !== undefined) out.grantsTags = raw.grantsTags;
-  if (raw.createdAt !== undefined) out.createdAt = raw.createdAt;
-  if (raw.updatedAt !== undefined) out.updatedAt = raw.updatedAt;
+  if (raw.createdAt !== undefined && isValidIsoTimestamp(raw.createdAt)) out.createdAt = raw.createdAt;
+  if (raw.updatedAt !== undefined && isValidIsoTimestamp(raw.updatedAt)) out.updatedAt = raw.updatedAt;
   return out;
+}
+
+export function shapeEntryOverride(val: unknown): EntryOverride {
+  const parsed = entryOverrideSchema.safeParse(val);
+  if (!parsed.success) return {};
+  return buildEntryOverrideFromParsed(parsed.data);
 }
 
 export function shapeOverrideMapWithStats(val: unknown): {
@@ -90,7 +131,7 @@ export function shapeOverrideMapWithStats(val: unknown): {
       skipped += 1;
       continue;
     }
-    const shaped = shapeEntryOverride(parsed.data);
+    const shaped = buildEntryOverrideFromParsed(parsed.data);
     if (Object.keys(shaped).length === 0) {
       skipped += 1;
       continue;
@@ -105,19 +146,19 @@ export function shapeOverrideMap(val: unknown): Record<string, EntryOverride> {
 }
 
 const cyoaOptionSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  universe: z.string(),
-  description: z.string(),
+  id: z.string().max(MAX_ID_LENGTH),
+  title: z.string().max(MAX_TITLE_LENGTH),
+  universe: z.string().max(MAX_SHORT_LABEL_LENGTH),
+  description: z.string().max(MAX_DESCRIPTION_LENGTH),
   cpDelta: z.number().finite(),
-  tags: z.array(z.string()).optional(),
-  originalTitle: z.string().optional(),
+  tags: z.array(z.string().max(MAX_SHORT_LABEL_LENGTH)).max(MAX_ARRAY_ITEMS).optional(),
+  originalTitle: z.string().max(MAX_TITLE_LENGTH).optional(),
   requires: stringArray.optional(),
   grantsTags: stringArray.optional(),
   maxRank: z.number().finite().optional(),
   rankLabels: stringArray.optional(),
-  customInputLabel: z.string().optional(),
-  customInputPlaceholder: z.string().optional(),
+  customInputLabel: z.string().max(MAX_SHORT_LABEL_LENGTH).optional(),
+  customInputPlaceholder: z.string().max(MAX_TITLE_LENGTH).optional(),
   isCustom: z.literal(true).optional(),
 });
 
@@ -133,13 +174,13 @@ export function shapeCyoaOption(val: unknown): CyoaOption | null {
     tags: (raw.tags ?? []).filter((tag): tag is CyoaTag =>
       (CYOA_TAG_VALUES as readonly string[]).includes(tag)
     ),
-    cpDelta: Math.round(raw.cpDelta),
+    cpDelta: clampCp(raw.cpDelta),
     description: raw.description,
   };
   if (raw.originalTitle !== undefined) option.originalTitle = raw.originalTitle;
   if (raw.requires !== undefined) option.requires = raw.requires;
   if (raw.grantsTags !== undefined) option.grantsTags = raw.grantsTags;
-  if (raw.maxRank !== undefined) option.maxRank = Math.max(1, Math.round(raw.maxRank));
+  if (raw.maxRank !== undefined) option.maxRank = clampRank(raw.maxRank);
   if (raw.rankLabels !== undefined) option.rankLabels = raw.rankLabels;
   if (raw.customInputLabel !== undefined) option.customInputLabel = raw.customInputLabel;
   if (raw.customInputPlaceholder !== undefined) option.customInputPlaceholder = raw.customInputPlaceholder;
@@ -148,14 +189,14 @@ export function shapeCyoaOption(val: unknown): CyoaOption | null {
 }
 
 const cyoaGroupSchema = z.object({
-  id: z.string(),
-  number: z.string(),
-  title: z.string(),
-  subtitle: z.string(),
-  chapter: z.string(),
+  id: z.string().max(MAX_ID_LENGTH),
+  number: z.string().max(32),
+  title: z.string().max(MAX_TITLE_LENGTH),
+  subtitle: z.string().max(MAX_TITLE_LENGTH),
+  chapter: z.string().max(MAX_SHORT_LABEL_LENGTH),
   polarity: z.enum(['perk', 'drawback', 'mixed']).optional(),
   isCustom: z.literal(true).optional(),
-  options: z.array(z.unknown()),
+  options: z.array(z.unknown()).max(2_000),
 });
 
 export function shapeCyoaGroup(val: unknown): CyoaGroup | null {
@@ -186,21 +227,21 @@ export function shapeCyoaGroup(val: unknown): CyoaGroup | null {
 }
 
 const sectionEntrySchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  section: z.string(),
-  categoryLabel: z.string(),
-  description: z.string(),
+  id: z.string().max(MAX_ID_LENGTH),
+  title: z.string().max(MAX_TITLE_LENGTH),
+  section: z.string().max(64),
+  categoryLabel: z.string().max(MAX_SHORT_LABEL_LENGTH),
+  description: z.string().max(MAX_DESCRIPTION_LENGTH),
   cpDelta: z.number().finite(),
-  originalTitle: z.string().optional(),
-  universe: z.string().optional(),
-  category: z.string().optional(),
+  originalTitle: z.string().max(MAX_TITLE_LENGTH).optional(),
+  universe: z.string().max(MAX_SHORT_LABEL_LENGTH).optional(),
+  category: z.string().max(MAX_SHORT_LABEL_LENGTH).optional(),
   requires: stringArray.optional(),
   grantsTags: stringArray.optional(),
-  customInputLabel: z.string().optional(),
-  customInputPlaceholder: z.string().optional(),
-  drawbackMultiplier: z.number().finite().min(0).optional(),
-  scenarioMultiplier: z.number().finite().min(0).optional(),
+  customInputLabel: z.string().max(MAX_SHORT_LABEL_LENGTH).optional(),
+  customInputPlaceholder: z.string().max(MAX_TITLE_LENGTH).optional(),
+  drawbackMultiplier: z.number().finite().min(0).max(MAX_MULTIPLIER_VALUE).optional(),
+  scenarioMultiplier: z.number().finite().min(0).max(MAX_MULTIPLIER_VALUE).optional(),
   maxRank: z.number().finite().optional(),
   rankLabels: stringArray.optional(),
   isCustom: z.literal(true).optional(),
@@ -217,7 +258,7 @@ export function shapeSectionEntry(val: unknown): SectionEntryOption | null {
     section: raw.section as SectionEntryOption['section'],
     title: raw.title,
     categoryLabel: raw.categoryLabel,
-    cpDelta: Math.round(raw.cpDelta),
+    cpDelta: clampCp(raw.cpDelta),
     description: raw.description,
   };
   if (raw.originalTitle !== undefined) entry.originalTitle = raw.originalTitle;
@@ -228,12 +269,12 @@ export function shapeSectionEntry(val: unknown): SectionEntryOption | null {
   if (raw.customInputLabel !== undefined) entry.customInputLabel = raw.customInputLabel;
   if (raw.customInputPlaceholder !== undefined) entry.customInputPlaceholder = raw.customInputPlaceholder;
   if (raw.drawbackMultiplier !== undefined && Number.isFinite(raw.drawbackMultiplier) && raw.drawbackMultiplier >= 0) {
-    entry.drawbackMultiplier = raw.drawbackMultiplier;
+    entry.drawbackMultiplier = clampMultiplier(raw.drawbackMultiplier);
   }
   if (raw.scenarioMultiplier !== undefined && Number.isFinite(raw.scenarioMultiplier) && raw.scenarioMultiplier >= 0) {
-    entry.scenarioMultiplier = raw.scenarioMultiplier;
+    entry.scenarioMultiplier = clampMultiplier(raw.scenarioMultiplier);
   }
-  if (raw.maxRank !== undefined) entry.maxRank = Math.max(1, Math.round(raw.maxRank));
+  if (raw.maxRank !== undefined) entry.maxRank = clampRank(raw.maxRank);
   if (raw.rankLabels !== undefined) entry.rankLabels = raw.rankLabels;
   if (raw.isCustom) entry.isCustom = true;
   return entry;
@@ -329,14 +370,14 @@ export function shapeStringArray(val: unknown): string[] {
   return out;
 }
 
-/** Rank values must be finite numbers >= 1; unsafe keys and invalid values are dropped. */
+/** Rank values must be finite numbers in [1, MAX_RANK_VALUE]; unsafe keys and invalid values are dropped. */
 export function shapeRankMap(val: unknown): Record<string, number> {
   if (!isRecord(val)) return {};
   const out: Record<string, number> = {};
   for (const [key, value] of Object.entries(val)) {
     if (!isSafeRecordKey(key)) continue;
     if (typeof value === 'number' && Number.isFinite(value)) {
-      out[key] = Math.max(1, Math.round(value));
+      out[key] = clampRank(value);
     }
   }
   return out;
@@ -348,7 +389,9 @@ export function shapeCustomInputMap(val: unknown): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(val)) {
     if (!isSafeRecordKey(key)) continue;
-    if (typeof value === 'string') out[key] = value;
+    if (typeof value === 'string') {
+      out[key] = value.length > MAX_DESCRIPTION_LENGTH ? value.slice(0, MAX_DESCRIPTION_LENGTH) : value;
+    }
   }
   return out;
 }
@@ -392,17 +435,17 @@ export function shapeBuildPayload(
   const rawBudget = rec.startingBudget;
   const startingBudget =
     typeof rawBudget === 'number' && Number.isFinite(rawBudget)
-      ? Math.round(rawBudget)
+      ? Math.max(0, Math.min(MAX_CP_ABS, Math.round(rawBudget)))
       : fallback.startingBudget ?? 50;
 
   return {
     characterName:
       typeof rec.characterName === 'string'
-        ? rec.characterName
+        ? rec.characterName.slice(0, MAX_TITLE_LENGTH)
         : fallback.characterName ?? 'Aurelia Vance',
     startingBudget,
     selectedDifficultyId:
-      typeof rec.selectedDifficultyId === 'string' && rec.selectedDifficultyId.trim()
+      typeof rec.selectedDifficultyId === 'string' && isSafeRecordKey(rec.selectedDifficultyId)
         ? rec.selectedDifficultyId
         : rec.selectedDifficultyId === null
           ? null

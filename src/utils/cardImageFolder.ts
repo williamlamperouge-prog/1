@@ -33,21 +33,32 @@ const BUNDLED_IMAGE_URLS = import.meta.glob<string>(
   { eager: true, query: '?url', import: 'default' }
 );
 
-function getBundledUrlByFilename(filename: string): string | null {
-  const suffix = `/${filename}`;
+const BUNDLED_URL_BY_FILENAME = (() => {
+  const map = new Map<string, string>();
   for (const [key, url] of Object.entries(BUNDLED_IMAGE_URLS)) {
-    if (key.endsWith(suffix) && typeof url === 'string' && url) {
-      return url;
-    }
+    if (typeof url !== 'string' || !url) continue;
+    const filename = key.split('/').pop();
+    if (filename) map.set(filename, url);
   }
-  return null;
+  return map;
+})();
+
+function getBundledUrlByFilename(filename: string): string | null {
+  return BUNDLED_URL_BY_FILENAME.get(filename) ?? null;
 }
+
+const MAX_CLIENT_IMAGE_URL_LENGTH = 2048;
 
 function isSafeHttpUrlClient(raw: unknown): raw is string {
   if (typeof raw !== 'string') return false;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > MAX_CLIENT_IMAGE_URL_LENGTH || /[\0-\x1f\x7f]/.test(trimmed)) {
+    return false;
+  }
   try {
-    const parsed = new URL(raw.trim());
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+    return !parsed.username && !parsed.password;
   } catch {
     return false;
   }

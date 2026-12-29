@@ -7,25 +7,31 @@ authoritative and when, and the rules for changing the persisted shape.
 
 | Layer | Where | What it holds | Authoritative when |
 | --- | --- | --- | --- |
-| **Browser state** | `localStorage` under `multiverse_codex_build_v1` (see `src/utils/storage.ts`) | The full `BuildState`: selections, ranks, custom inputs, plus the persisted-edit slice (`entryOverrides`, `customGroups`, `customSectionEntries`, `deletedIds`). | Everywhere, always. Written by the single debounced save pipeline in `App.tsx` (plus a synchronous flush on `pagehide`/`beforeunload`). |
-| **Data files** | `PERSISTED_EDITS` blocks inside `src/data/*.ts`, written back through `/__codex-save` (dev server, or the offline exe launcher run from a checkout) | Entry overrides for entries defined in that file, plus forged groups/entries and tombstones in `cyoaGroups.ts`. | Dev sessions and exe launches from a checkout. On production web deploys and `file://` builds the endpoint does not exist; a sticky notice points at **Edits Backup**. |
-| **Legacy sidecar** | `codex-edits.json` next to the old exe (`%LocalAppData%`) | Pre-localStorage edits. | Never written anymore. Read exactly once per profile (flagged in `localStorage` under `multiverse_codex_sidecar_migrated_v1`) and folded into browser state; local data wins on conflict and the merge reports conflicting ids. |
+| **Browser state** | `localStorage` under `multiverse_codex_build_v1` (see `src/utils/storage.ts`) | The full `BuildState`: selections, ranks, custom inputs, plus the persisted-edit slice (`entryOverrides`, `customGroups`, `customSectionEntries`, `deletedIds`). | Everywhere, always. Written by the single debounced save pipeline in `src/hooks/useBuildPersistence.ts` (plus a synchronous flush on `pagehide`/`beforeunload`). |
+| **Data files** | `PERSISTED_EDITS` blocks inside `src/data/*.ts`, written back through `/__codex-save` (dev server, or the offline exe launcher run from a checkout) | Entry overrides for entries defined in that file, plus forged groups/entries and tombstones in `cyoaGroups.ts`. | Dev sessions and exe launches from a checkout. On production web deploys and `file://` builds the endpoint does not exist; `/__codex-ping` only polls loopback hosts and a sticky notice points at **Edits Backup**. |
+| **Legacy sidecar** | `./codex-edits.json` next to the old exe (`%LocalAppData%`) | Pre-localStorage edits. | Never written anymore. Read exactly once per profile (flagged in `localStorage` under `multiverse_codex_sidecar_migrated_v1`) and folded into browser state; local data wins on conflict and the merge reports conflicting ids. |
 
 ## Edits flow
 
 1. A change to `BuildState` schedules exactly one save (single debounce in
-   `App.tsx`): localStorage always; the write-back endpoint only when the
-   persisted-edit slice actually changed.
+   `src/hooks/useBuildPersistence.ts`): localStorage always; the write-back
+   endpoint only when the persisted-edit slice actually changed. In-flight
+   responses carry a monotonic sequence ID so out-of-order completions cannot
+   overwrite newer saved snapshots.
 2. `scripts/persisted-edits-schema.ts` sanitizes the endpoint payload through
-   the shared zod schemas in `src/utils/persistedEditsSchema.ts` - the same
-   module the app uses on load, sidecar merge, and backup import - so every
-   entry point applies identical rules.
+   the shared zod schemas in `src/utils/persistedEditsSchema.ts` (including
+   string/array/number bounds and ISO timestamp checks) — the same module the
+   app uses on load, sidecar merge, and backup import — so every entry point
+   applies identical rules.
 3. Overrides are partitioned back into the data file whose imported catalog
-   defines the entry id (structured ownership, no source-text scanning); each
-   file's block is replaced atomically (temp file + rename).
-4. The `/__codex-save` endpoint enforces same-origin POSTs (`Origin` must
-   match the request `Host`), so other pages or non-browser processes cannot
-   rewrite the data files. The offline exe launcher should mirror this check.
+   defines the entry id (structured ownership, no source-text scanning). Both
+   server write-back and client data-file export share `src/utils/editsBlock.ts`
+   for column-0 line-anchored block replacement and `\u2028`/`\u2029` escaping;
+   each file's block is replaced atomically (temp file + rename).
+4. The `/__codex-save` and `/__codex-images` endpoints enforce same-origin
+   requests, require `application/json` on POSTs (`415` otherwise), serialize
+   mutations via async queues, validate canonical base64 image uploads, and
+   reject malformed stream errors cleanly.
 
 ## Durable deletions (tombstones)
 
@@ -42,7 +48,7 @@ path on hosts without the write-back endpoint: export here, import elsewhere.
 
 ## Changing the persisted shape
 
-1. Bump `PERSISTED_SCHEMA_VERSION` in `src/App.tsx` and note the change in the
+1. Bump `PERSISTED_SCHEMA_VERSION` in `src/hooks/useBuildPersistence.ts` and note the change in the
    comment above it (current: v3 - no inner override id, `deletedIds` added,
    numbers canonicalized).
 2. Payloads written by a *newer* version are never loaded; the raw payload is

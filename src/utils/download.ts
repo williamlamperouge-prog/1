@@ -4,6 +4,8 @@
  * download before the browser finishes reading the Blob.
  */
 export const DOWNLOAD_REVOKE_DELAY_MS = 1000;
+const LARGE_BLOB_THRESHOLD_BYTES = 5 * 1024 * 1024;
+const LARGE_BLOB_REVOKE_DELAY_MS = 10_000;
 
 export function triggerBlobDownload(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
@@ -17,13 +19,17 @@ export function triggerBlobDownload(blob: Blob, filename: string): void {
     anchor.click();
   } finally {
     anchor.remove();
+    const revokeDelay =
+      blob.size > LARGE_BLOB_THRESHOLD_BYTES
+        ? LARGE_BLOB_REVOKE_DELAY_MS
+        : DOWNLOAD_REVOKE_DELAY_MS;
     window.setTimeout(() => {
       try {
         URL.revokeObjectURL(url);
       } catch {
         // Ignore revoke errors in detached/test environments.
       }
-    }, DOWNLOAD_REVOKE_DELAY_MS);
+    }, revokeDelay);
   }
 }
 

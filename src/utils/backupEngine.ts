@@ -35,6 +35,7 @@ import {
 } from '../data/powersAndSetting';
 import { DIFFICULTY_OPTIONS, SECTION_ENTRIES } from '../data/sectionsCatalog';
 import { applyStateTombstones, tombstoneSet } from './tombstones';
+import { stripMetaOverridePrefix } from './editsBlock';
 
 export const BACKUP_KIND_V4 = 'multiverse-codex-backup';
 export const BACKUP_KIND_LEGACY_EDITS = 'multiverse-codex-persisted-edits';
@@ -159,9 +160,17 @@ function canonicalStringify(value: unknown, seen = new WeakSet<object>()): strin
   if (Array.isArray(value)) {
     if (seen.has(value)) return '"[Circular]"';
     seen.add(value);
-    const body = value.map((item) => canonicalStringify(item, seen)).join(',');
+    const items: string[] = [];
+    for (let i = 0; i < value.length; i++) {
+      const item = value[i];
+      items.push(
+        item === undefined || typeof item === 'function' || typeof item === 'symbol'
+          ? 'null'
+          : canonicalStringify(item, seen)
+      );
+    }
     seen.delete(value);
-    return '[' + body + ']';
+    return '[' + items.join(',') + ']';
   }
   if (isRecord(value)) {
     if (seen.has(value)) return '"[Circular]"';
@@ -967,7 +976,7 @@ export function applyBackupImport(
         const keep = (ids: string[]) => ids.filter((id) => !dead.has(id));
         const nextOv: Record<string, EntryOverride> = {};
         for (const [key, val] of Object.entries(tombstoned.entryOverrides ?? {})) {
-          const rawId = key.includes(':') ? key.slice(key.indexOf(':') + 1) : key;
+          const rawId = stripMetaOverridePrefix(key);
           if (!dead.has(key) && !dead.has(rawId)) nextOv[key] = val;
         }
         const nextRanks: Record<string, number> = {};
