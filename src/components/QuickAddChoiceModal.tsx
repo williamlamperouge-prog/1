@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { parseCpInput, parsePrerequisitesInput } from "../utils/cyoaEngine";
 import { ModalShell } from "./ModalShell";
+import { useQuickAddFieldPreferences } from "./UiPreferences";
 
 export interface QuickAddDraft {
   title: string;
@@ -31,6 +32,11 @@ export const QuickAddChoiceModal: React.FC<QuickAddChoiceModalProps> = ({
   onClose,
   onCreate,
 }) => {
+  const {
+    showQuickAddCategory,
+    showQuickAddNoteLabel,
+    showQuickAddGrantsTags,
+  } = useQuickAddFieldPreferences();
   const [title, setTitle] = useState("");
   const [universe, setUniverse] = useState(defaultUniverse);
   const [cpDelta, setCpDelta] = useState("0");
@@ -71,9 +77,9 @@ export const QuickAddChoiceModal: React.FC<QuickAddChoiceModalProps> = ({
       );
       return;
     }
-    const trimmedTag = categoryLabel.trim();
-    const parsedGrants = parsePrerequisitesInput(grantsTags);
-    const trimmedCustomInput = customInputLabel.trim();
+    const trimmedTag = showQuickAddCategory ? categoryLabel.trim() : "";
+    const parsedGrants = showQuickAddGrantsTags ? parsePrerequisitesInput(grantsTags) : [];
+    const trimmedCustomInput = showQuickAddNoteLabel ? customInputLabel.trim() : "";
     const draft: QuickAddDraft = {
       title: trimmedTitle,
       universe: universe.trim() || "Universal",
@@ -169,40 +175,50 @@ export const QuickAddChoiceModal: React.FC<QuickAddChoiceModalProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label
-                htmlFor="quick-add-tag"
-                className="block text-xs font-medium text-[#CBD5E1]"
-              >
-                Tag / Category
-              </label>
-              <input
-                id="quick-add-tag"
-                type="text"
-                value={categoryLabel}
-                onChange={(e) => setCategoryLabel(e.target.value)}
-                placeholder="e.g., Social, Physical, Custom"
-                className="mt-1.5 w-full rounded border border-[#856414] bg-[#0B0F19] px-3 py-2 text-sm text-[#F3F4F6] placeholder:text-[#64748B] focus:border-[#FACC15] focus:outline-none"
-              />
+          {(showQuickAddCategory || showQuickAddNoteLabel) && (
+            <div
+              className={`grid gap-4 ${
+                showQuickAddCategory && showQuickAddNoteLabel ? "grid-cols-2" : "grid-cols-1"
+              }`}
+            >
+              {showQuickAddCategory && (
+                <div>
+                  <label
+                    htmlFor="quick-add-tag"
+                    className="block text-xs font-medium text-[#CBD5E1]"
+                  >
+                    Tag / Category
+                  </label>
+                  <input
+                    id="quick-add-tag"
+                    type="text"
+                    value={categoryLabel}
+                    onChange={(e) => setCategoryLabel(e.target.value)}
+                    placeholder="e.g., Social, Physical, Custom"
+                    className="mt-1.5 w-full rounded border border-[#856414] bg-[#0B0F19] px-3 py-2 text-sm text-[#F3F4F6] placeholder:text-[#64748B] focus:border-[#FACC15] focus:outline-none"
+                  />
+                </div>
+              )}
+              {showQuickAddNoteLabel && (
+                <div>
+                  <label
+                    htmlFor="quick-add-custom-input"
+                    className="block text-xs font-medium text-[#CBD5E1]"
+                  >
+                    Player Note Label
+                  </label>
+                  <input
+                    id="quick-add-custom-input"
+                    type="text"
+                    value={customInputLabel}
+                    onChange={(e) => setCustomInputLabel(e.target.value)}
+                    placeholder="Optional prompt when selected"
+                    className="mt-1.5 w-full rounded border border-[#856414] bg-[#0B0F19] px-3 py-2 text-sm text-[#F3F4F6] placeholder:text-[#64748B] focus:border-[#FACC15] focus:outline-none"
+                  />
+                </div>
+              )}
             </div>
-            <div>
-              <label
-                htmlFor="quick-add-custom-input"
-                className="block text-xs font-medium text-[#CBD5E1]"
-              >
-                Player Note Label
-              </label>
-              <input
-                id="quick-add-custom-input"
-                type="text"
-                value={customInputLabel}
-                onChange={(e) => setCustomInputLabel(e.target.value)}
-                placeholder="Optional prompt when selected"
-                className="mt-1.5 w-full rounded border border-[#856414] bg-[#0B0F19] px-3 py-2 text-sm text-[#F3F4F6] placeholder:text-[#64748B] focus:border-[#FACC15] focus:outline-none"
-              />
-            </div>
-          </div>
+          )}
 
           <div>
             <label
@@ -221,22 +237,24 @@ export const QuickAddChoiceModal: React.FC<QuickAddChoiceModalProps> = ({
             />
           </div>
 
-          <div>
-            <label
-              htmlFor="quick-add-grants"
-              className="block text-xs font-medium text-[#CBD5E1]"
-            >
-              Grants Tags
-            </label>
-            <input
-              id="quick-add-grants"
-              type="text"
-              value={grantsTags}
-              onChange={(e) => setGrantsTags(e.target.value)}
-              placeholder="Comma-separated prerequisite tags granted"
-              className="mt-1.5 w-full rounded border border-[#856414] bg-[#0B0F19] px-3 py-2 text-sm text-[#F3F4F6] placeholder:text-[#64748B] focus:border-[#FACC15] focus:outline-none"
-            />
-          </div>
+          {showQuickAddGrantsTags && (
+            <div>
+              <label
+                htmlFor="quick-add-grants"
+                className="block text-xs font-medium text-[#CBD5E1]"
+              >
+                Grants Tags
+              </label>
+              <input
+                id="quick-add-grants"
+                type="text"
+                value={grantsTags}
+                onChange={(e) => setGrantsTags(e.target.value)}
+                placeholder="Comma-separated prerequisite tags granted"
+                className="mt-1.5 w-full rounded border border-[#856414] bg-[#0B0F19] px-3 py-2 text-sm text-[#F3F4F6] placeholder:text-[#64748B] focus:border-[#FACC15] focus:outline-none"
+              />
+            </div>
+          )}
 
           <div>
             <label

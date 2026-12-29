@@ -9,6 +9,7 @@ interface HeroSectionProps {
   metrics: BuildMetrics;
   activeOriginLabel: string | null;
   difficultyLabel: string | null;
+  franchiseCount?: number;
   onChangeCharacterName: (name: string) => void;
   onChangeBudget: (budget: number) => void;
   onNavigateCharacter: () => void;
@@ -20,6 +21,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   metrics,
   activeOriginLabel,
   difficultyLabel,
+  franchiseCount,
   onChangeCharacterName,
   onChangeBudget,
   onNavigateCharacter,
@@ -27,6 +29,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   const [imageError, setImageError] = useState(false);
 
   const presets = [25, 50, 100, 250];
+  const resolvedFranchiseCount = franchiseCount ?? FRANCHISE_ORIGINS.length;
 
   return (
     <section className="border-b border-[#856414]/60 bg-[#05070C]">
@@ -35,12 +38,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           <div className="flex flex-col justify-between lg:col-span-7">
             <div>
               <p className="text-xs font-medium tracking-widest uppercase text-[#CA8A04]">
-                Interactive CYOA · 13 Sections · {FRANCHISE_ORIGINS.length} Franchises
+                Interactive CYOA · 13 Sections · {resolvedFranchiseCount} Franchises
               </p>
-              <h1
-                className="font-display mt-2.5 text-4xl font-semibold leading-tight text-[#FACC15] sm:text-5xl"
-                style={{ textWrap: 'balance' }}
-              >
+              <h1 className="font-display mt-2.5 text-balance text-4xl font-semibold leading-tight text-[#FACC15] sm:text-5xl">
                 Forge your origin, powers, companions, and fate.
               </h1>
               <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#E5E7EB] sm:text-base">

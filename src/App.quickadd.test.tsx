@@ -108,7 +108,12 @@ describe('App quick-add persistence chain', () => {
   it('quick-add stores the custom choice in build state, localStorage, and the save POST', async () => {
     render(<App />);
 
-    fireEvent.click(screen.getAllByLabelText(/Insert a choice (before|after) this card/)[0]);
+    const insertButtons = await screen.findAllByLabelText(
+      /Insert a choice (before|after) this card/,
+      {},
+      { timeout: 5000 }
+    );
+    fireEvent.click(insertButtons[0]);
     fireEvent.change(await screen.findByLabelText(/Title/), {
       target: { value: 'Persisted Choice' },
     });
@@ -160,7 +165,12 @@ describe('App close flush', () => {
   it('flushes the latest edits to the save endpoint when the page closes', async () => {
     render(<App />);
 
-    fireEvent.click(screen.getAllByLabelText(/Insert a choice (before|after) this card/)[0]);
+    const insertButtons = await screen.findAllByLabelText(
+      /Insert a choice (before|after) this card/,
+      {},
+      { timeout: 5000 }
+    );
+    fireEvent.click(insertButtons[0]);
     fireEvent.change(await screen.findByLabelText(/Title/), {
       target: { value: 'Closing Choice' },
     });
@@ -187,6 +197,8 @@ describe('App close flush', () => {
           g.options.some((o) => o.title === 'Closing Choice')
         )
       ).toBe(true);
-    });
+      },
+      { timeout: 5000 }
+    );
   });
 });

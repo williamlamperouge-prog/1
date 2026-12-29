@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Lock, Minus, Plus, Check, RotateCcw } from 'lucide-react';
 import type { CyoaOption, EntryOverride } from '../types/cyoa';
 import { formatCpDelta, formatRankEditValue, parseRankEditValue } from '../utils/cyoaEngine';
@@ -12,7 +12,7 @@ import {
   CardUniverseField,
 } from './EditableCardFields';
 import { CardImageSlot } from './CardImageSlot';
-import { useCardUiPreferences } from './UiPreferences';
+import { useCanEdit } from './UiPreferences';
 import { formatRequirementFailure } from '../utils/prereqLogic';
 
 interface OptionCardProps {
@@ -48,12 +48,14 @@ export const OptionCard: React.FC<OptionCardProps> = React.memo(({
   onUpdateOverride,
   onClearOverride,
 }) => {
-  const { showEditor, lockCardEditing } = useCardUiPreferences();
-  const canEditCard = showEditor && !lockCardEditing;
+  const canEditCard = useCanEdit('card');
   const isMultiRank = Boolean(option.maxRank && option.maxRank > 1);
   const effectiveDelta = option.cpDelta * (isSelected && isMultiRank ? rank : 1);
   const primaryTag = option.tags[0] ?? 'System';
-  const secondaryTags = option.tags.length > 1 ? option.tags.slice(1) : EMPTY_TAGS;
+  const secondaryTags = useMemo(
+    () => (option.tags.length > 1 ? option.tags.slice(1) : EMPTY_TAGS),
+    [option.tags]
+  );
   const failureReason = requirementsMet
     ? ''
     : formatRequirementFailure({

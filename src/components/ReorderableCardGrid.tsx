@@ -5,7 +5,7 @@ import {
   type CrossGridDropPayload,
 } from "../hooks/useCardGridDragDrop";
 import { useVirtualizedSlice } from "../hooks/useVirtualizedSlice";
-import { resolveGridClassName, useUiPreferences } from "./UiPreferences";
+import { resolveGridClassName, useLayoutPreferences } from "./UiPreferences";
 
 export type { CrossGridDropPayload };
 
@@ -47,7 +47,7 @@ export const ReorderableCardGrid: React.FC<ReorderableCardGridProps> = ({
   emptyDropLabel = "Drop cards here to move them into this section",
   virtualizeInitialSize = 24,
 }) => {
-  const { showQuickAdd, showCardReorder, gridColumns } = useUiPreferences();
+  const { showQuickAdd, showCardReorder, gridColumns } = useLayoutPreferences();
   const effectiveGridClassName = resolveGridClassName(gridColumns, gridClassName);
   const quickAddEnabled = Boolean(onQuickAdd) && showQuickAdd;
 
@@ -72,7 +72,7 @@ export const ReorderableCardGrid: React.FC<ReorderableCardGridProps> = ({
   const visibleItems = drag.orderedItems.slice(0, windowState.visibleCount);
 
   return (
-    <div>
+    <div className="@container">
       {showCardReorder && drag.selectionCount > 0 && (
         <div
           role="toolbar"

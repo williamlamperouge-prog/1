@@ -12,7 +12,7 @@ import {
   CardTitleField,
   CardUniverseField,
 } from '../EditableCardFields';
-import { useCardUiPreferences } from '../UiPreferences';
+import { useCanEdit } from '../UiPreferences';
 
 interface PowerOptionCardProps {
   power: PowerOption;
@@ -44,8 +44,7 @@ export const PowerOptionCard: React.FC<PowerOptionCardProps> = React.memo(({
   onUpdateOverride,
   onClearOverride,
 }) => {
-  const { showEditor, lockCardEditing } = useCardUiPreferences();
-  const canEditCard = showEditor && !lockCardEditing;
+  const canEditCard = useCanEdit('card');
   const primaryTag = power.primaryTag ?? power.category;
   const failureReason = requirementsMet
     ? ''

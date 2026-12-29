@@ -234,7 +234,7 @@ describe('SettingsMenu UI preference toggles', () => {
     );
   });
 
-  it('applies Grid Columns, persists Hide Hero Banner, and enforces independent inline editing locks', () => {
+  it('applies Grid Columns, persists Show Hero Banner, and enforces independent inline editing locks', () => {
     render(
       <UiPreferencesProvider>
         <SettingsMenu onOpenIdList={() => undefined} onOpenIdEditor={() => undefined} />
@@ -279,10 +279,10 @@ describe('SettingsMenu UI preference toggles', () => {
     fireEvent.click(screen.getByRole('button', { name: '4' }));
     expect(grid.className).toContain('lg:grid-cols-4');
 
-    const hideHeroToggle = screen.getByLabelText('Hide Hero Banner') as HTMLInputElement;
-    expect(hideHeroToggle.checked).toBe(false);
-    fireEvent.click(hideHeroToggle);
-    expect(hideHeroToggle.checked).toBe(true);
+    const showHeroToggle = screen.getByLabelText('Show Hero Banner') as HTMLInputElement;
+    expect(showHeroToggle.checked).toBe(true);
+    fireEvent.click(showHeroToggle);
+    expect(showHeroToggle.checked).toBe(false);
 
     // Lock only card editing
     fireEvent.click(screen.getByLabelText('Lock Card Editing'));
@@ -312,9 +312,56 @@ describe('SettingsMenu UI preference toggles', () => {
 
     const stored = JSON.parse(localStorage.getItem('multiverse_codex_ui_prefs_v1') ?? '{}');
     expect(stored.gridColumns).toBe(4);
-    expect(stored.hideHeroBanner).toBe(true);
+    expect(stored.showHeroBanner).toBe(false);
     expect(stored.lockCardEditing).toBe(false);
     expect(stored.lockChapterEditing).toBe(true);
     expect(stored.lockSectionEditing).toBe(true);
   });
+
+  it('uses dialog popover, groups toggles, searches settings, toggles Quick-Add fields, and resets defaults', () => {
+    render(
+      <UiPreferencesProvider>
+        <SettingsMenu onOpenIdList={() => undefined} onOpenIdEditor={() => undefined} />
+      </UiPreferencesProvider>
+    );
+
+    fireEvent.click(screen.getByLabelText('Open settings menu'));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+
+    // Quick-Add Choice field toggles persist
+    const catToggle = screen.getByLabelText('Tag / Category') as HTMLInputElement;
+    const noteToggle = screen.getByLabelText('Player Note Label') as HTMLInputElement;
+    const grantsToggle = screen.getByLabelText('Grants Tags') as HTMLInputElement;
+    const unlockedToggle = screen.getByLabelText('Show Unlocked Prerequisite Badge') as HTMLInputElement;
+    expect(catToggle.checked).toBe(true);
+    expect(noteToggle.checked).toBe(true);
+    expect(grantsToggle.checked).toBe(true);
+    expect(unlockedToggle.checked).toBe(true);
+
+    fireEvent.click(catToggle);
+    fireEvent.click(noteToggle);
+    fireEvent.click(grantsToggle);
+    fireEvent.click(unlockedToggle);
+
+    let stored = JSON.parse(localStorage.getItem('multiverse_codex_ui_prefs_v1') ?? '{}');
+    expect(stored.showQuickAddCategory).toBe(false);
+    expect(stored.showQuickAddNoteLabel).toBe(false);
+    expect(stored.showQuickAddGrantsTags).toBe(false);
+    expect(stored.showUnlockedBadge).toBe(false);
+
+    // Search filters visible toggles
+    const search = screen.getByLabelText('Filter settings');
+    fireEvent.change(search, { target: { value: 'Unlocked' } });
+    expect(screen.getByLabelText('Show Unlocked Prerequisite Badge')).toBeTruthy();
+    expect(screen.queryByLabelText('Show Hero Banner')).toBeNull();
+
+    // Reset Defaults restores all modified values
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Defaults' }));
+    stored = JSON.parse(localStorage.getItem('multiverse_codex_ui_prefs_v1') ?? '{}');
+    expect(stored.showQuickAddCategory).toBe(true);
+    expect(stored.showQuickAddNoteLabel).toBe(true);
+    expect(stored.showQuickAddGrantsTags).toBe(true);
+    expect(stored.showUnlockedBadge).toBe(true);
+  });
 });
+

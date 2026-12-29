@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { LoreText } from './LoreText';
-import { useUiPreferences } from './UiPreferences';
+import { useCardDisplayPreferences } from './UiPreferences';
+import { observeElementResize } from '../utils/cardDescriptionObserver';
 
 interface CardDescriptionProps {
   text: string;
@@ -14,7 +15,7 @@ interface CardDescriptionProps {
  * when content actually overflows.
  */
 export const CardDescription: React.FC<CardDescriptionProps> = ({ text }) => {
-  const { showDescriptionOverflow, textScale } = useUiPreferences();
+  const { showDescriptionOverflow, textScale } = useCardDisplayPreferences();
   const [isExpanded, setIsExpanded] = useState(false);
   const [hasOverflow, setHasOverflow] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -38,14 +39,10 @@ export const CardDescription: React.FC<CardDescriptionProps> = ({ text }) => {
 
   useEffect(() => {
     const el = contentRef.current;
-    if (!el || showDescriptionOverflow || typeof ResizeObserver === 'undefined') {
+    if (!el || showDescriptionOverflow) {
       return;
     }
-    const observer = new ResizeObserver(() => {
-      measureOverflow();
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
+    return observeElementResize(el, measureOverflow);
   }, [measureOverflow, showDescriptionOverflow]);
 
   if (!text) return null;

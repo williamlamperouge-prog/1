@@ -15,6 +15,19 @@
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('multiverse_codex_ui_prefs_v1');
+          if (!raw) return;
+          var parsed = JSON.parse(raw);
+          var scale = parsed && typeof parsed.textScale === 'number' && isFinite(parsed.textScale)
+            ? Math.min(1.5, Math.max(0.75, parsed.textScale))
+            : 1;
+          document.documentElement.style.fontSize = Math.round(16 * scale) + 'px';
+        } catch (_) {}
+      })();
+    </script>
   </head>
   <body class="bg-black text-[#F3F4F6] antialiased selection:bg-[#1E3A8A]/60 selection:text-[#FACC15]">
     <div id="root"></div>

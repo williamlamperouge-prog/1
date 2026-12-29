@@ -1,4 +1,4 @@
-import { useMemo, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useMemo, type Dispatch, type SetStateAction } from 'react';
 import { CYOA_GROUPS } from '../data/cyoaGroups';
 import { FRANCHISE_ORIGINS } from '../data/franchiseOrigins';
 import {
@@ -139,70 +139,90 @@ export function useBuildHandlers({
     [mergedGroups, buildState.entryOverrides]
   );
 
-  const getTitleById = (id: string) => {
-    const optHit = optionIndex.get(id)?.title;
-    if (optHit) return optHit;
-    const rawPower = POWER_OPTIONS.find((p) => p.id === id);
-    if (rawPower) return applyPowerOverride(rawPower, buildState.entryOverrides).title;
-    const rawSetting = SETTING_MODIFIER_OPTIONS.find((m) => m.id === id);
-    if (rawSetting) {
-      return applySettingOverride(rawSetting, buildState.entryOverrides).title;
+  const powerById = useMemo(
+    () => new Map(POWER_OPTIONS.map((p) => [p.id, p])),
+    []
+  );
+  const settingById = useMemo(
+    () => new Map(SETTING_MODIFIER_OPTIONS.map((m) => [m.id, m])),
+    []
+  );
+  const scenarioById = useMemo(
+    () => new Map(SCENARIO_OPTIONS.map((s) => [s.id, s])),
+    []
+  );
+
+  const getTitleById = useCallback(
+    (id: string) => {
+      const optHit = optionIndex.get(id)?.title;
+      if (optHit) return optHit;
+      const rawPower = powerById.get(id);
+      if (rawPower) return applyPowerOverride(rawPower, buildState.entryOverrides).title;
+      const rawSetting = settingById.get(id);
+      if (rawSetting) {
+        return applySettingOverride(rawSetting, buildState.entryOverrides).title;
+      }
+      const rawScenario = scenarioById.get(id);
+      if (rawScenario) {
+        return applyScenarioOverride(rawScenario, buildState.entryOverrides).title;
+      }
+      const originFound = findOriginById(id, liveFranchises, buildState.entryOverrides);
+      if (originFound) return originFound.origin.title;
+      return findSectionEntryById(id, buildState.entryOverrides)?.title ?? id;
+    },
+    [optionIndex, powerById, settingById, scenarioById, buildState.entryOverrides, liveFranchises]
+  );
+
+  const notifyCascaded = (cascadedIds: string[]) => {
+    if (cascadedIds.length > 0) {
+      setTransientNotice(`Dependent selection removed: ${cascadedIds.map(getTitleById).join(', ')}`);
     }
-    const rawScenario = SCENARIO_OPTIONS.find((s) => s.id === id);
-    if (rawScenario) {
-      return applyScenarioOverride(rawScenario, buildState.entryOverrides).title;
-    }
-    const originFound = findOriginById(id, liveFranchises, buildState.entryOverrides);
-    if (originFound) return originFound.origin.title;
-    return findSectionEntryById(id, buildState.entryOverrides)?.title ?? id;
   };
+
+  const applyToggleResult = (result: {
+    nextState: BuildState;
+    blockedReason?: string;
+    cascadedIds: string[];
+  }) => {
+    if (result.blockedReason) {
+      setTransientNotice(result.blockedReason);
+      return;
+    }
+    notifyCascaded(result.cascadedIds);
+    setBuildState(result.nextState);
+  };
+
+  const collectRemovedDependents = (next: BuildState, excludeSettingId?: string): string[] => [
+    ...buildState.selectedOptionIds.filter((id) => !next.selectedOptionIds.includes(id)),
+    ...buildState.selectedPowerIds.filter((id) => !next.selectedPowerIds.includes(id)),
+    ...buildState.selectedSettingModifierIds.filter(
+      (id) => id !== excludeSettingId && !next.selectedSettingModifierIds.includes(id)
+    ),
+    ...(excludeSettingId &&
+    buildState.selectedScenarioId &&
+    buildState.selectedScenarioId !== next.selectedScenarioId
+      ? [buildState.selectedScenarioId]
+      : []),
+  ];
 
   const handleSelectDifficulty = (difficultyId: string) => {
     setBuildState((prev) => selectDifficulty(prev, difficultyId));
   };
 
   const handleToggleSectionEntry = (entryId: string) => {
-    const result = toggleSectionEntry(buildState, entryId, liveGroups, liveFranchises);
-    if (result.blockedReason) {
-      setTransientNotice(result.blockedReason);
-      return;
-    }
-    if (result.cascadedIds.length > 0) {
-      setTransientNotice(`Dependent selection removed: ${result.cascadedIds.map(getTitleById).join(', ')}`);
-    }
-    setBuildState(result.nextState);
+    applyToggleResult(toggleSectionEntry(buildState, entryId, liveGroups, liveFranchises));
   };
 
   const handleClearPowersOrigin = () => {
-    const result = selectPowersOrigin(buildState, null, liveGroups, liveFranchises);
-    if (result.cascadedIds.length > 0) {
-      setTransientNotice(`Dependent selection removed: ${result.cascadedIds.map(getTitleById).join(', ')}`);
-    }
-    setBuildState(result.nextState);
+    applyToggleResult(selectPowersOrigin(buildState, null, liveGroups, liveFranchises));
   };
 
   const handleToggleOption = (optionId: string) => {
-    const result = toggleOptionSelection(buildState, optionId, liveGroups, liveFranchises);
-    if (result.blockedReason) {
-      setTransientNotice(result.blockedReason);
-      return;
-    }
-    if (result.cascadedIds.length > 0) {
-      setTransientNotice(`Dependent selection removed: ${result.cascadedIds.map(getTitleById).join(', ')}`);
-    }
-    setBuildState(result.nextState);
+    applyToggleResult(toggleOptionSelection(buildState, optionId, liveGroups, liveFranchises));
   };
 
   const handleTogglePower = (powerId: string) => {
-    const result = togglePowerSelection(buildState, powerId, liveGroups, liveFranchises);
-    if (result.blockedReason) {
-      setTransientNotice(result.blockedReason);
-      return;
-    }
-    if (result.cascadedIds.length > 0) {
-      setTransientNotice(`Dependent selection removed: ${result.cascadedIds.map(getTitleById).join(', ')}`);
-    }
-    setBuildState(result.nextState);
+    applyToggleResult(togglePowerSelection(buildState, powerId, liveGroups, liveFranchises));
   };
 
   const handleToggleSettingModifier = (modifierId: string) => {
@@ -213,49 +233,24 @@ export function useBuildHandlers({
       liveFranchises
     );
     if (next === buildState) {
-      const mod = SETTING_MODIFIER_OPTIONS.find((m) => m.id === modifierId);
+      const mod = settingById.get(modifierId);
       const label = mod ? applySettingOverride(mod, buildState.entryOverrides).title : modifierId;
       setTransientNotice(`Cannot select "${label}": requirements are not met.`);
       return;
     }
-    const removedIds = [
-      ...buildState.selectedOptionIds.filter((id) => !next.selectedOptionIds.includes(id)),
-      ...buildState.selectedPowerIds.filter((id) => !next.selectedPowerIds.includes(id)),
-      ...buildState.selectedSettingModifierIds.filter(
-        (id) => id !== modifierId && !next.selectedSettingModifierIds.includes(id)
-      ),
-      ...(buildState.selectedScenarioId && buildState.selectedScenarioId !== next.selectedScenarioId
-        ? [buildState.selectedScenarioId]
-        : []),
-    ];
-    if (removedIds.length > 0) {
-      setTransientNotice(
-        `Dependent selection removed: ${removedIds.map(getTitleById).join(', ')}`
-      );
-    }
+    notifyCascaded(collectRemovedDependents(next, modifierId));
     setBuildState(next);
   };
 
   const handleSelectScenario = (scenarioId: string | null) => {
     const next = selectScenario(buildState, scenarioId, liveGroups, liveFranchises);
     if (next === buildState && scenarioId !== null) {
-      const scen = SCENARIO_OPTIONS.find((s) => s.id === scenarioId);
+      const scen = scenarioById.get(scenarioId);
       const label = scen ? applyScenarioOverride(scen, buildState.entryOverrides).title : scenarioId;
       setTransientNotice(`Cannot select "${label}": requirements are not met.`);
       return;
     }
-    const removedIds = [
-      ...buildState.selectedOptionIds.filter((id) => !next.selectedOptionIds.includes(id)),
-      ...buildState.selectedPowerIds.filter((id) => !next.selectedPowerIds.includes(id)),
-      ...buildState.selectedSettingModifierIds.filter(
-        (id) => !next.selectedSettingModifierIds.includes(id)
-      ),
-    ];
-    if (removedIds.length > 0) {
-      setTransientNotice(
-        `Dependent selection removed: ${removedIds.map(getTitleById).join(', ')}`
-      );
-    }
+    notifyCascaded(collectRemovedDependents(next));
     setBuildState(next);
   };
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, X } from 'lucide-react';
-import { useUiPreferences } from './UiPreferences';
+import { useCanEdit, useCardDisplayPreferences } from './UiPreferences';
 import { validatePrerequisiteInput } from '../utils/prereqLogic';
 
 interface InlineEditFieldProps {
@@ -47,18 +47,8 @@ export const InlineEditField: React.FC<InlineEditFieldProps> = ({
   editScope = 'card',
   onCommit,
 }) => {
-  const {
-    showEditor,
-    showPrerequisites,
-    lockCardEditing,
-    lockChapterEditing,
-    lockSectionEditing,
-  } = useUiPreferences();
-  const isLocked =
-    (editScope === 'card' && lockCardEditing) ||
-    (editScope === 'chapter' && lockChapterEditing) ||
-    (editScope === 'section' && lockSectionEditing);
-  const canEdit = showEditor && !isLocked;
+  const { showPrerequisites } = useCardDisplayPreferences();
+  const canEdit = useCanEdit(editScope);
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(value);
   const [validationError, setValidationError] = useState<string | null>(null);

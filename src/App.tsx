@@ -1,9 +1,9 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { CYOA_SECTIONS } from './data/sectionsCatalog';
 import type { SectionId } from './types/cyoa';
 import type { CompendiumFilters } from './utils/cyoaEngine';
 import { readJson, StorageKeys, writeJson } from './utils/storage';
-import { UiPreferencesProvider, useUiPreferences } from './components/UiPreferences';
+import { UiPreferencesProvider, useLayoutPreferences } from './components/UiPreferences';
 import { CardImagesProvider, useCardImages } from './components/CardImagesProvider';
 import { Header, type WorkspaceTab } from './components/Header';
 import { HeroSection } from './components/HeroSection';
@@ -12,12 +12,21 @@ import {
   DifficultySectionPanel,
   EntrySectionPanel,
 } from './components/SectionPanelView';
-import { CompendiumView } from './components/CompendiumView';
 import { ScenarioPanel } from './components/ScenarioView';
-import { PowersView } from './components/PowersView';
-import { SettingPanel } from './components/SettingView';
 import { FranchiseOriginsView } from './components/FranchiseOriginsView';
-import { BuildSummaryView } from './components/BuildSummaryView';
+
+const CompendiumView = lazy(() =>
+  import('./components/CompendiumView').then((m) => ({ default: m.CompendiumView }))
+);
+const PowersView = lazy(() =>
+  import('./components/PowersView').then((m) => ({ default: m.PowersView }))
+);
+const SettingPanel = lazy(() =>
+  import('./components/SettingView').then((m) => ({ default: m.SettingPanel }))
+);
+const BuildSummaryView = lazy(() =>
+  import('./components/BuildSummaryView').then((m) => ({ default: m.BuildSummaryView }))
+);
 
 const CustomForgeView = lazy(() =>
   import('./components/CustomForgeView').then((m) => ({ default: m.CustomForgeView }))
@@ -51,13 +60,48 @@ interface AppShellProps {
   dismissNotice: () => void;
 }
 
+type BuiltInSectionId = Exclude<SectionId, 'all'>;
+
+const ALL_BUILTIN_SECTIONS: BuiltInSectionId[] = CYOA_SECTIONS.map((s) => s.id);
+const VALID_BUILTIN_SET = new Set<string>(ALL_BUILTIN_SECTIONS);
+
+interface PersistedOpenSections {
+  openSections: BuiltInSectionId[];
+  openCustomSectionIds: string[];
+}
+
+function loadPersistedOpenSections(): PersistedOpenSections {
+  const fallback: PersistedOpenSections = {
+    openSections: ['drawbacks'],
+    openCustomSectionIds: [],
+  };
+  const raw = readJson(StorageKeys.OPEN_SECTIONS);
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fallback;
+  const obj = raw as Record<string, unknown>;
+  const openSections = Array.isArray(obj.openSections)
+    ? Array.from(
+        new Set(
+          obj.openSections.filter(
+            (id): id is BuiltInSectionId => typeof id === 'string' && VALID_BUILTIN_SET.has(id)
+          )
+        )
+      )
+    : fallback.openSections;
+  const openCustomSectionIds = Array.isArray(obj.openCustomSectionIds)
+    ? Array.from(
+        new Set(obj.openCustomSectionIds.filter((id): id is string => typeof id === 'string'))
+      )
+    : [];
+  return { openSections, openCustomSectionIds };
+}
+
 function AppShell({
   notice,
   setTransientNotice,
   setStickyNotice,
   dismissNotice,
 }: AppShellProps) {
-  const { showLedger, hideHeroBanner } = useUiPreferences();
+  const { showLedger, showHeroBanner } = useLayoutPreferences();
   const { removeImage, rekeyImage } = useCardImages();
   const {
     buildState,
@@ -92,40 +136,6 @@ function AppShell({
     onRekeyImage: rekeyImage,
   });
 
-  type BuiltInSectionId = Exclude<SectionId, 'all'>;
-  const ALL_BUILTIN_SECTIONS = CYOA_SECTIONS.map((s) => s.id);
-  const VALID_BUILTIN_SET = new Set<string>(ALL_BUILTIN_SECTIONS);
-
-  interface PersistedOpenSections {
-    openSections: BuiltInSectionId[];
-    openCustomSectionIds: string[];
-  }
-
-  function loadPersistedOpenSections(): PersistedOpenSections {
-    const fallback: PersistedOpenSections = {
-      openSections: ['drawbacks'],
-      openCustomSectionIds: [],
-    };
-    const raw = readJson(StorageKeys.OPEN_SECTIONS);
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fallback;
-    const obj = raw as Record<string, unknown>;
-    const openSections = Array.isArray(obj.openSections)
-      ? Array.from(
-          new Set(
-            obj.openSections.filter(
-              (id): id is BuiltInSectionId => typeof id === 'string' && VALID_BUILTIN_SET.has(id)
-            )
-          )
-        )
-      : fallback.openSections;
-    const openCustomSectionIds = Array.isArray(obj.openCustomSectionIds)
-      ? Array.from(
-          new Set(obj.openCustomSectionIds.filter((id): id is string => typeof id === 'string'))
-        )
-      : [];
-    return { openSections, openCustomSectionIds };
-  }
-
   const [activeWorkspace, setActiveWorkspace] = useState<WorkspaceTab>('deck');
   const [openState, setOpenState] = useState<PersistedOpenSections>(loadPersistedOpenSections);
   const [expandOriginsInAll, setExpandOriginsInAll] = useState(false);
@@ -133,9 +143,8 @@ function AppShell({
   const [backupOpen, setBackupOpen] = useState(false);
   const [idModalMode, setIdModalMode] = useState<'list' | 'editor' | null>(null);
   const [filters, setFilters] = useState<CompendiumFilters>(() => {
-    const initial = loadPersistedOpenSections().openSections;
-    const hasPerks = initial.includes('perks');
-    const hasDrawbacks = initial.includes('drawbacks');
+    const hasPerks = openState.openSections.includes('perks');
+    const hasDrawbacks = openState.openSections.includes('drawbacks');
     return {
       searchQuery: '',
       selectedTag: 'All',
@@ -151,8 +160,11 @@ function AppShell({
   }, [openState]);
 
   const { openSections, openCustomSectionIds } = openState;
-  const openSectionSet = new Set(openSections);
-  const isAllOpen = ALL_BUILTIN_SECTIONS.every((id) => openSectionSet.has(id));
+  const openSectionSet = useMemo(() => new Set(openSections), [openSections]);
+  const isAllOpen = useMemo(
+    () => ALL_BUILTIN_SECTIONS.every((id) => openSectionSet.has(id)),
+    [openSectionSet]
+  );
   const perksOpen = openSectionSet.has('perks');
   const drawbacksOpen = openSectionSet.has('drawbacks');
   const compendiumOpen = perksOpen || drawbacksOpen;
@@ -268,7 +280,7 @@ function AppShell({
         canRedo={canRedo}
       />
 
-      {activeWorkspace === 'deck' && !hideHeroBanner && (
+      {activeWorkspace === 'deck' && showHeroBanner && (
         <HeroSection
           characterName={buildState.characterName}
           startingBudget={buildState.startingBudget}
@@ -279,6 +291,7 @@ function AppShell({
               ? `${activeDifficulty.title} · ${metrics.drawbackMultiplier}×`
               : 'Custom Pool'
           }
+          franchiseCount={liveFranchises.length}
           onChangeCharacterName={handlers.handleChangeCharacterName}
           onChangeBudget={handlers.handleChangeBudget}
           onNavigateCharacter={() => ensureSectionOpen('character')}
@@ -340,7 +353,13 @@ function AppShell({
             }`}
           >
             {activeWorkspace === 'deck' && (
-              <>
+              <Suspense
+                fallback={
+                  <div className="rounded-md border border-[#856414]/60 bg-[#060910] p-8 text-center text-xs text-[#CBD5E1]">
+                    Loading section...
+                  </div>
+                }
+              >
                 <SectionsHub
                   openSections={openSections}
                   openCustomSectionIds={openCustomSectionIds}
@@ -657,7 +676,7 @@ function AppShell({
                     </p>
                   </div>
                 )}
-              </>
+              </Suspense>
             )}
 
             {activeWorkspace === 'forge' && (
@@ -687,21 +706,29 @@ function AppShell({
             )}
 
             {activeWorkspace === 'summary' && (
-              <BuildSummaryView
-                state={buildState}
-                groups={liveGroups}
-                franchises={liveFranchises}
-                metrics={metrics}
-                onRemoveOption={handlers.handleToggleOption}
-                onRemovePower={handlers.handleTogglePower}
-                onRemoveSettingModifier={handlers.handleToggleSettingModifier}
-                onRemoveSectionEntry={handlers.handleToggleSectionEntry}
-                onClearPowersOrigin={handlers.handleClearPowersOrigin}
-                onClearOrigin={(originId) => handlers.handleSelectOrigin(originId ?? null)}
-                onClearScenario={() => handlers.handleSelectScenario(null)}
-                onOpenExport={() => setExportOpen(true)}
-                onNavigateSection={ensureSectionOpen}
-              />
+              <Suspense
+                fallback={
+                  <div className="rounded-md border border-[#856414]/60 bg-[#060910] p-8 text-center text-xs text-[#CBD5E1]">
+                    Loading Build Summary...
+                  </div>
+                }
+              >
+                <BuildSummaryView
+                  state={buildState}
+                  groups={liveGroups}
+                  franchises={liveFranchises}
+                  metrics={metrics}
+                  onRemoveOption={handlers.handleToggleOption}
+                  onRemovePower={handlers.handleTogglePower}
+                  onRemoveSettingModifier={handlers.handleToggleSettingModifier}
+                  onRemoveSectionEntry={handlers.handleToggleSectionEntry}
+                  onClearPowersOrigin={handlers.handleClearPowersOrigin}
+                  onClearOrigin={(originId) => handlers.handleSelectOrigin(originId ?? null)}
+                  onClearScenario={() => handlers.handleSelectScenario(null)}
+                  onOpenExport={() => setExportOpen(true)}
+                  onNavigateSection={ensureSectionOpen}
+                />
+              </Suspense>
             )}
           </div>
 

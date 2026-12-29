@@ -1,5 +1,5 @@
 import React, { useDeferredValue, useMemo, useState } from 'react';
-import { Plus, RotateCcw, Search } from 'lucide-react';
+import { RotateCcw, Search } from 'lucide-react';
 import type {
   BuildState,
   CyoaGroup,
@@ -61,22 +61,19 @@ import { CategoryMatrixHeader } from './catalog/CategoryMatrixHeader';
 import { PowerOptionCard } from './catalog/PowerOptionCard';
 import { CustomSectionEntryCard } from './CustomSectionEntryCard';
 import { OptionCard } from './OptionCard';
-import { InlineEditField } from './InlineEditField';
 import { InsertSectionStrip } from './InsertSectionStrip';
 import { ReorderableCardGrid, type CrossGridDropPayload } from './ReorderableCardGrid';
 import { QuickAddChoiceModal, type QuickAddDraft } from './QuickAddChoiceModal';
 import { QuickAddSectionModal, type QuickAddSectionDraft } from './QuickAddSectionModal';
-import { useUiPreferences } from './UiPreferences';
+import { useLayoutPreferences } from './UiPreferences';
 import {
   LockStateFilterBar,
   matchesLockStateFilter,
   type LockStateFilter,
 } from './LockStateFilterBar';
-
-function isInteractiveChild(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return Boolean(target.closest('input, textarea, select, button'));
-}
+import { OopSectionsMatrix } from './powers/OopSectionsMatrix';
+import { PowerDomainHeader } from './powers/PowerDomainHeader';
+import type { UnifiedCategoryMeta } from './powers/powerTypes';
 
 interface PowersViewProps {
   groups: CyoaGroup[];
@@ -99,13 +96,6 @@ interface PowersViewProps {
   onNotice?: (message: string) => void;
 }
 
-interface UnifiedCategoryMeta {
-  id: string;
-  description: string;
-  defaultTitle?: string;
-  isCustom?: boolean;
-}
-
 export const PowersView: React.FC<PowersViewProps> = ({
   groups,
   franchises,
@@ -126,7 +116,7 @@ export const PowersView: React.FC<PowersViewProps> = ({
   onMoveCustomOptionsToGroup,
   onNotice,
 }) => {
-  const { showQuickAdd } = useUiPreferences();
+  const { showQuickAdd } = useLayoutPreferences();
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [selectedOopSection, setSelectedOopSection] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -277,10 +267,7 @@ export const PowersView: React.FC<PowersViewProps> = ({
     for (const p of livePowerOptions) {
       const overridden = applyPowerOverride(p, state.entryOverrides);
       const parsed = parseCatalogToken(catalogContainers[p.id]);
-      if (parsed?.surface === 'compendium') {
-        // Moved out into Compendium; omit from PowersView.
-        continue;
-      }
+      if (parsed?.surface === 'compendium') continue;
       if (parsed?.surface === 'oop' && validOopSectionIds.has(parsed.containerId)) {
         result.push({ ...overridden, category: 'Objects of Power' });
         continue;
@@ -413,26 +400,24 @@ export const PowersView: React.FC<PowersViewProps> = ({
   );
 
   const getPowerCatMeta = (cat: UnifiedCategoryMeta) => {
-    const defaultTitle = cat.defaultTitle ?? cat.id;
     const key = powerCategoryOverrideKey(cat.id);
     return {
       key,
       resolved: resolveSectionHeader(state.entryOverrides, key, {
         eyebrow: '',
-        title: defaultTitle,
+        title: cat.defaultTitle ?? cat.id,
         subtitle: cat.description,
       }),
     };
   };
 
   const getOopSecMeta = (sec: UnifiedCategoryMeta) => {
-    const defaultTitle = sec.defaultTitle ?? sec.id;
     const key = oopSectionOverrideKey(sec.id);
     return {
       key,
       resolved: resolveSectionHeader(state.entryOverrides, key, {
         eyebrow: '',
-        title: defaultTitle,
+        title: sec.defaultTitle ?? sec.id,
         subtitle: sec.description,
       }),
     };
@@ -685,38 +670,18 @@ export const PowersView: React.FC<PowersViewProps> = ({
     if (quickAddSection.scope === 'oop') {
       const id = makeCustomSectionId('custom-oop-sec');
       const description = draft.subtitle || 'Custom Objects of Power section.';
-      const nextList = addCustomSection('oop', {
-        id,
-        title: draft.title,
-        description,
-        isCustom: true,
-      });
+      const nextList = addCustomSection('oop', { id, title: draft.title, description, isCustom: true });
       setCustomOopSecs(nextList);
       onUpdateOverride(oopSectionOverrideKey(id), { title: draft.title, description });
-      insertCardIdAt(
-        SECTION_ORDER_KEYS.oop,
-        allOopSections.map((s) => s.id),
-        id,
-        quickAddSection.index
-      );
+      insertCardIdAt(SECTION_ORDER_KEYS.oop, allOopSections.map((s) => s.id), id, quickAddSection.index);
       setSelectedOopSection(id);
     } else {
       const id = makeCustomSectionId('custom-pwr-cat');
       const description = draft.subtitle || 'Custom power domain section.';
-      const nextList = addCustomSection('powers', {
-        id,
-        title: draft.title,
-        description,
-        isCustom: true,
-      });
+      const nextList = addCustomSection('powers', { id, title: draft.title, description, isCustom: true });
       setCustomPowerCats(nextList);
       onUpdateOverride(powerCategoryOverrideKey(id), { title: draft.title, description });
-      insertCardIdAt(
-        SECTION_ORDER_KEYS.powers,
-        allPowerCategories.map((c) => c.id),
-        id,
-        quickAddSection.index
-      );
+      insertCardIdAt(SECTION_ORDER_KEYS.powers, allPowerCategories.map((c) => c.id), id, quickAddSection.index);
       setSelectedCategory(id);
     }
     setQuickAddSection(null);
@@ -856,7 +821,6 @@ export const PowersView: React.FC<PowersViewProps> = ({
 
   return (
     <div className="space-y-8">
-      {/* Powers Sub-Navigation Matrix matching gold-on-obsidian reference */}
       <section className="rounded-md border border-[#CA8A04] bg-[#060910] p-6">
         <CatalogSectionHeader
           headerKey={powersHeaderKey}
@@ -946,7 +910,6 @@ export const PowersView: React.FC<PowersViewProps> = ({
         />
       </section>
 
-      {/* Powers Grid */}
       {groupedPowers.length === 0 ? (
         <div className="rounded-md border border-[#856414] bg-[#060910] p-10 text-center">
           <h3 className="font-display text-2xl font-semibold text-[#FACC15]">
@@ -967,204 +930,50 @@ export const PowersView: React.FC<PowersViewProps> = ({
           {groupedPowers.map(({ category, items, customMatches, movedOptions }) => {
             const { key: catKey, resolved: catResolved } = getPowerCatMeta(category);
             const fullCatIdx = allPowerCategories.findIndex((c) => c.id === category.id);
-            const isOopDomain = category.id === 'Objects of Power';
+            const totalInCategory = items.length + customMatches.length + movedOptions.length;
 
-            if (isOopDomain) {
-              const oopItems = items;
-              const oopCustomItems = customMatches;
+            if (category.id === 'Objects of Power') {
               const visibleOopSections = allOopSections.filter(
                 (sec) => selectedOopSection === 'ALL' || sec.id === selectedOopSection
               );
-              const oopDomainTotal = oopItems.length + oopCustomItems.length + movedOptions.length;
 
               return (
                 <React.Fragment key={category.id}>
                   <section className="space-y-6">
-                    {/* Objects of Power Domain Header */}
-                    <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#856414]/60 pb-2.5">
-                      <div className="min-w-0 flex-1">
-                        <h3 className="font-display text-2xl font-semibold text-[#FACC15]">
-                          <InlineEditField
-                            testId={`edit-power-cat-title-${category.id}`}
-                            editScope="section"
-                            value={catResolved.title}
-                            fieldLabel="Power Domain Title"
-                            mode="text"
-                            inputClassName="font-display text-xl font-semibold text-[#FACC15]"
-                            onCommit={(nextVal) => onUpdateOverride(catKey, { title: nextVal })}
-                          />
-                        </h3>
-                        <div className="mt-0.5 text-sm text-[#CBD5E1]">
-                          <InlineEditField
-                            testId={`edit-power-cat-desc-${category.id}`}
-                            editScope="section"
-                            value={catResolved.subtitle}
-                            fieldLabel="Power Domain Description"
-                            mode="textarea"
-                            allowEmpty
-                            block
-                            onCommit={(nextVal) =>
-                              onUpdateOverride(catKey, { description: nextVal })
-                            }
-                          />
-                        </div>
-                      </div>
-                      <span className="font-mono text-xs text-[#CA8A04]">
-                        {oopDomainTotal} {oopDomainTotal === 1 ? 'object' : 'objects'}
-                      </span>
-                    </div>
+                    <PowerDomainHeader
+                      id={category.id}
+                      titleTestId={`edit-power-cat-title-${category.id}`}
+                      descTestId={`edit-power-cat-desc-${category.id}`}
+                      overrideKey={catKey}
+                      title={catResolved.title}
+                      subtitle={catResolved.subtitle}
+                      countLabel={`${totalInCategory} ${totalInCategory === 1 ? 'object' : 'objects'}`}
+                      fieldLabelPrefix="Power Domain"
+                      onUpdateOverride={onUpdateOverride}
+                    />
 
-                    {/* Screenshot-matched Objects of Power Sections Matrix */}
-                    <div
-                      data-testid="oop-sections-panel"
-                      className="space-y-3 rounded-md border border-[#CA8A04]/80 bg-black p-4"
-                    >
-                      <h4 className="font-display text-center text-2xl font-semibold text-[#EAB308]">
-                        <InlineEditField
-                          testId="edit-oop-sections-heading"
-                          editScope="section"
-                          value={oopHeader.title}
-                          fieldLabel="Objects of Power Sections Heading"
-                          mode="text"
-                          inputClassName="font-display text-center text-lg font-semibold text-[#FACC15]"
-                          onCommit={(nextVal) =>
-                            onUpdateOverride(oopHeaderKey, { title: nextVal })
-                          }
-                        />
-                      </h4>
+                    <OopSectionsMatrix
+                      oopHeaderKey={oopHeaderKey}
+                      oopHeader={oopHeader}
+                      sections={allOopSections}
+                      selectedOopSection={selectedOopSection}
+                      showQuickAdd={showQuickAdd}
+                      getSectionMeta={getOopSecMeta}
+                      getSectionCount={(secId) =>
+                        items.filter(
+                          (p) => getOopSectionForItem(p.id, p.title, p.description) === secId
+                        ).length +
+                        customMatches.filter(
+                          (e) =>
+                            getOopSectionForItem(e.id, e.title, e.description, e.category) === secId
+                        ).length +
+                        (movedOptionsByToken.get(formatOopToken(secId))?.length ?? 0)
+                      }
+                      onSelectSection={setSelectedOopSection}
+                      onUpdateOverride={onUpdateOverride}
+                      onQuickAddSection={(index) => setQuickAddSection({ scope: 'oop', index })}
+                    />
 
-                      <div
-                        role="button"
-                        tabIndex={0}
-                        onClick={(e) => {
-                          if (isInteractiveChild(e.target)) return;
-                          setSelectedOopSection('ALL');
-                        }}
-                        onKeyDown={(e) => {
-                          if (isInteractiveChild(e.target)) return;
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            setSelectedOopSection('ALL');
-                          }
-                        }}
-                        aria-pressed={selectedOopSection === 'ALL'}
-                        data-testid="oop-open-all"
-                        className={`w-full cursor-pointer rounded-md border px-4 py-2.5 text-center font-display text-xl font-semibold tracking-wide transition-colors ${
-                          selectedOopSection === 'ALL'
-                            ? 'border-[#FACC15] bg-[#1B2B5C] text-[#FACC15]'
-                            : 'border-[#CA8A04] bg-[#0B0F14] text-[#EAB308] hover:border-[#FACC15] hover:bg-[#111827]'
-                        }`}
-                      >
-                        <InlineEditField
-                          testId="edit-oop-open-all"
-                          editScope="section"
-                          value={oopHeader.eyebrow}
-                          fieldLabel="Open All Button Label"
-                          mode="text"
-                          inputClassName="font-display text-center text-base font-semibold text-[#FACC15]"
-                          onCommit={(nextVal) =>
-                            onUpdateOverride(oopHeaderKey, { universe: nextVal })
-                          }
-                        />
-                      </div>
-
-                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                        {allOopSections.map((sec, idx) => {
-                          const { key: secKey, resolved: secResolved } = getOopSecMeta(sec);
-                          const isSelected = selectedOopSection === sec.id;
-                          const secCount =
-                            oopItems.filter(
-                              (p) => getOopSectionForItem(p.id, p.title, p.description) === sec.id
-                            ).length +
-                            oopCustomItems.filter(
-                              (e) =>
-                                getOopSectionForItem(e.id, e.title, e.description, e.category) ===
-                                sec.id
-                            ).length +
-                            (movedOptionsByToken.get(formatOopToken(sec.id))?.length ?? 0);
-
-                          return (
-                            <div key={sec.id} className="group/oop relative flex">
-                              <div
-                                role="button"
-                                tabIndex={0}
-                                onClick={(e) => {
-                                  if (isInteractiveChild(e.target)) return;
-                                  setSelectedOopSection(sec.id);
-                                }}
-                                onKeyDown={(e) => {
-                                  if (isInteractiveChild(e.target)) return;
-                                  if (e.key === 'Enter' || e.key === ' ') {
-                                    e.preventDefault();
-                                    setSelectedOopSection(sec.id);
-                                  }
-                                }}
-                                aria-pressed={isSelected}
-                                data-testid={`oop-section-btn-${sec.id}`}
-                                className={`flex min-h-[60px] w-full cursor-pointer flex-col items-center justify-center rounded-md border px-3 py-2.5 text-center transition-colors ${
-                                  isSelected
-                                    ? 'border-[#FACC15] bg-[#1B2B5C] text-[#FACC15]'
-                                    : 'border-[#CA8A04] bg-[#111317] text-[#EAB308] hover:border-[#FACC15] hover:bg-[#1A1F28]'
-                                }`}
-                              >
-                                <span className="font-display text-lg font-medium leading-snug">
-                                  <InlineEditField
-                                    testId={`edit-oop-btn-${sec.id}`}
-                                    editScope="section"
-                                    value={secResolved.title}
-                                    fieldLabel="Objects of Power Section Title"
-                                    mode="text"
-                                    inputClassName="font-display text-center text-sm font-semibold text-[#FACC15]"
-                                    onCommit={(nextVal) =>
-                                      onUpdateOverride(secKey, { title: nextVal })
-                                    }
-                                  />
-                                </span>
-                                {secCount > 0 && (
-                                  <span className="font-mono mt-0.5 text-[10px] text-[#CA8A04]">
-                                    ({secCount})
-                                  </span>
-                                )}
-                              </div>
-
-                              {showQuickAdd && (
-                                <div className="absolute inset-y-0 -right-2.5 z-20 flex w-5 items-center justify-end opacity-0 transition-opacity hover:opacity-100 focus-within:opacity-100">
-                                  <button
-                                    type="button"
-                                    aria-label={`Insert an Objects of Power section after ${secResolved.title}`}
-                                    title="Insert section here"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setQuickAddSection({ scope: 'oop', index: idx + 1 });
-                                    }}
-                                    className="flex h-6 w-6 items-center justify-center rounded-full border border-[#FACC15] bg-[#060910] text-[#FACC15] shadow-lg hover:bg-[#1B2B5C]"
-                                  >
-                                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                                  </button>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      {showQuickAdd && (
-                        <div className="flex justify-center pt-1">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setQuickAddSection({ scope: 'oop', index: allOopSections.length })
-                            }
-                            className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#856414] px-3 py-1 text-[11px] font-medium text-[#CA8A04] hover:border-[#FACC15] hover:text-[#FACC15]"
-                          >
-                            <Plus className="h-3 w-3" aria-hidden="true" />
-                            <span>Insert section here</span>
-                          </button>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Rendered Objects of Power Sub-Sections */}
                     <div className="space-y-4">
                       <InsertSectionStrip
                         ariaLabel="Insert an Objects of Power section at the start"
@@ -1174,10 +983,10 @@ export const PowersView: React.FC<PowersViewProps> = ({
                       {visibleOopSections.map((sec) => {
                         const { key: secKey, resolved: secResolved } = getOopSecMeta(sec);
                         const fullSecIdx = allOopSections.findIndex((s) => s.id === sec.id);
-                        const secBuiltIn = oopItems.filter(
+                        const secBuiltIn = items.filter(
                           (p) => getOopSectionForItem(p.id, p.title, p.description) === sec.id
                         );
-                        const secCustom = oopCustomItems.filter(
+                        const secCustom = customMatches.filter(
                           (e) =>
                             getOopSectionForItem(e.id, e.title, e.description, e.category) ===
                             sec.id
@@ -1191,51 +1000,20 @@ export const PowersView: React.FC<PowersViewProps> = ({
                               data-testid={`oop-section-panel-${sec.id}`}
                               className="space-y-3 rounded-md border border-[#856414]/60 bg-[#060910] p-4"
                             >
-                              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#856414]/40 pb-2">
-                                <div className="min-w-0 flex-1">
-                                  <h4 className="font-display text-xl font-semibold text-[#FACC15]">
-                                    <InlineEditField
-                                      testId={`edit-oop-title-${sec.id}`}
-                                      editScope="section"
-                                      value={secResolved.title}
-                                      fieldLabel="Objects of Power Section Title"
-                                      mode="text"
-                                      inputClassName="font-display text-lg font-semibold text-[#FACC15]"
-                                      onCommit={(nextVal) =>
-                                        onUpdateOverride(secKey, { title: nextVal })
-                                      }
-                                    />
-                                  </h4>
-                                  <div className="mt-0.5 text-xs text-[#CBD5E1]">
-                                    <InlineEditField
-                                      testId={`edit-oop-desc-${sec.id}`}
-                                      editScope="section"
-                                      value={secResolved.subtitle}
-                                      fieldLabel="Objects of Power Section Description"
-                                      mode="textarea"
-                                      allowEmpty
-                                      block
-                                      onCommit={(nextVal) =>
-                                        onUpdateOverride(secKey, { description: nextVal })
-                                      }
-                                    />
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <span className="font-mono text-xs text-[#CA8A04]">
-                                    {secTotal} {secTotal === 1 ? 'item' : 'items'}
-                                  </span>
-                                  {sec.isCustom && (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleDeleteCustomSection('oop', sec.id)}
-                                      className="rounded border border-[#856414] px-2 py-0.5 text-[10px] font-medium text-[#CBD5E1] hover:border-[#FB923C] hover:text-[#FB923C]"
-                                    >
-                                      Remove Section
-                                    </button>
-                                  )}
-                                </div>
-                              </div>
+                              <PowerDomainHeader
+                                id={sec.id}
+                                titleTestId={`edit-oop-title-${sec.id}`}
+                                descTestId={`edit-oop-desc-${sec.id}`}
+                                overrideKey={secKey}
+                                title={secResolved.title}
+                                subtitle={secResolved.subtitle}
+                                countLabel={`${secTotal} ${secTotal === 1 ? 'item' : 'items'}`}
+                                headingLevel="h4"
+                                fieldLabelPrefix="Objects of Power Section"
+                                isCustom={sec.isCustom}
+                                onUpdateOverride={onUpdateOverride}
+                                onRemoveSection={() => handleDeleteCustomSection('oop', sec.id)}
+                              />
 
                               <ReorderableCardGrid
                                 orderKey={formatOopToken(sec.id)}
@@ -1288,52 +1066,19 @@ export const PowersView: React.FC<PowersViewProps> = ({
             return (
               <React.Fragment key={category.id}>
                 <section className="space-y-4">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#856414]/60 pb-2.5">
-                    <div className="min-w-0 flex-1">
-                      <h3 className="font-display text-2xl font-semibold text-[#FACC15]">
-                        <InlineEditField
-                          testId={`edit-power-cat-title-${category.id}`}
-                          editScope="section"
-                          value={catResolved.title}
-                          fieldLabel="Power Domain Title"
-                          mode="text"
-                          inputClassName="font-display text-xl font-semibold text-[#FACC15]"
-                          onCommit={(nextVal) => onUpdateOverride(catKey, { title: nextVal })}
-                        />
-                      </h3>
-                      <div className="mt-0.5 text-sm text-[#CBD5E1]">
-                        <InlineEditField
-                          testId={`edit-power-cat-desc-${category.id}`}
-                          editScope="section"
-                          value={catResolved.subtitle}
-                          fieldLabel="Power Domain Description"
-                          mode="textarea"
-                          allowEmpty
-                          block
-                          onCommit={(nextVal) =>
-                            onUpdateOverride(catKey, { description: nextVal })
-                          }
-                        />
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs text-[#CA8A04]">
-                        {items.length + customMatches.length + movedOptions.length}{' '}
-                        {items.length + customMatches.length + movedOptions.length === 1
-                          ? 'power'
-                          : 'powers'}
-                      </span>
-                      {category.isCustom && (
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteCustomSection('powers', category.id)}
-                          className="rounded border border-[#856414] px-2 py-0.5 text-[10px] font-medium text-[#CBD5E1] hover:border-[#FB923C] hover:text-[#FB923C]"
-                        >
-                          Remove Section
-                        </button>
-                      )}
-                    </div>
-                  </div>
+                  <PowerDomainHeader
+                    id={category.id}
+                    titleTestId={`edit-power-cat-title-${category.id}`}
+                    descTestId={`edit-power-cat-desc-${category.id}`}
+                    overrideKey={catKey}
+                    title={catResolved.title}
+                    subtitle={catResolved.subtitle}
+                    countLabel={`${totalInCategory} ${totalInCategory === 1 ? 'power' : 'powers'}`}
+                    fieldLabelPrefix="Power Domain"
+                    isCustom={category.isCustom}
+                    onUpdateOverride={onUpdateOverride}
+                    onRemoveSection={() => handleDeleteCustomSection('powers', category.id)}
+                  />
 
                   <ReorderableCardGrid
                     orderKey={formatPowerToken(category.id)}
@@ -1398,9 +1143,7 @@ export const PowersView: React.FC<PowersViewProps> = ({
             : ''
         }
         titlePlaceholder={
-          quickAddSection?.scope === 'oop'
-            ? 'e.g., Relic Weapons'
-            : 'e.g., Elemental Powers'
+          quickAddSection?.scope === 'oop' ? 'e.g., Relic Weapons' : 'e.g., Elemental Powers'
         }
         subtitlePlaceholder="Describe what belongs in this section..."
         onClose={() => setQuickAddSection(null)}

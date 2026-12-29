@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [react() as any],
   test: {
     environment: 'jsdom',
+    pool: 'threads',
     include: ['src/**/*.test.{ts,tsx}'],
     exclude: [
       'src/utils/cyoaEngine.test.ts',
@@ -14,5 +15,24 @@ export default defineConfig({
     ],
     globals: true,
     testTimeout: 15000,
+    coverage: {
+      provider: 'v8',
+      reporter: ['text-summary', 'html'],
+      include: [
+        'src/utils/engine/**',
+        'src/utils/prereqLogic.ts',
+        'src/utils/persistedEditsSchema.ts',
+        'src/utils/serialization.ts',
+        'src/utils/backup/**',
+        'src/utils/backupEngine.ts',
+      ],
+      exclude: ['src/**/*.test.{ts,tsx}'],
+      thresholds: {
+        lines: 50,
+        functions: 50,
+        branches: 40,
+        statements: 50,
+      },
+    },
   },
 });

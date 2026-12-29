@@ -1,5 +1,4 @@
 import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight } from 'lucide-react';
 import type {
   BuildState,
   CyoaGroup,
@@ -41,14 +40,13 @@ import {
 import { matchesSearchFields } from '../utils/filterSelectors';
 import {
   chapterOverrideKey,
-  compendiumModuleOverrideKey,
   groupOverrideKey,
   makeCustomSectionId,
   resolveSectionHeader,
   SECTION_ORDER_KEYS,
   sectionOverrideKey,
 } from '../utils/sectionLayout';
-import { readRaw, readJson, StorageKeys, writeJson, writeRaw } from '../utils/storage';
+import { StorageKeys, writeRaw } from '../utils/storage';
 import { useWorkerFilterGroups } from '../utils/useWorkerFilterGroups';
 import { useCatalogSelectionContext } from '../hooks/useCatalogSelectors';
 import { usePersistedSectionOrder } from '../hooks/usePersistedSectionOrder';
@@ -56,6 +54,15 @@ import { useVirtualizedSlice } from '../hooks/useVirtualizedSlice';
 import { CompendiumFilterBar, type CompendiumLayout } from './catalog/CompendiumFilterBar';
 import { CompendiumFolderLayout, LazyMount } from './catalog/CompendiumFolderLayout';
 import { PowerOptionCard } from './catalog/PowerOptionCard';
+import {
+  COMPENDIUM_ALL_TAGS,
+  COMPENDIUM_CHAPTERS,
+  loadCompendiumLayout,
+  loadFolderState,
+  saveFolderState,
+} from './compendium/compendiumStorage';
+import { CompendiumModuleBar } from './compendium/CompendiumModuleBar';
+import { CompendiumGroupHeader } from './compendium/CompendiumGroupHeader';
 import { InlineEditField } from './InlineEditField';
 import { InsertSectionStrip } from './InsertSectionStrip';
 import { OptionCard } from './OptionCard';
@@ -90,55 +97,6 @@ interface CompendiumViewProps {
   onNotice?: (message: string) => void;
 }
 
-const ALL_TAGS: (CyoaTag | 'All')[] = [
-  'All',
-  'Mental',
-  'Physical',
-  'Wardrobe',
-  'Enemy',
-  'Movement',
-  'Social',
-  'Behaviour',
-  'Species',
-  'Power',
-  'Device',
-  'System',
-  'Meta Perk',
-];
-
-const CHAPTERS: (CyoaGroup['chapter'] | 'All')[] = [
-  'All',
-  'Mind & Psyche',
-  'Form & Species',
-  'Wardrobe & Restraint',
-  'Fate & Systems',
-  'Drawbacks Meta',
-];
-
-function loadLayout(): CompendiumLayout {
-  return readRaw(StorageKeys.COMPENDIUM_LAYOUT) === 'folders' ? 'folders' : 'list';
-}
-
-function loadFolderState(): Record<string, boolean> {
-  const parsed = readJson(StorageKeys.FOLDER_STATE);
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
-  const state: Record<string, boolean> = {};
-  for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
-    if (typeof value === 'boolean') state[key] = value;
-  }
-  return state;
-}
-
-function saveFolderState(state: Record<string, boolean>): void {
-  // Storage failures are reported centrally by the storage module.
-  writeJson(StorageKeys.FOLDER_STATE, state);
-}
-
-function isInteractiveChild(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return Boolean(target.closest('input, textarea, select, button'));
-}
-
 export const CompendiumView: React.FC<CompendiumViewProps> = ({
   groups,
   franchises,
@@ -170,7 +128,7 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
     defaultChapter: CyoaGroup['chapter'];
   } | null>(null);
   const [groupOrder] = usePersistedSectionOrder(SECTION_ORDER_KEYS.compendium);
-  const [layout, setLayout] = useState<CompendiumLayout>(loadLayout);
+  const [layout, setLayout] = useState<CompendiumLayout>(loadCompendiumLayout);
   const [folderState, setFolderState] = useState<Record<string, boolean>>(loadFolderState);
   const catalogContainers = useCatalogContainers();
 
@@ -349,6 +307,7 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
     state.selectedSettingModifierIds,
     state.selectedScenarioId,
     state.customSectionEntries,
+    state.deletedIds,
     optionIndex,
     activeOrigin,
     entryIds,
@@ -371,8 +330,7 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
     [filters, deferredSearchQuery]
   );
 
-  // Filtering (including search matching) runs off the main thread when a
-  // worker is available, keeping typing smooth as the catalog grows.
+  // Filtering runs off the main thread when a worker is available.
   const rawVisibleGroups = useWorkerFilterGroups(allGroups, state, franchises, deferredFilters);
   const visibleGroups = useMemo(() => {
     const seenIds = new Set(rawVisibleGroups.map((g) => g.id));
@@ -475,7 +433,6 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
       return;
     }
 
-    // Fallback when a drop lands targeting a Powers/OOP key.
     removeCardIdsFromOrder(sourceOrderKey, movingIds);
     insertCardIdsAt(targetOrderKey, [], movingIds, insertAt);
     const customOptIds = movingIds.filter((id) => customOptionIdSet.has(id));
@@ -567,20 +524,15 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
     setQuickAddSection(null);
   };
 
-  const openInsertSectionBefore = (groupId: string, fallbackChapter: CyoaGroup['chapter']) => {
+  const openInsertSection = (
+    groupId: string,
+    fallbackChapter: CyoaGroup['chapter'],
+    offset: 0 | 1
+  ) => {
     const orderedAll = mergeCardOrder(allGroups, groupOrder);
     const idx = orderedAll.findIndex((g) => g.id === groupId);
     setQuickAddSection({
-      index: idx === -1 ? orderedAll.length : idx,
-      defaultChapter: fallbackChapter,
-    });
-  };
-
-  const openInsertSectionAfter = (groupId: string, fallbackChapter: CyoaGroup['chapter']) => {
-    const orderedAll = mergeCardOrder(allGroups, groupOrder);
-    const idx = orderedAll.findIndex((g) => g.id === groupId);
-    setQuickAddSection({
-      index: idx === -1 ? orderedAll.length : idx + 1,
+      index: idx === -1 ? orderedAll.length : idx + offset,
       defaultChapter: fallbackChapter,
     });
   };
@@ -678,74 +630,15 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
     return (
       <>
         {!hideHeader && (
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#856414]/60 pb-3">
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium uppercase tracking-widest text-[#CA8A04]">
-                <InlineEditField
-                  testId={`edit-group-eyebrow-${group.id}`}
-                  editScope="chapter"
-                  value={grpResolved.eyebrow}
-                  fieldLabel="Chapter Label"
-                  mode="text"
-                  allowEmpty
-                  onCommit={(nextVal) => onUpdateOverride(grpKey, { universe: nextVal })}
-                />
-              </p>
-              <h2
-                id={`heading-${group.id}`}
-                className="font-display mt-1 text-3xl font-semibold text-[#FACC15]"
-              >
-                <span className="mr-1.5">{group.number}.</span>
-                <InlineEditField
-                  testId={`edit-group-title-${group.id}`}
-                  editScope="chapter"
-                  value={grpResolved.title}
-                  fieldLabel="Chapter Title"
-                  mode="text"
-                  inputClassName="font-display text-xl font-semibold text-[#FACC15]"
-                  onCommit={(nextVal) => onUpdateOverride(grpKey, { title: nextVal })}
-                />
-              </h2>
-              <div className="mt-1 text-sm text-[#CBD5E1]">
-                <InlineEditField
-                  testId={`edit-group-subtitle-${group.id}`}
-                  editScope="chapter"
-                  value={grpResolved.subtitle}
-                  fieldLabel="Chapter Subtitle"
-                  mode="textarea"
-                  allowEmpty
-                  block
-                  onCommit={(nextVal) => onUpdateOverride(grpKey, { description: nextVal })}
-                />
-              </div>
-            </div>
-            <div className="flex shrink-0 items-center gap-3 self-center">
-              <span className="font-mono text-xs text-[#CA8A04]">
-                {totalCount} {totalCount === 1 ? 'entry' : 'entries'}
-              </span>
-              <button
-                type="button"
-                data-testid={`toggle-chapter-${group.id}`}
-                aria-expanded={isChapterOpen}
-                aria-controls={`chapter-body-${group.id}`}
-                aria-label={`${isChapterOpen ? 'Collapse' : 'Expand'} chapter ${group.number}. ${grpResolved.title}`}
-                onClick={() => toggleFolder(chapterToggleKey, true)}
-                className="inline-flex items-center gap-1.5 rounded border border-[#856414] bg-black px-2.5 py-1 text-xs font-medium text-[#EAB308] transition-colors hover:border-[#FACC15] hover:bg-[#1B2B5C] hover:text-[#FACC15] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
-              >
-                {isChapterOpen ? (
-                  <>
-                    <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Hide</span>
-                  </>
-                ) : (
-                  <>
-                    <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Open</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
+          <CompendiumGroupHeader
+            group={group}
+            groupOverrideKey={grpKey}
+            resolved={grpResolved}
+            totalCount={totalCount}
+            isOpen={isChapterOpen}
+            onToggleOpen={() => toggleFolder(chapterToggleKey, true)}
+            onUpdateOverride={onUpdateOverride}
+          />
         )}
 
         {hideHeader ? (
@@ -759,16 +652,13 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
     );
   };
 
+  const headingSectionId = headingOverride?.sectionId ?? filters.polarityFilter;
   const resolvedHeading = headingOverride
-    ? resolveSectionHeader(
-        state.entryOverrides,
-        sectionOverrideKey(headingOverride.sectionId ?? filters.polarityFilter),
-        {
-          eyebrow: headingOverride.eyebrow,
-          title: headingOverride.title,
-          subtitle: headingOverride.subtitle,
-        }
-      )
+    ? resolveSectionHeader(state.entryOverrides, sectionOverrideKey(headingSectionId), {
+        eyebrow: headingOverride.eyebrow,
+        title: headingOverride.title,
+        subtitle: headingOverride.subtitle,
+      })
     : null;
 
   return (
@@ -777,37 +667,33 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
         <div className="rounded-md border border-[#CA8A04] bg-[#060910] p-5">
           <p className="text-xs font-medium uppercase tracking-widest text-[#CA8A04]">
             <InlineEditField
-              testId={`edit-section-eyebrow-${headingOverride.sectionId ?? filters.polarityFilter}`}
+              testId={`edit-section-eyebrow-${headingSectionId}`}
               editScope="section"
               value={resolvedHeading.eyebrow}
               fieldLabel="Section Eyebrow"
               mode="text"
               allowEmpty
               onCommit={(nextVal) =>
-                onUpdateOverride(sectionOverrideKey(headingOverride.sectionId ?? filters.polarityFilter), {
-                  universe: nextVal,
-                })
+                onUpdateOverride(sectionOverrideKey(headingSectionId), { universe: nextVal })
               }
             />
           </p>
           <h2 className="font-display mt-1 text-3xl font-semibold text-[#FACC15]">
             <InlineEditField
-              testId={`edit-panel-title-${headingOverride.sectionId ?? filters.polarityFilter}`}
+              testId={`edit-panel-title-${headingSectionId}`}
               editScope="section"
               value={resolvedHeading.title}
               fieldLabel="Section Title"
               mode="text"
               inputClassName="font-display text-xl font-semibold text-[#FACC15]"
               onCommit={(nextVal) =>
-                onUpdateOverride(sectionOverrideKey(headingOverride.sectionId ?? filters.polarityFilter), {
-                  title: nextVal,
-                })
+                onUpdateOverride(sectionOverrideKey(headingSectionId), { title: nextVal })
               }
             />
           </h2>
           <div className="mt-1 text-sm text-[#CBD5E1]">
             <InlineEditField
-              testId={`edit-panel-subtitle-${headingOverride.sectionId ?? filters.polarityFilter}`}
+              testId={`edit-panel-subtitle-${headingSectionId}`}
               editScope="section"
               value={resolvedHeading.subtitle}
               fieldLabel="Section Subtitle"
@@ -815,113 +701,24 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
               allowEmpty
               block
               onCommit={(nextVal) =>
-                onUpdateOverride(sectionOverrideKey(headingOverride.sectionId ?? filters.polarityFilter), {
-                  description: nextVal,
-                })
+                onUpdateOverride(sectionOverrideKey(headingSectionId), { description: nextVal })
               }
             />
           </div>
         </div>
       )}
 
-      {/* Perks / Drawbacks / Drawbacks Meta Sub-Module Bar */}
-      <section
-        aria-label="Perks and Drawbacks Modules"
-        className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
-      >
-        {(
-          [
-            {
-              id: 'all',
-              title: 'ALL Compendium',
-              subtitle: 'Browse every chapter and trait in the codex.',
-            },
-            {
-              id: 'perks',
-              title: 'Perks',
-              subtitle: 'Things that help you and cost points.',
-            },
-            {
-              id: 'drawbacks',
-              title: 'Drawbacks',
-              subtitle: 'Things that harm you but give you points.',
-            },
-            {
-              id: 'drawbacks-meta',
-              title: 'Drawbacks Meta',
-              subtitle: 'Countdown waivers, timers, and acclimation rules.',
-            },
-          ] as const
-        ).map((mod) => {
-          const isActive = filters.polarityFilter === mod.id;
-          const modKey = compendiumModuleOverrideKey(mod.id);
-          const resolvedMod = resolveSectionHeader(state.entryOverrides, modKey, {
-            eyebrow: '',
-            title: mod.title,
-            subtitle: mod.subtitle,
-          });
-          return (
-            <div
-              key={mod.id}
-              role="button"
-              tabIndex={0}
-              onClick={(e) => {
-                if (isInteractiveChild(e.target)) return;
-                onUpdateFilters({
-                  polarityFilter: mod.id,
-                  chapterFilter: mod.id === 'drawbacks-meta' ? 'Drawbacks Meta' : 'All',
-                });
-              }}
-              onKeyDown={(e) => {
-                if (isInteractiveChild(e.target)) return;
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  onUpdateFilters({
-                    polarityFilter: mod.id,
-                    chapterFilter: mod.id === 'drawbacks-meta' ? 'Drawbacks Meta' : 'All',
-                  });
-                }
-              }}
-              aria-pressed={isActive}
-              className={`flex cursor-pointer flex-col justify-between rounded-md border p-4 text-left transition-colors ${
-                isActive
-                  ? 'border-[#FACC15] bg-[#1B2B5C] text-[#FACC15]'
-                  : 'border-[#856414] bg-black text-[#EAB308] hover:border-[#FACC15]'
-              }`}
-            >
-              <span className="font-display text-xl font-semibold">
-                <InlineEditField
-                  testId={`edit-comp-mod-title-${mod.id}`}
-                  editScope="section"
-                  value={resolvedMod.title}
-                  fieldLabel="Module Title"
-                  mode="text"
-                  inputClassName="font-display text-base font-semibold text-[#FACC15]"
-                  onCommit={(nextVal) => onUpdateOverride(modKey, { title: nextVal })}
-                />
-              </span>
-              <span className="mt-1 text-xs leading-snug text-[#E5E7EB]">
-                <InlineEditField
-                  testId={`edit-comp-mod-subtitle-${mod.id}`}
-                  editScope="section"
-                  value={resolvedMod.subtitle}
-                  fieldLabel="Module Subtitle"
-                  mode="textarea"
-                  allowEmpty
-                  inputClassName="text-xs"
-                  onCommit={(nextVal) => onUpdateOverride(modKey, { description: nextVal })}
-                />
-              </span>
-            </div>
-          );
-        })}
-      </section>
+      <CompendiumModuleBar
+        filters={filters}
+        entryOverrides={state.entryOverrides}
+        onUpdateFilters={onUpdateFilters}
+        onUpdateOverride={onUpdateOverride}
+      />
 
-      {/* Filter & Chapter Toolbar */}
       <CompendiumFilterBar
         filters={filters}
-        tags={ALL_TAGS}
-        chapters={CHAPTERS}
+        tags={COMPENDIUM_ALL_TAGS}
+        chapters={COMPENDIUM_CHAPTERS}
         visibleGroups={visibleGroups}
         layout={layout}
         movedCount={movedCount}
@@ -933,7 +730,6 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
         onResetMovedCards={handleResetMovedCards}
       />
 
-      {/* Group Sections */}
       {visibleGroups.length === 0 ? (
         <div className="rounded-md border border-[#856414] bg-[#060910] p-10 text-center">
           <h3 className="font-display text-2xl font-semibold text-[#FACC15]">
@@ -961,7 +757,7 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
             onAddCustomGroup
               ? (chapter, afterGroupId) => {
                   if (afterGroupId) {
-                    openInsertSectionAfter(afterGroupId, chapter);
+                    openInsertSection(afterGroupId, chapter, 1);
                   } else {
                     setQuickAddSection({ index: allGroups.length, defaultChapter: chapter });
                   }
@@ -977,7 +773,7 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
               ariaLabel="Insert a section before the first chapter"
               label="Insert section here"
               onInsert={() =>
-                openInsertSectionBefore(visibleGroups[0].id, visibleGroups[0].chapter)
+                openInsertSection(visibleGroups[0].id, visibleGroups[0].chapter, 0)
               }
             />
           )}
@@ -996,7 +792,7 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
                   <InsertSectionStrip
                     ariaLabel={`Insert a section after ${grpResolved.title}`}
                     label="Insert section here"
-                    onInsert={() => openInsertSectionAfter(group.id, group.chapter)}
+                    onInsert={() => openInsertSection(group.id, group.chapter, 1)}
                   />
                 )}
               </React.Fragment>
@@ -1058,4 +854,3 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
     </div>
   );
 };
-

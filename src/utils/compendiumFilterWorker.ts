@@ -8,6 +8,7 @@
 import { applyOverridesToGroups, filterGroups } from './cyoaEngine';
 import type { CompendiumFilters } from './cyoaEngine';
 import { applyTombstonesToGroups } from './tombstones';
+import { isRecord } from './serialization';
 import type {
   BuildState,
   CyoaGroup,
@@ -59,9 +60,6 @@ interface ResponseMessage {
 let cachedCatalog: WorkerCatalogPayload | null = null;
 let cachedEffectiveGroups: CyoaGroup[] | null = null;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 self.onmessage = (event: MessageEvent<unknown>) => {
   const request = event.data;

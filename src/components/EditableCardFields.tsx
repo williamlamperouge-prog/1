@@ -7,7 +7,7 @@ import {
 } from '../utils/cyoaEngine';
 import { CardDescription } from './CardDescription';
 import { InlineEditField } from './InlineEditField';
-import { useUiPreferences } from './UiPreferences';
+import { useCardDisplayPreferences } from './UiPreferences';
 
 const PRIMARY_TAG_OPTIONS = [...CYOA_TAG_VALUES];
 
@@ -150,7 +150,7 @@ export const CardPrerequisitesField: React.FC<CardPrerequisitesFieldProps> = ({
   showWhenEmptyReadOnly = false,
   onCommit,
 }) => {
-  const { showPrerequisites } = useUiPreferences();
+  const { showPrerequisites, showUnlockedBadge: showUnlockedPref } = useCardDisplayPreferences();
   const requiresValue = (requires ?? []).join(', ');
 
   if (!editable && !showPrerequisites) {
@@ -162,7 +162,7 @@ export const CardPrerequisitesField: React.FC<CardPrerequisitesFieldProps> = ({
     if (locked && failureReason) {
       return `Requires: ${requiresValue} (Locked — ${failureReason})`;
     }
-    return `Requires: ${requiresValue}${showUnlockedBadge ? ' (Unlocked)' : ''}`;
+    return `Requires: ${requiresValue}${showUnlockedBadge && showUnlockedPref ? ' (Unlocked)' : ''}`;
   };
 
   if (editable) {

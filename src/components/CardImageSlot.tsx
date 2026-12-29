@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ImageOff, ImagePlus, Pencil, Trash2 } from 'lucide-react';
 import { formatObjectPosition } from '../utils/cardImageCrop';
 import { useCardImage, useCardImages } from './CardImagesProvider';
-import { useCardUiPreferences } from './UiPreferences';
+import { useCanEdit, useCardDisplayPreferences } from './UiPreferences';
 
 interface CardImageSlotProps {
   entryId: string;
@@ -27,12 +27,12 @@ export const CardImageSlot: React.FC<CardImageSlotProps> = React.memo(({
   isLocked = false,
   className = '',
 }) => {
-  const { showCardImages, showEditor, lockCardEditing } = useCardUiPreferences();
+  const { showCardImages } = useCardDisplayPreferences();
   const { openImageEditor, removeImage } = useCardImages();
   const [imgError, setImgError] = useState(false);
 
   const image = useCardImage(entryId);
-  const canEdit = showEditor && !lockCardEditing;
+  const canEdit = useCanEdit('card');
 
   useEffect(() => {
     setImgError(false);

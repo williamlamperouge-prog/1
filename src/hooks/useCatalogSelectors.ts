@@ -41,19 +41,53 @@ export function useCatalogSelectionContext(
     ]
   );
 
+  const selectedOriginKey = state.selectedOriginId ?? '';
+  const selectedExtraOrigins = state.selectedExtraOriginIds;
+  const selectedPowersOriginId = state.selectedPowersOriginId;
+  const selectedDifficultyId = state.selectedDifficultyId;
+  const selectedScenarioId = state.selectedScenarioId;
+  const selectedOptionIds = state.selectedOptionIds;
+  const selectedPowerIds = state.selectedPowerIds;
+  const selectedSettingModifierIds = state.selectedSettingModifierIds;
+  const selectedMetaIds = state.selectedMetaIds;
+  const selectedCharacterIds = state.selectedCharacterIds;
+  const selectedSkillIds = state.selectedSkillIds;
+  const selectedItemIds = state.selectedItemIds;
+  const selectedCompanionIds = state.selectedCompanionIds;
+  const selectedMissionIds = state.selectedMissionIds;
+  const entryOverrides = state.entryOverrides;
+
   return useMemo(() => {
-    const activeOrigins = getActiveOrigins(state, franchises);
-    const activeOriginIds = getAllSelectedOriginIds(state);
-    const entryIds = collectAllSelectedEntryIds(state);
+    const selectionState: BuildState = {
+      ...state,
+      selectedOriginId: selectedOriginKey || null,
+      selectedExtraOriginIds: selectedExtraOrigins,
+      selectedPowersOriginId,
+      selectedDifficultyId,
+      selectedScenarioId,
+      selectedOptionIds,
+      selectedPowerIds,
+      selectedSettingModifierIds,
+      selectedMetaIds,
+      selectedCharacterIds,
+      selectedSkillIds,
+      selectedItemIds,
+      selectedCompanionIds,
+      selectedMissionIds,
+      entryOverrides,
+    };
+    const activeOrigins = getActiveOrigins(selectionState, franchises);
+    const activeOriginIds = getAllSelectedOriginIds(selectionState);
+    const entryIds = collectAllSelectedEntryIds(selectionState);
     const grantedTokens = collectGrantedTokensFromIndexes(
       indexes,
-      state.selectedOptionIds,
+      selectedOptionIds,
       activeOrigins,
-      state.selectedPowerIds,
+      selectedPowerIds,
       entryIds,
-      state.entryOverrides,
-      state.selectedSettingModifierIds,
-      state.selectedScenarioId
+      entryOverrides,
+      selectedSettingModifierIds,
+      selectedScenarioId
     );
     return {
       allGroups,
@@ -64,25 +98,25 @@ export function useCatalogSelectionContext(
       indexes,
       grantedTokens,
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     allGroups,
     indexes,
     franchises,
-    state.entryOverrides,
-    state.selectedOptionIds,
-    state.selectedPowerIds,
-    state.selectedSettingModifierIds,
-    state.selectedScenarioId,
-    state.selectedOriginId,
-    state.selectedExtraOriginIds,
-    state.selectedMetaIds,
-    state.selectedCharacterIds,
-    state.selectedSkillIds,
-    state.selectedItemIds,
-    state.selectedCompanionIds,
-    state.selectedMissionIds,
-    state.selectedPowersOriginId,
-    state.selectedDifficultyId,
+    state,
+    entryOverrides,
+    selectedOriginKey,
+    selectedExtraOrigins,
+    selectedPowersOriginId,
+    selectedDifficultyId,
+    selectedScenarioId,
+    selectedOptionIds,
+    selectedPowerIds,
+    selectedSettingModifierIds,
+    selectedMetaIds,
+    selectedCharacterIds,
+    selectedSkillIds,
+    selectedItemIds,
+    selectedCompanionIds,
+    selectedMissionIds,
   ]);
 }

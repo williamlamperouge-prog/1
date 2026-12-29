@@ -36,7 +36,7 @@ import { CardDescription } from './CardDescription';
 import { ReorderableCardGrid } from './ReorderableCardGrid';
 import { CardImageSlot } from './CardImageSlot';
 import { QuickAddChoiceModal, type QuickAddDraft } from './QuickAddChoiceModal';
-import { useUiPreferences } from './UiPreferences';
+import { useCanEdit, useCardDisplayPreferences } from './UiPreferences';
 import {
   LockStateFilterBar,
   matchesLockStateFilter,
@@ -76,8 +76,8 @@ export const FranchiseOriginsView: React.FC<FranchiseOriginsViewProps> = ({
   onAddCustomSectionEntry,
   onDeleteCustomEntry,
 }) => {
-  const { showEditor, showPrerequisites, lockCardEditing } = useUiPreferences();
-  const canEditCard = showEditor && !lockCardEditing;
+  const { showPrerequisites } = useCardDisplayPreferences();
+  const canEditCard = useCanEdit('card');
   const [search, setSearch] = useState('');
   const deferredSearch = useDeferredValue(search);
   const [listedOnly, setListedOnly] = useState(false);

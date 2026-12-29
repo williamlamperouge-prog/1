@@ -1,5 +1,6 @@
 import type { CyoaGroup, CyoaTag } from '../../types/cyoa';
 import { hasBooleanOperatorsInString } from '../prereqLogic';
+import { MAX_RANK_VALUE } from '../serialization';
 
 export interface RequirementCheck {
   met: boolean;
@@ -52,6 +53,8 @@ export function parseStartingCpInput(raw: string): number | null {
 }
 
 
+export const MAX_EDITABLE_RANK = Math.min(20, MAX_RANK_VALUE);
+
 export function formatRankEditValue(maxRank?: number, rankLabels?: string[]): string {
   const rank = maxRank && maxRank > 1 ? maxRank : 1;
   const labels = (rankLabels ?? []).slice(0, rank);
@@ -71,7 +74,7 @@ export function parseRankEditValue(
   }
   const parts = trimmed.split(';').map((part) => part.trim());
   const rank = Number(parts[0]);
-  if (!Number.isInteger(rank) || rank < 1 || rank > 20) return null;
+  if (!Number.isInteger(rank) || rank < 1 || rank > MAX_EDITABLE_RANK) return null;
   const labels = parts.slice(1).filter((label) => label.length > 0);
   return { maxRank: rank, rankLabels: labels.slice(0, rank) };
 }

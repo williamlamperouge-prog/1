@@ -12,7 +12,7 @@ import {
 } from './EditableCardFields';
 import { InlineEditField } from './InlineEditField';
 import { CardImageSlot } from './CardImageSlot';
-import { useCardUiPreferences } from './UiPreferences';
+import { useCanEdit, useCardDisplayPreferences } from './UiPreferences';
 import { formatRequirementFailure } from '../utils/prereqLogic';
 
 interface CustomSectionEntryCardProps {
@@ -45,8 +45,8 @@ export const CustomSectionEntryCard: React.FC<CustomSectionEntryCardProps> = Rea
   onClearOverride,
   onUpdate,
 }) => {
-  const { showEditor, showPrerequisites, lockCardEditing } = useCardUiPreferences();
-  const canEditCard = showEditor && !lockCardEditing;
+  const { showPrerequisites } = useCardDisplayPreferences();
+  const canEditCard = useCanEdit('card');
   const locked =
     (missingRequirements !== null && missingRequirements.length > 0) ||
     forbiddenRequirements.length > 0;

@@ -66,18 +66,33 @@ export const BuildLedgerSidebar: React.FC<BuildLedgerSidebarProps> = ({
     [groups, state.customGroups],
   );
   const deadSet = useMemo(() => new Set(state.deletedIds ?? []), [state.deletedIds]);
-  const optionIndex = buildOptionIndex(allGroups, state.entryOverrides);
-  const powerIndex = buildPowerIndex(
-    applyTombstonesById(POWER_OPTIONS, state.deletedIds),
-    state.entryOverrides
+  const optionIndex = useMemo(
+    () => buildOptionIndex(allGroups, state.entryOverrides),
+    [allGroups, state.entryOverrides]
   );
-  const settingIndex = buildSettingIndex(
-    applyTombstonesById(SETTING_MODIFIER_OPTIONS, state.deletedIds),
-    state.entryOverrides
+  const powerIndex = useMemo(
+    () =>
+      buildPowerIndex(
+        applyTombstonesById(POWER_OPTIONS, state.deletedIds),
+        state.entryOverrides
+      ),
+    [state.deletedIds, state.entryOverrides]
   );
-  const entryIndex = buildSectionEntryIndex(
-    [...applyTombstonesById(SECTION_ENTRIES, state.deletedIds), ...state.customSectionEntries],
-    state.entryOverrides
+  const settingIndex = useMemo(
+    () =>
+      buildSettingIndex(
+        applyTombstonesById(SETTING_MODIFIER_OPTIONS, state.deletedIds),
+        state.entryOverrides
+      ),
+    [state.deletedIds, state.entryOverrides]
+  );
+  const entryIndex = useMemo(
+    () =>
+      buildSectionEntryIndex(
+        [...applyTombstonesById(SECTION_ENTRIES, state.deletedIds), ...state.customSectionEntries],
+        state.entryOverrides
+      ),
+    [state.deletedIds, state.customSectionEntries, state.entryOverrides]
   );
 
   const findCustomEntry = (id: string | null, section: string) => {

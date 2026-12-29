@@ -12,6 +12,9 @@
 import { z } from 'zod';
 import { CYOA_CHAPTER_VALUES, CYOA_TAG_VALUES, ENTRY_SECTIONS } from '../data/constants';
 import type { CyoaGroup, CyoaOption, CyoaTag, EntryOverride, SectionEntryOption } from '../types/cyoa';
+import { clampRank, isRecord, MAX_RANK_VALUE } from './serialization';
+
+export { isRecord, MAX_RANK_VALUE };
 
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/;
@@ -22,13 +25,8 @@ export const MAX_SHORT_LABEL_LENGTH = 160;
 export const MAX_DESCRIPTION_LENGTH = 50_000;
 export const MAX_TOKEN_LENGTH = 500;
 export const MAX_ARRAY_ITEMS = 500;
-export const MAX_RANK_VALUE = 100;
 export const MAX_CP_ABS = 1_000_000;
 export const MAX_MULTIPLIER_VALUE = 1_000;
-
-export function isRecord(val: unknown): val is Record<string, unknown> {
-  return typeof val === 'object' && val !== null && !Array.isArray(val);
-}
 
 export function isSafeRecordKey(key: string): boolean {
   const trimmed = key.trim();
@@ -48,10 +46,6 @@ function isValidIsoTimestamp(value: string): boolean {
 
 function clampCp(val: number): number {
   return Math.max(-MAX_CP_ABS, Math.min(MAX_CP_ABS, Math.round(val)));
-}
-
-function clampRank(val: number): number {
-  return Math.max(1, Math.min(MAX_RANK_VALUE, Math.round(val)));
 }
 
 function clampMultiplier(val: number): number {

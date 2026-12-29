@@ -19,6 +19,7 @@ import {
   type EditsHistoryState,
 } from '../utils/editsHistory';
 import { readJson, removeKey, StorageKeys, writeJson } from '../utils/storage';
+import { registerCloseFlush } from '../utils/closeFlushCoordinator';
 import { CYOA_GROUPS } from '../data/cyoaGroups';
 import { FRANCHISE_ORIGINS } from '../data/franchiseOrigins';
 import {
@@ -187,7 +188,7 @@ export function useEditsHistory({
   }, [editsSlice]);
 
   useEffect(() => {
-    const persistPendingOnUnload = () => {
+    return registerCloseFlush(() => {
       const pending = pendingImageDeletesRef.current;
       if (pending.size === 0) return;
       const currentIds = new Set<string>();
@@ -203,13 +204,7 @@ export function useEditsHistory({
         : [];
       const merged = Array.from(new Set([...existing, ...toDelete]));
       writeJson(StorageKeys.PENDING_IMAGE_DELETES, merged);
-    };
-    window.addEventListener('pagehide', persistPendingOnUnload);
-    window.addEventListener('beforeunload', persistPendingOnUnload);
-    return () => {
-      window.removeEventListener('pagehide', persistPendingOnUnload);
-      window.removeEventListener('beforeunload', persistPendingOnUnload);
-    };
+    }, 10);
   }, [buildStateRef]);
 
   const canUndo = editsHistory.past.length > 0;

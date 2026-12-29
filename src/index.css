@@ -1,4 +1,35 @@
 @import "tailwindcss";
+@import "@fontsource/cormorant-garamond/600.css";
+@import "@fontsource/cormorant-garamond/700.css";
+@import "@fontsource/plus-jakarta-sans/400.css";
+@import "@fontsource/plus-jakarta-sans/500.css";
+@import "@fontsource/plus-jakarta-sans/600.css";
+@import "@fontsource/plus-jakarta-sans/700.css";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/600.css";
+
+@theme {
+  --color-codex-bg: #000000;
+  --color-codex-surface: #05070C;
+  --color-codex-panel: #060910;
+  --color-codex-input: #0B0F19;
+  --color-codex-selected: #1B2B5C;
+  --color-codex-selected-hover: #1E3A8A;
+  --color-codex-selected-deep: #0B1226;
+  --color-codex-border: #856414;
+  --color-codex-border-locked: #3F3518;
+  --color-codex-gold-dim: #CA8A04;
+  --color-codex-gold: #EAB308;
+  --color-codex-gold-bright: #FACC15;
+  --color-codex-gain: #FBBF24;
+  --color-codex-cost: #93C5FD;
+  --color-codex-warn: #FB923C;
+  --color-codex-ink: #F3F4F6;
+  --color-codex-body: #E5E7EB;
+  --color-codex-muted: #CBD5E1;
+  --color-codex-subtle: #94A3B8;
+  --color-codex-placeholder: #64748B;
+}
 
 @layer base {
   :root {
@@ -9,8 +40,8 @@
 
   body {
     font-family: var(--font-sans);
-    background-color: #000000;
-    color: #F3F4F6;
+    background-color: var(--color-codex-bg);
+    color: var(--color-codex-ink);
     letter-spacing: 0.005em;
   }
 
