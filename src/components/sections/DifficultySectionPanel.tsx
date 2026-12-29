@@ -49,7 +49,7 @@ const DIFFICULTY_TAG_OPTIONS: string[] = [
   'Difficulty',
   'System',
   'Meta Perk',
-  'Behaviour',
+  'Behavior',
   'Social',
 ];
 

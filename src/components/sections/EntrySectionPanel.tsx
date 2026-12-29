@@ -44,7 +44,7 @@ const PRIMARY_TAG_OPTIONS: CyoaTag[] = [
   'Enemy',
   'Movement',
   'Social',
-  'Behaviour',
+  'Behavior',
   'Species',
   'Power',
   'Device',

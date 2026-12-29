@@ -51,7 +51,7 @@ export const DRAWBACKS_META_GROUPS: CyoaGroup[] = [
         "grantsTags": [
           "Hybrid"
         ],
-        "description": "You are now able to become a hybrid of two Races, taking on aspects of both in your appearance. This will emphasise both strengths and, if possible, mask or eliminate their weaknesses. You will be considered even more of an oddity with this."
+        "description": "You are now able to become a hybrid of two Races, taking on aspects of both in your appearance. This will emphasize both strengths and, if possible, mask or eliminate their weaknesses. You will be considered even more of an oddity with this."
       },
       {
         "id": "meta-trybrid-wait-more",

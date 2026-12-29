@@ -271,7 +271,7 @@ export const POWER_OPTIONS: PowerOption[] = [
     description:
       `You are at the top of your species. Your physical and mental condition is unparalleled. Every aspect of your being is enhanced to be greater than any other member of your species.
 
-Inherent racial weakness find no hold on you. You could walk under the glorious light of the sun if you were a vampire, and retain your mind while bathing in the beauty of a full moon as a werewolf. All racial abilities are enhanced and your potential is no longer limited.
+Inherent racial weaknesses find no hold on you. You could walk under the glorious light of the sun if you were a vampire, and retain your mind while bathing in the beauty of a full moon as a werewolf. All racial abilities are enhanced and your potential is no longer limited.
 
 You may even generate abilities unique to yourself through enough experience and determination. Mastering abilities associated with your species becomes significantly easier, such as shape-shifting into a wolf at any time as a werewolf or becoming proficient in blood magic as a vampire.`,
   },
@@ -339,7 +339,7 @@ You may even generate abilities unique to yourself through enough experience and
     universe: 'The Wheel of Time',
     cpDelta: -15,
     description:
-      'You can now Channel the One Power, the force that drives the Wheel of Time in its weaving of existence. Your potential is comparable to that of the strongest Aes Sadai during the third age. Ordinarily one has to be careful when channeling, as not only is the sensation of channeling considered addictive, but also there normally would be the risk of burning out and becoming unable to channel. Fortunately in your case, such a circumstance will be only temporary, and your ability to channel will slowly return. The power is split between feminine Saidar and masculine Saidin. There are certain differences in their usage, though generally they can achieve the same effects. Saidar is channeled through opening up and letting it in. Saidin is channeled through a fight for control against a raging force. You may choose which one you can channel when you select this power. If you select Saidar you have more fine control, and for Saidin you have more direct strength. Because of its nature as the source of existence there is very little that the One Power cannot be used for. Weather alternation, long distance teleportation, and existence erasure are some of the higher end examples. The only things the One Power can’t be used for is affecting yourself, and raising the dead. The way these are achieved is through weaving together flows of the five elements. Fire governs heat and light. Earth governs solid, non-living material. Water governs liquids, and to a partial extent living bodies. Air governs gases and movement. Lastly Spirit is for anything that involves metaphysical or intangible. Saidar is often stronger with Water and air, Saidin is stronger with Fire and Earth, and Spirit is shared equally between the two. You may divide your affinity for the elements how you wish, anywhere between a completely even split, to being a once in a millennium savant with just one.',
+      'You can now Channel the One Power, the force that drives the Wheel of Time in its weaving of existence. Your potential is comparable to that of the strongest Aes Sadai during the Third Age. Ordinarily, one has to be careful when channeling, as not only is the sensation of channeling considered addictive, but also there normally would be the risk of burning out and becoming unable to channel. Fortunately, in your case, such a circumstance will be only temporary, and your ability to channel will slowly return. The power is split between feminine Saidar and masculine Saidin. There are certain differences in their usage, though generally they can achieve the same effects. Saidar is channeled through opening up and letting it in. Saidin is channeled through a fight for control against a raging force. You may choose which one you can channel when you select this power. If you select Saidar, you have more fine control, and for Saidin, you have more direct strength. Because of its nature as the source of existence, there is very little that the One Power cannot be used for. Weather alteration, long-distance teleportation, and existence erasure are some of the higher-end examples. The only things the One Power can’t be used for are affecting yourself and raising the dead. The way these are achieved is through weaving together flows of the five elements. Fire governs heat and light. Earth governs solid, non-living material. Water governs liquids, and to a partial extent living bodies. Air governs gases and movement. Lastly, Spirit is for anything that involves the metaphysical or intangible. Saidar is often stronger with Water and Air, Saidin is stronger with Fire and Earth, and Spirit is shared equally between the two. You may divide your affinity for the elements how you wish, anywhere between a completely even split to being a once-in-a-millennium savant with just one.',
   },
   // Spiritual and Divine Powers
   {
@@ -533,7 +533,7 @@ export const SETTING_CATEGORIES: SettingCategoryMeta[] = [
   },
   {
     id: 'World & Reality Modifiers',
-    description: 'Modifiers that change the physical planet, and/or reality in various ways.',
+    description: 'Modifiers that change the physical planet and/or reality in various ways.',
   },
   {
     id: 'Biology & Species Modifiers',
@@ -541,7 +541,7 @@ export const SETTING_CATEGORIES: SettingCategoryMeta[] = [
   },
   {
     id: 'Event & History Modifiers',
-    description: 'Modifiers that change the History of the setting, and/or ensure the happening of certain events.',
+    description: 'Modifiers that change the history of the setting and/or ensure certain events happen.',
   },
   {
     id: 'Powers Modifiers',
@@ -553,11 +553,11 @@ export const SETTING_CATEGORIES: SettingCategoryMeta[] = [
   },
   {
     id: 'Social, Cultural & Political Modifiers',
-    description: 'Modifiers that change the Social, Cultural, and/or Political dynamics of a setting.',
+    description: 'Modifiers that change the social, cultural, and/or political dynamics of a setting.',
   },
   {
     id: 'Other Modifiers',
-    description: 'The odd modifiers who don’t really fit elsewhere.',
+    description: 'The odd modifiers that don’t really fit elsewhere.',
   },
 ];
 
@@ -581,7 +581,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     primaryTag: 'Crossover Rules',
     cpDelta: 1,
     description:
-      'The world’s views on sex and indecency are completely shattered. Sex isn’t something to be hidden, kinks are never shameful, and asking someone what their favorite sex position is is as normal as asking what their favorite color is. Sex crimes are still crimes, but they’re treated as no better or worse than any other run-of-the-mill crime.',
+      'The world’s views on sex and indecency are completely shattered. Sex isn’t something to be hidden, kinks are never shameful, and asking someone what their favorite sex position is as normal as asking what their favorite color is. Sex crimes are still crimes, but they’re treated as no better or worse than any other run-of-the-mill crime.',
   },
 {
     id: 'set-au-2',
@@ -1233,7 +1233,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     category: 'Location',
     cpDelta: 3,
     description:
-      'You find yourself on an island far from civilization and rich with any kind of resource you need to create a base. It comes with a complimentary volcano, rich underground and is a long-lasting place with various animals and fruits. It even has an abandoned ruined shack with various damaged tools inside.',
+      'You find yourself on an island far from civilization and rich with any kind of resource you need to create a base. It comes with a complimentary volcano, a rich underground, and is a long-lasting place with various animals and fruits. It even has an abandoned ruined shack with various damaged tools inside.',
   },
   {
     id: 'set-Location-3',
@@ -1245,11 +1245,11 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
   },
   {
     id: 'set-Location-4',
-    title: '30,000-40,000 ft in the air.',
+    title: '30,000–40,000 ft in the Air',
     category: 'Location',
     cpDelta: 12,
     description:
-      '‘Whoops!’ It seems you’ve been transported high into the sky and will immediately begin falling to earth. I hope you brought a good book, it will take you two and a half minutes to hit the ground without any aide.',
+      '‘Whoops!’ It seems you’ve been transported high into the sky and will immediately begin falling to earth. I hope you brought a good book, it will take you two and a half minutes to hit the ground without any aid.',
   },
   {
     id: 'set-Location-5',
@@ -1289,7 +1289,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     category: 'Location',
     cpDelta: 14,
     description:
-      'You start on a planet of your choice that isn’t Earth. Will be very lonely in a universe without widespread alien life and/or space travel. If the planet doesn’t have a breathable atmosphere, then you’d better come with your own space suit and habitat.',
+      'You start on a planet of your choice that isn’t Earth. It will be very lonely in a universe without widespread alien life and/or space travel. If the planet doesn’t have a breathable atmosphere, then you’d better come with your own space suit and habitat.',
   },
   {
     id: 'set-Location-10',
@@ -1330,7 +1330,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     category: 'World & Reality Modifiers',
     cpDelta: -5,
     description:
-      'The universe you’re entering now is separated from the rest of its original multiverse. This makes it far harder for any being, including even multiverse-level beings, to travel to and access your universe. This universe still has full access to its various dimensions and even timelines, if it has them. Note: It’s easier to get out of your universe to the wider multiverse than into your universe..',
+      'The universe you’re entering now is separated from the rest of its original multiverse. This makes it far harder for any being, including even multiverse-level beings, to travel to and access your universe. This universe still has full access to its various dimensions and even timelines, if it has them. Note: It’s easier to get out of your universe to the wider multiverse than into your universe.',
   },
   {
     id: 'set-World-&-Reality-2',
@@ -1355,7 +1355,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     category: 'Biology & Species Modifiers',
     cpDelta: -2,
     description:
-      'You can freely decide the gender distribution of the world. From one gender simply outnumbering another to erasing one gender entirely. You can decide if this happens upon your arrival or is retroactive. In the case of the latter, the society has adapted to function perfectly even in these unusual circumstances, whether by means of biology, technology, magic, or any other.',
+      'You can freely decide the gender distribution of the world. From one gender simply outnumbering another to erasing one gender entirely. You can decide if this happens upon your arrival or is retroactive. In the case of the latter, the society has adapted to function perfectly even in these unusual circumstances, whether by means of biology, technology, magic, or any other means.',
   },
   // Event & History Modifiers
   {
@@ -1364,7 +1364,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     category: 'Event & History Modifiers',
     cpDelta: 6,
     description:
-      'While this world is for the most part completely identical to the fictional world you know. (barring the effects of other modifiers), one or more characters of your choice that you can genuinely say you like will have led a sadder much more tragic life here without affecting the overall state of the world before your arrival.',
+      'While this world is for the most part completely identical to the fictional world you know (barring the effects of other modifiers), one or more characters of your choice that you can genuinely say you like will have led a sadder, much more tragic life here without affecting the overall state of the world before your arrival.',
   },
   {
     id: 'set-Event-&-History-2',
@@ -1372,7 +1372,7 @@ export const SETTING_MODIFIER_OPTIONS: SettingModifierOption[] = [
     category: 'Event & History Modifiers',
     cpDelta: 15,
     description:
-      'It’s an unknown phenomenon, but when certain people undergo immense stress they simply disappear. The chances of this seem to grow exponentially if they were hit by a truck. It was only through the reveal of an Otherworld with a Teleportation Cheat that Humanity was able to learn that the people who disappeared were Isekai’d to one of the many fantasy worlds. Every Earth has its own Isekai world connected to it.',
+      'It’s an unknown phenomenon, but when certain people undergo immense stress, they simply disappear. The chances of this seem to grow exponentially if they were hit by a truck. It was only through the reveal of an Otherworld with a Teleportation Cheat that Humanity was able to learn that the people who disappeared were Isekai’d to one of the many fantasy worlds. Every Earth has its own Isekai world connected to it.',
   },
   // Powers Modifiers
   {
@@ -1479,14 +1479,14 @@ export const LORE_GLOSSARY: LoreTermEntry[] = [
     aliases: ['Taming cycle'],
     franchise: 'Pokegirl World Project',
     definition:
-      'Like other pokecenter devices, they work by digitally sharing information with the pokeball to affect the pokegirl inside. This also insures that pokeballs that are defective or flagged as being stolen won’t be used. A Taming cycle is a process that pacifies a pokegirl by heightening and playing on her natural instincts, making her comfortably obedient if she is otherwise too rowdy or wild to be Tamed successfully, or if initial Tamings don’t take. There are multiple levels of Taming cycles, with each higher level being stronger than the last. A Level 1 cycle is the same as a pokeball, and the newest Taming cycle devices don’t feature this level at all (though they don’t renumber the scale so as not to cause confusion). Level 2 is slightly higher, and in general is enough to bring a grouchy or otherwise obstinate pokegirl back in line. Pokegirls who are already fully obedient tend to enjoy level 2 cycles as a reward, since they find them soothing and relaxing by reiterating what they already know. Level 3 cycles are stronger, usually used on captured Feral pokegirls that are too dangerous to Tame before being fully subdued, or if they are too strong for a pokeball to condition. Level 4 Taming cycles are extremely strong, being used mostly to ’correct’ pokegirls who are lesbian in taste so that they are either bisexual or heterosexual (Tamer’s choice, the machine has either setting, though it defaults to heterosexual with mild bisexual tendencies). A pokegirl run through a level 4 Taming cycle tends to be dazed for days on end afterwards, having trouble thinking clearly and following complex instructions. They tend to be almost mechanical in disposition until about a week afterwards. Level 5 Taming cycles are the highest. These cycles completely wipe away a pokegirl’s memory of herself, save for her name. She still understands that she’s a pokegirl, and basic things such as having a master, being in a Harem, etc., but she knows nothing about herself, and tends not to care either. This option is mostly used on Threshold girls who are so miserable with losing their humanity that they can’t stand it anymore. Most Tamers never run their pokegirls through a level 5 cycle, since it would wipe out all their hard work in customizing their pokegirls in thought, action, habits, etc.',
+      'Like other pokecenter devices, they work by digitally sharing information with the pokeball to affect the pokegirl inside. This also ensures that pokeballs that are defective or flagged as being stolen won’t be used. A Taming cycle is a process that pacifies a pokegirl by heightening and playing on her natural instincts, making her comfortably obedient if she is otherwise too rowdy or wild to be Tamed successfully, or if initial Tamings don’t take. There are multiple levels of Taming cycles, with each higher level being stronger than the last. A Level 1 cycle is the same as a pokeball, and the newest Taming cycle devices don’t feature this level at all (though they don’t renumber the scale so as not to cause confusion). Level 2 is slightly higher, and in general is enough to bring a grouchy or otherwise obstinate pokegirl back in line. Pokegirls who are already fully obedient tend to enjoy level 2 cycles as a reward, since they find them soothing and relaxing by reiterating what they already know. Level 3 cycles are stronger, usually used on captured Feral pokegirls that are too dangerous to Tame before being fully subdued, or if they are too strong for a pokeball to condition. Level 4 Taming cycles are extremely strong, being used mostly to ’correct’ pokegirls who are lesbian in taste so that they are either bisexual or heterosexual (Tamer’s choice, the machine has either setting, though it defaults to heterosexual with mild bisexual tendencies). A pokegirl run through a level 4 Taming cycle tends to be dazed for days on end afterwards, having trouble thinking clearly and following complex instructions. They tend to be almost mechanical in disposition until about a week afterwards. Level 5 Taming cycles are the highest. These cycles completely wipe away a pokegirl’s memory of herself, save for her name. She still understands that she’s a pokegirl, and basic things such as having a master, being in a Harem, etc., but she knows nothing about herself, and tends not to care either. This option is mostly used on Threshold girls who are so miserable with losing their humanity that they can’t stand it anymore. Most Tamers never run their pokegirls through a level 5 cycle, since it would wipe out all their hard work in customizing their pokegirls in thought, action, habits, etc.',
   },
   {
     term: 'POKEGIRL',
     aliases: ['Pokegirls', 'pokégirl', 'pokégirls'],
     franchise: 'Pokegirl World Project',
     definition:
-      'A pokegirl is a female creature with special powers, an impressive libido, and a natural psychology to submit to a "master." Some were human females who have undergone Threshold and transformed. All pokegirls have some sort of special ability, if not looks, that separate them from normal females. Pokegirls were originally created by Sukebe as super-soldiers, sexual partners, and servants. During the war against Sukebe, some people found that they could make pokegirls loyal to a single person and this knowledge spread. A person who did this was called a Tamer. Pokegirls now act as a human’s friend/slave/partner/whatever. There are two categories of pokegirls, Domestic and Feralborn. Feralborn pokegirls are birthed, usually by parthenogenesis, by pokegirls who have themselves gone Feral. Since they spend their formative years living like wild beasts, they are very animalsitic in thought and possess strong powers. Domestic pokegirls are ones that were either born in a Breeder’s farm or were a human female that underwent Threshold. Domestic pokegirls normally have less power than a Feralborn one, but will possess more intelligence. It is possible to increase a Feralborn pokegirl’s intelligence, but most Tamers consider this is a waste of time when they could be enhancing their combative skills. All pokegirls have a lifespan equal to that of humans, save those with the Longevity enhancement. Pokegirls with the Longevity enhancement can live for centuries. They undergo their first puberty normally, but only undergo their second one when they reach middle age for them, which can take hundreds of years. Pokegirls all have strong desires to have sex, to a greater or lesser degree depending on the specific type of pokegirl, but these hormones only kick in during their first puberty, which happens around the same time a human girl would undergo maturity. Pokegirls are infertile as far as normal reproduction goes, being able to bear young only from parthenogenesis. There are several categories of pokegirl which describe what abilities they have or what their general attitude is like. These abilities are now used in many things aside from combat, as most technology was destroyed during Sukebe’s War. While some hate pokegirls, most understand that this is the only way humans will survive in this new, chaotic world.',
+      'A pokegirl is a female creature with special powers, an impressive libido, and a natural psychology to submit to a "master." Some were human females who have undergone Threshold and transformed. All pokegirls have some sort of special ability, if not looks, that separates them from normal females. Pokegirls were originally created by Sukebe as super-soldiers, sexual partners, and servants. During the war against Sukebe, some people found that they could make pokegirls loyal to a single person and this knowledge spread. A person who did this was called a Tamer. Pokegirls now act as a human’s friend/slave/partner/whatever. There are two categories of pokegirls, Domestic and Feralborn. Feralborn pokegirls are birthed, usually by parthenogenesis, by pokegirls who have themselves gone Feral. Since they spend their formative years living like wild beasts, they are very animalistic in thought and possess strong powers. Domestic pokegirls are ones that were either born in a Breeder’s farm or were a human female that underwent Threshold. Domestic pokegirls normally have less power than a Feralborn one, but will possess more intelligence. It is possible to increase a Feralborn pokegirl’s intelligence, but most Tamers consider this a waste of time when they could be enhancing their combative skills. All pokegirls have a lifespan equal to that of humans, save those with the Longevity enhancement. Pokegirls with the Longevity enhancement can live for centuries. They undergo their first puberty normally, but only undergo their second one when they reach middle age for them, which can take hundreds of years. Pokegirls all have strong desires to have sex, to a greater or lesser degree depending on the specific type of pokegirl, but these hormones only kick in during their first puberty, which happens around the same time a human girl would undergo maturity. Pokegirls are infertile as far as normal reproduction goes, being able to bear young only from parthenogenesis. There are several categories of pokegirl which describe what abilities they have or what their general attitude is like. These abilities are now used in many things aside from combat, as most technology was destroyed during Sukebe’s War. While some hate pokegirls, most understand that this is the only way humans will survive in this new, chaotic world.',
   },
   {
     term: 'THRESHOLD',
@@ -1500,7 +1500,7 @@ export const LORE_GLOSSARY: LoreTermEntry[] = [
     aliases: ['Blood Gifts', 'Blood Gifted'],
     franchise: 'Pokegirl World Project',
     definition:
-      'Whereas females with pokegirl ancestry are at a risk of going through Threshold, males with pokegirl ancestry have a chance to have Blood Gifts. A Blood Gift is a special power, usually elemental in nature, that a male may have. Multiple Blood Gifts are possible, and need not be of related powers, but the more Blood Gifts are present, the more likely at least one Blood Curse is there also. The special properties of a Blood Gift are usually present at birth, and can be determined by the right kind of test. However, there have been cases of undetectable "latent" Blood Gifts emerging during puberty or a traumatic event in a male’s life. Very rarely, some males have True Blood Gifts, which is a special suite of Blood Gifts that have the same "theme." Female humans can have Blood Gifts, but such a thing is so rare as to be unheard of, and should a Blood Gifted female be found, it’s generally only a matter of time before she undergoes Threshold, usually into a type of pokegirl that matches the Blood Gift. ',
+      'Whereas females with pokegirl ancestry are at risk of going through Threshold, males with pokegirl ancestry have a chance to have Blood Gifts. A Blood Gift is a special power, usually elemental in nature, that a male may have. Multiple Blood Gifts are possible, and need not be of related powers, but the more Blood Gifts are present, the more likely at least one Blood Curse is there also. The special properties of a Blood Gift are usually present at birth, and can be determined by the right kind of test. However, there have been cases of undetectable "latent" Blood Gifts emerging during puberty or a traumatic event in a male’s life. Very rarely, some males have True Blood Gifts, which is a special suite of Blood Gifts that have the same "theme." Female humans can have Blood Gifts, but such a thing is so rare as to be unheard of, and should a Blood Gifted female be found, it’s generally only a matter of time before she undergoes Threshold, usually into a type of pokegirl that matches the Blood Gift. ',
   },
   {
     term: 'BLOOD CURSE',
@@ -1514,7 +1514,7 @@ export const LORE_GLOSSARY: LoreTermEntry[] = [
     aliases: ['prana bindu'],
     franchise: 'Dune',
     definition:
-      'Prana-bindu training denotes supreme control of nerve and muscles. Prana-bindu training was a cornerstone of the Bene Gesserit, and all adepts, from acolytes to Sisters, to Reverend Mothers, were trained in this way.',
+      'Prana-bindu training denotes supreme control of nerves and muscles. Prana-bindu training was a cornerstone of the Bene Gesserit, and all adepts, from acolytes to Sisters, to Reverend Mothers, were trained in this way.',
   },
   {
     term: 'Sapho',
@@ -1615,14 +1615,14 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "updatedAt": "2026-12-19T13:23:26.157Z"
     },
     "set-Powers-Modifiers-1": {
-      "title": "Cursed equipment",
-      "description": "Magical items you find have a chance of being cursed.\nSo your sword might only deal erotic damage, your armour might turn pain into pleasure, or your clothes might be lined with tentacles.",
+      "title": "Cursed Equipment",
+      "description": "Magical items you find have a chance of being cursed.\nSo your sword might only deal erotic damage, your armor might turn pain into pleasure, or your clothes might be lined with tentacles.",
       "createdAt": "2026-12-19T18:03:41.685Z",
       "updatedAt": "2026-12-19T18:03:50.632Z"
     },
     "pwr-telekinetic-loom": {
       "title": "Mind's Eye",
-      "description": "This gene boosts an individual's ability to percieve weak or vunerable points easier. Users are also observed to be able to \"See\" even if blinded.",
+      "description": "This gene boosts an individual's ability to perceive weak or vulnerable points easier. Users are also observed to be able to \"see\" even if blinded.",
       "cpDelta": -4,
       "createdAt": "2026-12-20T20:44:41.781Z",
       "updatedAt": "2026-12-20T20:44:49.897Z"

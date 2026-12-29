@@ -21,13 +21,13 @@ export const WARDROBE_AND_RESTRAINT_GROUPS: CyoaGroup[] = [
       },
       {
         "id": "Wardrobe-Malfunction-2",
-        "title": "One Colour Law",
+        "title": "One Color Law",
         "universe": "Universal",
         "tags": [
           "Wardrobe"
         ],
         "cpDelta": 3,
-        "description": "All clothing, accessories, and gear you equip must adhere to a single uniform colour palette or refuse to stay fastened."
+        "description": "All clothing, accessories, and gear you equip must adhere to a single uniform color palette or refuse to stay fastened."
       },
       {
         "id": "Wardrobe-Malfunction-3",
@@ -79,7 +79,7 @@ export const WARDROBE_AND_RESTRAINT_GROUPS: CyoaGroup[] = [
         "requires": [
           "Womb Tattoo"
         ],
-        "description": "You can read the mark see generic information about the gene subject like how old or strong they are, what their skill set might be, even moral leanings"
+        "description": "You can read the mark to see generic information about the subject, like how old or strong they are, what their skill set might be, and even their moral leanings."
       },
       {
         "id": "Humiliation-4",
@@ -92,7 +92,7 @@ export const WARDROBE_AND_RESTRAINT_GROUPS: CyoaGroup[] = [
         "requires": [
           "Womb Tattoo"
         ],
-        "description": "The mark will keep track of a statistic you decide upon when activated. For example, it could tell you how many hours it has been since they last had sex, a running total of orgasms"
+        "description": "The mark will keep track of a statistic you decide upon when activated. For example, it could tell you how many hours it has been since they last had sex, or a running total of orgasms."
       },
       {
         "id": "Humiliation-5",
@@ -118,7 +118,7 @@ export const WARDROBE_AND_RESTRAINT_GROUPS: CyoaGroup[] = [
         "requires": [
           "Womb Tattoo"
         ],
-        "description": "The mark glows noticeably, enough to make it obviously unnatural tural and visible through at least thin clothing."
+        "description": "The mark glows noticeably, enough to make it obviously unnatural and visible through at least thin clothing."
       },
       {
         "id": "Humiliation-7",
@@ -144,7 +144,7 @@ export const WARDROBE_AND_RESTRAINT_GROUPS: CyoaGroup[] = [
         "requires": [
           "Womb Tattoo"
         ],
-        "description": "It’s like a mood ring, except it actually works"
+        "description": "It’s like a mood ring, except it actually works."
       },
       {
         "id": "Humiliation-9",
@@ -157,7 +157,7 @@ export const WARDROBE_AND_RESTRAINT_GROUPS: CyoaGroup[] = [
         "requires": [
           "Womb Tattoo"
         ],
-        "description": "Real simple: the mark either fills up or glows brighter the closer to the big o you gets Turn it on to help get her off."
+        "description": "Real simple: the mark either fills up or glows brighter the closer to the big O you get. Turn it on to help get her off."
       },
       {
         "id": "Humiliation-10",
@@ -326,7 +326,7 @@ export const WARDROBE_AND_RESTRAINT_GROUPS: CyoaGroup[] = [
         "requires": [
           "Womb Tattoo"
         ],
-        "description": "The sigil subtly nudges your stance into overly dramatic, theatric poses during formal introductions, stripping away your gravitas at the worst possible moments."
+        "description": "The sigil subtly nudges your stance into overly dramatic, theatrical poses during formal introductions, stripping away your gravitas at the worst possible moments."
       },
       {
         "id": "Humiliation-23",
@@ -391,7 +391,7 @@ export const WARDROBE_AND_RESTRAINT_GROUPS: CyoaGroup[] = [
         "title": "Kibble Craving",
         "universe": "Universal",
         "tags": [
-          "Behaviour"
+          "Behavior"
         ],
         "cpDelta": 5,
         "description": "You can only taste food properly when served from a bowl on the floor; plated meals taste like dry ash."
@@ -565,7 +565,7 @@ export const WARDROBE_AND_RESTRAINT_GROUPS: CyoaGroup[] = [
       },
       {
         "id": "OS-2",
-        "title": "Slaver's Favourite",
+        "title": "Slaver's Favorite",
         "universe": "Universal",
         "tags": [
           "Enemy",
@@ -579,7 +579,7 @@ export const WARDROBE_AND_RESTRAINT_GROUPS: CyoaGroup[] = [
         "title": "Downcast Eyes",
         "universe": "Gor",
         "tags": [
-          "Behaviour"
+          "Behavior"
         ],
         "cpDelta": 5,
         "requires": [
@@ -649,13 +649,13 @@ export const WARDROBE_AND_RESTRAINT_GROUPS: CyoaGroup[] = [
       },
       {
         "id": "Clothing-Constraints-3",
-        "title": "Colour of the Day",
+        "title": "Color of the Day",
         "universe": "Universal",
         "tags": [
           "Wardrobe"
         ],
         "cpDelta": 3,
-        "description": "Each dawn assigns an arbitrary colour mandate; wearing any other shade turns garments stiff and uncomfortable."
+        "description": "Each dawn assigns an arbitrary color mandate; wearing any other shade turns garments stiff and uncomfortable."
       },
       {
         "id": "Clothing-Constraints-4",
@@ -782,7 +782,7 @@ export const WARDROBE_AND_RESTRAINT_GROUPS: CyoaGroup[] = [
         "requires": [
           "Symbiote Suit"
         ],
-        "description": "The Symbiotes, or Klyntars, are an inorganic, amorphous, and symbiotic species created from the Living Abyss at the dawn of the universe by the elder god of darkness, Knull. An incident that destabilized the symbiote hive-mind led to the Klyntars rebelling against their creator, ultimately imprisoning him within an artificial planet. They named both the planet and themselves \"Klyntar,\" meaning \"cage\" in their language. Symbiotes are genderless beings that reproduce asexually, and while they lack individual names without a host, they differentiate themselves through unique emotional patterns. They feed on their host’s adrenaline and have a craving for phenethylamine, a chemical found in brains, which has led some symbiotes to consume the brains of other creatures. Fortunately, phenethylamine is also found in chocolate. When bonded with a host, Klyntars enhance their partner’s physical abilities and powers. They boost strength, durability, stamina, speed, agility, and can even provide a healing factor. For example, a normal human bonded with a symbiote could match or even surpass Spider-Man in strength. They also possess a range of other abilities, including ageless immortality, shapeshifting, mental communication with their host, reading the host’s memories, and controlling the host’s actions to some degree (although strong-willed hosts can resist and even reverse this control). Klyntars can provide survival in extreme environments like space or underwater and possess a danger sense. Their latent psychic abilities make them resistant to telepaths as well.You can choose which symbiote to bond with, whether it’s an established one like Venom or Sleeper, or even create your own. Rest assured, your symbiote will never betray you."
+        "description": "The Symbiotes, or Klyntars, are an inorganic, amorphous, and symbiotic species created from the Living Abyss at the dawn of the universe by the elder god of darkness, Knull. An incident that destabilized the symbiote hive-mind led to the Klyntars rebelling against their creator, ultimately imprisoning him within an artificial planet. They named both the planet and themselves \"Klyntar,\" meaning \"cage\" in their language. Symbiotes are genderless beings that reproduce asexually, and while they lack individual names without a host, they differentiate themselves through unique emotional patterns. They feed on their host’s adrenaline and have a craving for phenethylamine, a chemical found in brains, which has led some symbiotes to consume the brains of other creatures. Fortunately, phenethylamine is also found in chocolate. When bonded with a host, Klyntars enhance their partner’s physical abilities and powers. They boost strength, durability, stamina, speed, agility, and can even provide a healing factor. For example, a normal human bonded with a symbiote could match or even surpass Spider-Man in strength. They also possess a range of other abilities, including ageless immortality, shapeshifting, mental communication with their host, reading the host’s memories, and controlling the host’s actions to some degree (although strong-willed hosts can resist and even reverse this control). Klyntars can provide survival in extreme environments like space or underwater and possess a danger sense. Their latent psychic abilities make them resistant to telepaths as well. You can choose which symbiote to bond with, whether it’s an established one like Venom or Sleeper, or even create your own. Rest assured, your symbiote will never betray you."
       },
       {
         "id": "Costume-Transformation-5",
@@ -795,7 +795,7 @@ export const WARDROBE_AND_RESTRAINT_GROUPS: CyoaGroup[] = [
         "requires": [
           "Symbiote Suit"
         ],
-        "description": "Your living suit caloric intake is increased three fold."
+        "description": "Your living suit’s caloric intake is increased threefold."
       },
       {
         "id": "Costume-Transformation-6",
@@ -808,7 +808,7 @@ export const WARDROBE_AND_RESTRAINT_GROUPS: CyoaGroup[] = [
         "requires": [
           "Symbiote Suit"
         ],
-        "description": "Whenever the suit is Hungry, it’s tight around your neck."
+        "description": "Whenever the suit is hungry, it tightens around your neck."
       },
       {
         "id": "Costume-Transformation-7",
@@ -818,7 +818,7 @@ export const WARDROBE_AND_RESTRAINT_GROUPS: CyoaGroup[] = [
           "Wardrobe"
         ],
         "cpDelta": 6,
-        "description": "Any armor or you equip trims itself down to minimal while preserving full deflection."
+        "description": "Any armor you equip trims itself down to the bare minimum while preserving full deflection."
       }
     ]
   }

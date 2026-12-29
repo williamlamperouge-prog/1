@@ -15,12 +15,12 @@ export const CYOA_SECTIONS: SectionMeta[] = [
     id: 'difficulty',
     title: 'Difficulty',
     subtitle:
-      'How many points do you start with and are granted by Scenarios and Drawbacks? Has no impact otherwise.',
+      'How many points do you start with and receive from Scenarios and Drawbacks? Has no impact otherwise.',
   },
   {
     id: 'scenario',
     title: 'Scenario',
-    subtitle: 'At what point you will arrive?',
+    subtitle: 'At what point will you arrive?',
   },
   {
     id: 'character',
@@ -55,7 +55,7 @@ export const CYOA_SECTIONS: SectionMeta[] = [
   {
     id: 'items',
     title: 'Items',
-    subtitle: 'Costume and Items.',
+    subtitle: 'Costumes and items.',
   },
   {
     id: 'companions',
@@ -66,7 +66,7 @@ export const CYOA_SECTIONS: SectionMeta[] = [
     id: 'missions',
     title: 'Missions',
     subtitle:
-      'Those are challenges you can take to make your story more interesting if you want.',
+      'These are challenges you can take to make your story more interesting if you want.',
   },
   {
     id: 'setting',

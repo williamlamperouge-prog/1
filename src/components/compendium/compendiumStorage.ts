@@ -10,7 +10,7 @@ export const COMPENDIUM_ALL_TAGS: (CyoaTag | 'All')[] = [
   'Enemy',
   'Movement',
   'Social',
-  'Behaviour',
+  'Behavior',
   'Species',
   'Power',
   'Device',

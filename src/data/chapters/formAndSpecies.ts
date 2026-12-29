@@ -88,7 +88,7 @@ export const FORM_AND_SPECIES_GROUPS: CyoaGroup[] = [
           "Physical"
         ],
         "cpDelta": 7,
-        "description": "Your features shift toward whoever last touched you, Until another contact overwrites them."
+        "description": "Your features shift toward whoever last touched you, until another contact overwrites them."
       }
     ]
   },
@@ -199,7 +199,7 @@ export const FORM_AND_SPECIES_GROUPS: CyoaGroup[] = [
         "grantsTags": [
           "Quarian"
         ],
-        "description": "So you’re a Quarian. I’m sorry this happened to you. It’s a shame to be one of the individuals who lost their home to their own mismanagement of their AI and have since spent your days living on cobbled-together ships with species naturally weak immune system meaning you all need to wear pressurized suits to survive. If people know how human you looked under the mask, you might not be called suit-rat so much. Be careful with eating human food; similar to a Turian, you’re a dextro-protein race."
+        "description": "So you’re a Quarian. I’m sorry this happened to you. It’s a shame to be one of the individuals who lost their home to their own mismanagement of their AI and have since spent your days living on cobbled-together ships with your species’ naturally weak immune system, meaning you all need to wear pressurized suits to survive. If people know how human you looked under the mask, you might not be called suit-rat so much. Be careful with eating human food; similar to a Turian, you’re a dextro-protein race."
       },
       {
         "id": "species-4",
@@ -258,7 +258,7 @@ export const FORM_AND_SPECIES_GROUPS: CyoaGroup[] = [
           "Species"
         ],
         "cpDelta": -14,
-        "description": "Your race is idiots. Growing up on a harsh world granting your kind exponential reproductive on top of rapid healing, lifespan potentially exceeding an Asari, great strength, the ability to survive with barely any little water and multiple redundant organs... and they screwed it all up. Intentionally breeding rapidly, demanding more worlds after helping with the Rachni, then starting a war against all of the other races, it was bound for them to drop the Genophage on your kind. Though god was it overtop to set it in a way that makes your kind birth thousands of stillborn instead of just reducing fertility. If you happen to be a biotic, you will likely be a monster most cannot stop once you’ve become a fully trained Battlemaster. You can actually eat any kind of food because of your redundant biology, including drinking alcohol that would be radioactive to others."
+        "description": "Your race is idiots. Growing up on a harsh world granting your kind an exponential reproductive rate on top of rapid healing, lifespan potentially exceeding an Asari, great strength, the ability to survive with barely any water and multiple redundant organs... and they screwed it all up. Intentionally breeding rapidly, demanding more worlds after helping with the Rachni, then starting a war against all of the other races, they were bound to drop the Genophage on your kind. Though god was it over the top to set it in a way that makes your kind birth thousands of stillborns instead of just reducing fertility. If you happen to be a biotic, you will likely be a monster most cannot stop once you’ve become a fully trained Battlemaster. You can actually eat any kind of food because of your redundant biology, including drinking alcohol that would be radioactive to others."
       },
       {
         "id": "species-9",
@@ -271,7 +271,7 @@ export const FORM_AND_SPECIES_GROUPS: CyoaGroup[] = [
         "grantsTags": [
           "Asari"
         ],
-        "description": "You’re an Asari? Assuming female unless you’ve done something very interesting and turned yourself into the first-ever male Asari. Your kind mates by melding your minds together, right and pulling the best genetic traits from your partner to make more Asari. Must be nice knowing you’re automatically a biotic, though an amp can still help. With proper training of your abilities and spending a few centuries growing your power, you might become one of the more biotically powerful individuals in the galaxy."
+        "description": "You’re an Asari? Assuming female unless you’ve done something very interesting and turned yourself into the first-ever male Asari. Your kind mates by melding your minds together and pulling the best genetic traits from your partner to make more Asari. Must be nice knowing you’re automatically a biotic, though an amp can still help. With proper training of your abilities and spending a few centuries growing your power, you might become one of the more biotically powerful individuals in the galaxy."
       },
       {
         "id": "species-10",
@@ -281,7 +281,7 @@ export const FORM_AND_SPECIES_GROUPS: CyoaGroup[] = [
           "Species"
         ],
         "cpDelta": -8,
-        "description": "Ah, yes, a Turian. One of the avian like aliens from the world of Palaven, heard your kind were uplifted by the Salarians to deal with the Krogans and became the military arm of the Citadel. Be careful with human food, as your dextro-protein race makes it poisonous to you."
+        "description": "Ah, yes, a Turian. One of the avian-like aliens from the world of Palaven; I heard your kind was uplifted by the Salarians to deal with the Krogan and became the military arm of the Citadel. Be careful with human food, as your dextro-protein race makes it poisonous to you."
       },
       {
         "id": "species-11",
@@ -291,7 +291,7 @@ export const FORM_AND_SPECIES_GROUPS: CyoaGroup[] = [
           "Species"
         ],
         "cpDelta": -8,
-        "description": "Hello, little froggy, what are you doing here? Hopefully you know wasting your valuable 40 years of life here is not optimal, right? As a Salarian you hail from the planet Sur’Kesh and are the second species to find and join the Citadel after the Asari. Your kind are noted for extremely fast metabolisms, which grant you increased speed in talking, speaking, and somewhat movement. This runs counter to the fact that it also means you only live 40 years and are notably frailer than other species. There are not a lot of females in your species, because your society decided to make it so only 10% of eggs laid by a female can be fertilized by a male. This does somewhat stop the same situation the Krogans caused by overpopulating."
+        "description": "Hello, little froggy, what are you doing here? Hopefully you know wasting your valuable 40 years of life here is not optimal, right? As a Salarian you hail from the planet Sur’Kesh and are the second species to find and join the Citadel after the Asari. Your kind are noted for extremely fast metabolisms, which grant you increased speed in talking, thinking, and movement. This runs counter to the fact that it also means you only live 40 years and are notably frailer than other species. There are not a lot of females in your species, because your society decided to make it so only 10% of eggs laid by a female can be fertilized by a male. This does somewhat stop the same situation the Krogans caused by overpopulating."
       },
       {
         "id": "species-12",
@@ -566,7 +566,7 @@ export const FORM_AND_SPECIES_GROUPS: CyoaGroup[] = [
         "requires": [
           "Asari"
         ],
-        "description": "You are not a typical Asari, but one of the Demons of the Night Winds who was born with a genetic condition in your nervous system.This causes you to kill anyone who you meld with as your own nervous system overwhelms theirs and causes hemorrhaging in their brain. But in exchange, each time you do it, you become smarter, stronger, and more powerful.This condition furthermore makes you sterile and is manifested through Asari having children with other Asari."
+        "description": "You are not a typical Asari, but one of the Demons of the Night Winds who was born with a genetic condition in your nervous system. This causes you to kill anyone who you meld with as your own nervous system overwhelms theirs and causes hemorrhaging in their brain. But in exchange, each time you do it, you become smarter, stronger, and more powerful. This condition furthermore makes you sterile and is manifested through Asari having children with other Asari."
       }
     ]
   }

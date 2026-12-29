@@ -14,7 +14,7 @@ export const CYOA_TAG_VALUES = [
   'Enemy',
   'Movement',
   'Social',
-  'Behaviour',
+  'Behavior',
   'Species',
   'Power',
   'Device',

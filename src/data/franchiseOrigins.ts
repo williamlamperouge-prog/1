@@ -404,7 +404,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         title: 'Lorekeeper',
         cpDelta: 9,
         summary:
-          'An itinerant chronicler cataloguing shifting species, forgotten shrines, and arcane ecology across contested realms with inkpot and nerve.',
+          'An itinerant chronicler cataloging shifting species, forgotten shrines, and arcane ecology across contested realms with inkpot and nerve.',
       },
       {
         id: 'mge-6',
@@ -1017,7 +1017,7 @@ export const FRANCHISE_ORIGINS: FranchiseEntry[] = [
         title: 'Wave Refugee',
         cpDelta: 10,
         summary:
-          'A displaced townsfolk fleeing shattered border villages, relying on resourcefulness, communal solidarity, and stubborn hope.',
+          'A displaced villager fleeing shattered border villages, relying on resourcefulness, communal solidarity, and stubborn hope.',
       },
       {
         id: 'shield-hero-6',

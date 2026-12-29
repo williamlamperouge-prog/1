@@ -96,14 +96,14 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "title": "Synth-Sleeve (Eclipse Phase)",
       "universe": "Eclipse Phase",
       "requires": [
-        "Dollificed"
+        "Dollified"
       ],
       "createdAt": "2026-12-17T23:27:43.236Z",
       "updatedAt": "2026-12-17T23:28:36.682Z"
     },
     "Objectification-3": {
       "requires": [
-        "Dollificed"
+        "Dollified"
       ],
       "createdAt": "2026-12-17T23:28:39.856Z",
       "updatedAt": "2026-12-17T23:28:39.856Z"
@@ -125,7 +125,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "updatedAt": "2026-12-19T07:28:34.694Z"
     },
     "custom-opt-mxu34lbh-hdg8o": {
-      "description": "You are a positronic robot! To be perfectly precise, an humaniform robot.\nLike a Terminator, your mechanical internals are hidden by layers of biological material that give you the appearance of a human being, a disguise that has served other humaniforms well in their twenty thousand year campaign to guide the development of humanity. Of course, you are supposed to uphold the masquerade, but this shouldn't be difficulttoo hard with centuries worth of memories to guide you.",
+      "description": "You are a positronic robot! To be perfectly precise, a humaniform robot.\nLike a Terminator, your mechanical internals are hidden by layers of biological material that give you the appearance of a human being, a disguise that has served other humaniforms well in their twenty thousand year campaign to guide the development of humanity. Of course, you are supposed to uphold the masquerade, but this shouldn't be too hard with centuries worth of memories to guide you.",
       "createdAt": "2026-12-19T07:24:45.202Z",
       "updatedAt": "2026-12-19T07:24:45.202Z"
     },
@@ -162,7 +162,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
     },
     "Species-Quirks-1": {
       "title": "Weakened Immune System",
-      "description": "As a Quarian,⁣ your immune system is incredibly fragile.‌ You must remain inside your environmental suit at all times,‪ and any breach in the seal could result in a fatal allergic reaction.​",
+      "description": "As a Quarian, your immune system is incredibly fragile. You must remain inside your environmental suit at all times, and any breach in the seal could result in a fatal allergic reaction.",
       "createdAt": "2026-12-20T03:47:20.611Z",
       "updatedAt": "2026-12-26T06:43:00.498Z"
     },
@@ -180,14 +180,14 @@ export const PERSISTED_EDITS: PersistedEdits = {
     },
     "Humiliation-20": {
       "title": "Pupil",
-      "description": "The bearer is able to see peoples' sensitivity, erogenous zones, and arousal like a sexual map of their body when they look at them. This can be toggled on and off.",
+      "description": "The bearer is able to see people’s sensitivity, erogenous zones, and arousal like a sexual map of their body when they look at them. This can be toggled on and off.",
       "cpDelta": 1,
       "createdAt": "2026-12-21T09:49:36.883Z",
       "updatedAt": "2026-12-21T09:49:49.820Z"
     },
     "Humiliation-21": {
       "title": "Sensitive Hair",
-      "description": "The bearer becomes able to feel positive and pleasurable sensations from their hair, while painful ones are muted (cutting does not hurt, etc). Their hair will also grow a foot per month.",
+      "description": "The bearer becomes able to feel positive and pleasurable sensations from their hair, while painful ones are muted (cutting does not hurt, etc.). Their hair will also grow a foot per month.",
       "createdAt": "2026-12-21T09:50:13.315Z",
       "updatedAt": "2026-12-21T10:07:46.664Z"
     },
@@ -350,7 +350,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
     },
     "Power-Systems-3": {
       "title": "Beauty Protects",
-      "description": "The more beautiful you are the harder it is to hurt you. Your beauty even acts as a bit of a shield against supernatural effects, though it’s less effective against this kind of thing than it is against raw material harm. This beauty-based protection also has a curious effect in that the more you adventure and the more battles you get it the stronger it becomes and the more beautiful you become.",
+      "description": "The more beautiful you are the harder it is to hurt you. Your beauty even acts as a bit of a shield against supernatural effects, though it’s less effective against this kind of thing than it is against raw material harm. This beauty-based protection also has a curious effect in that the more you adventure and the more battles you get in, the stronger it becomes and the more beautiful you become.",
       "createdAt": "2026-12-21T10:21:11.965Z",
       "updatedAt": "2026-12-24T03:46:15.789Z"
     },
@@ -372,7 +372,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
     },
     "species-5": {
       "title": "Drow (Dungeons & Dragons)",
-      "description": "You become a Drow, a people native to the Underdark. Your eyes lack pupils and are usually solid white or red; your skin ranges from coal-black to dusky purple, and your hair is typically white or silver, though other colours occur. Direct sunlight painfully dazzles your eyes, and many surface-dwelling factions regard you with deep suspicion or outright hostility.",
+      "description": "You become a Drow, a people native to the Underdark. Your eyes lack pupils and are usually solid white or red; your skin ranges from coal-black to dusky purple, and your hair is typically white or silver, though other colors occur. Direct sunlight painfully dazzles your eyes, and many surface-dwelling factions regard you with deep suspicion or outright hostility.",
       "createdAt": "2026-12-21T10:21:35.495Z",
       "updatedAt": "2026-12-23T01:18:54.635Z"
     },
@@ -530,7 +530,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "updatedAt": "2026-12-22T01:13:20.335Z"
     },
     "custom-opt-mxy0qr0e-9jtfj": {
-      "description": "It is VERY sensitive. Not just sexually as it being squeezed sends waves of pain and pleasure through the body making it so they cannot fight back. If cut off it will grow back in a week, and cutting off is VERY painful",
+      "description": "It is VERY sensitive. Not just sexually as it being squeezed sends waves of pain and pleasure through the body making it so they cannot fight back. If cut off it will grow back in a week, and cutting it off is VERY painful.",
       "createdAt": "2026-12-22T01:23:06.047Z",
       "updatedAt": "2026-12-22T01:23:06.047Z"
     },
@@ -652,7 +652,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "updatedAt": "2026-12-23T01:24:03.746Z"
     },
     "Summoning-2": {
-      "description": "Every ritual performed within one kilometre has a one-in-ten chance of summoning you instead of its intended target. You likely arrive unequipped and unprepared.",
+      "description": "Every ritual performed within one kilometer has a one-in-ten chance of summoning you instead of its intended target. You likely arrive unequipped and unprepared.",
       "createdAt": "2026-12-23T01:24:58.201Z",
       "updatedAt": "2026-12-23T01:25:48.561Z"
     },
@@ -667,8 +667,8 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "updatedAt": "2026-12-23T01:29:57.917Z"
     },
     "species-9": {
-      "title": "Asari {Mass Effect}",
-      "description": "You’re an Asari? Assuming female unless you’ve done something very interesting and turned yourself into the first-ever male Asari. Your kind mates by melding your minds together, right and pulling the best genetic traits from your partner to make more Asari. \nMust be nice knowing you’re automatically a biotic, though an amp can still help. With proper training of your abilities and spending a few centuries growing your power, you might become one of the more biotically powerful individuals in the galaxy.",
+      "title": "Asari (Mass Effect)",
+      "description": "You’re an Asari? Assuming female unless you’ve done something very interesting and turned yourself into the first-ever male Asari. Your kind mates by melding your minds together and pulling the best genetic traits from your partner to make more Asari. \nMust be nice knowing you’re automatically a biotic, though an amp can still help. With proper training of your abilities and spending a few centuries growing your power, you might become one of the more biotically powerful individuals in the galaxy.",
       "createdAt": "2026-12-23T18:03:37.736Z",
       "updatedAt": "2026-12-23T20:26:49.068Z"
     },
@@ -726,7 +726,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
         },
         {
           "id": "custom-opt-mxs6vl54-av14f",
-          "title": "Dollificed",
+          "title": "Dollified",
           "universe": "Universal",
           "tags": [],
           "cpDelta": 0,
@@ -957,7 +957,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
             "Enemy"
           ],
           "cpDelta": 7,
-          "description": "You awoke absolutely naked and covered in some kind of goop in a basement of unknown building, there is up to 5 people with you in the same condition.",
+          "description": "You awoke absolutely naked and covered in some kind of goop in the basement of an unknown building; there are up to 5 people with you in the same condition.",
           "isCustom": true
         },
         {
@@ -1103,7 +1103,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
     {
       "id": "group-7-custom",
       "number": "07",
-      "title": "Feminisation",
+      "title": "Feminization",
       "subtitle": "User-authored additions to this chapter",
       "chapter": "Mind & Psyche",
       "options": [
@@ -1140,7 +1140,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
           "universe": "Universal",
           "tags": [],
           "cpDelta": 0,
-          "description": "Each day At whim, the color and style of your hair may also change, becoming curly, straight, wavy, or fringed.",
+          "description": "Each day at whim, the color and style of your hair may also change, becoming curly, straight, wavy, or fringed.",
           "isCustom": true
         },
         {
@@ -1149,7 +1149,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
           "universe": "Universal",
           "tags": [],
           "cpDelta": 3,
-          "description": "Your nails are always perfectly done, ranging from cute to elegant depending on your personality",
+          "description": "Your nails are always perfectly done, ranging from cute to elegant depending on your personality.",
           "isCustom": true
         }
       ],
@@ -1168,7 +1168,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
           "universe": "Universal",
           "tags": [],
           "cpDelta": 8,
-          "description": "Wherever you go they will find you. Are you in the forest, watch out for vines. Are you in the ocean? It'll come from the water. Are you in the sky with nothing around you? A wormhole will open up and it will come out of there. You're not safe no matter where you go.",
+          "description": "Wherever you go they will find you. Are you in the forest? Watch out for vines. Are you in the ocean? It'll come from the water. Are you in the sky with nothing around you? A wormhole will open up and it will come out of there. You're not safe no matter where you go.",
           "isCustom": true
         },
         {
@@ -1238,7 +1238,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
         },
         {
           "id": "custom-opt-mxxxqt9z-hxw6h",
-          "title": "Boned By The Oath Rod (The Wheel of Time)",
+          "title": "Bound by the Oath Rod (The Wheel of Time)",
           "universe": "The Wheel of Time",
           "tags": [],
           "cpDelta": 0,
@@ -1261,7 +1261,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
           "universe": "Universal",
           "tags": [],
           "cpDelta": -3,
-          "description": "Willingness is great, but another key to being the perfect slave is ability. While you may not start off with any knowledge or skills, you find that you are able to learn things related to serving your master about ten times faster than normal.\nWhether getting accustomed to your master’s quirks or picking up the skills, you also find that you have zero problems remembering or keeping track of all of it.\nThis is further aided by a precognitive intuition of your master’s wants and needs that allows you to at least get a headstart on fulfilling them where you can’t have them ready and waiting in time.",
+          "description": "Willingness is great, but another key to being the perfect slave is ability. While you may not start off with any knowledge or skills, you find that you are able to learn things related to serving your master about ten times faster than normal.\nWhether getting accustomed to your master’s quirks or picking up the skills, you also find that you have zero problems remembering or keeping track of all of it.\nThis is further aided by a precognitive intuition of your master’s wants and needs that allows you to at least get a head start on fulfilling them where you can’t have them ready and waiting in time.",
           "isCustom": true
         },
         {
@@ -1294,11 +1294,11 @@ export const PERSISTED_EDITS: PersistedEdits = {
         },
         {
           "id": "custom-opt-mxx3266l-4z14q",
-          "title": "Top Loal",
+          "title": "Top Load",
           "universe": "Universal",
           "tags": [],
           "cpDelta": 3,
-          "description": "Your cum is enhanced, making it stay  hot for hours and fresh indefinitely, including its fertility. It will also fully dissipate after 24 hours unless on or in a body, leaving no stain or residue.",
+          "description": "Your cum is enhanced, making it stay hot for hours and fresh indefinitely, including its fertility. It will also fully dissipate after 24 hours unless on or in a body, leaving no stain or residue.",
           "isCustom": true
         },
         {
@@ -1307,7 +1307,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
           "universe": "Universal",
           "tags": [],
           "cpDelta": 4,
-          "description": "The stimulation your erogenous zones receive is doubled. Can be taken up to five times, each doubling the amount of stimulation (2x, 4x, 8x, 16x, 32x). At its maximum, the slightest touch will be a wave of pleasure and sex will be mind melting without a counter-balance.",
+          "description": "The stimulation your erogenous zones receive is doubled. Can be taken up to five times, each doubling the amount of stimulation (2x, 4x, 8x, 16x, 32x). At its maximum, the slightest touch will be a wave of pleasure and sex will be mind-melting without a counterbalance.",
           "isCustom": true
         },
         {
@@ -1325,7 +1325,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
           "universe": "Universal",
           "tags": [],
           "cpDelta": -1,
-          "description": "Your body is built for sex: no matter how much you fuck, you will never feel sore, tired, thirsty or hungry. Only the good feelings remain",
+          "description": "Your body is built for sex: no matter how much you fuck, you will never feel sore, tired, thirsty or hungry. Only the good feelings remain.",
           "isCustom": true
         }
       ],
@@ -1344,7 +1344,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
           "universe": "Universal",
           "tags": [],
           "cpDelta": 0,
-          "description": "The noble families are no strangers to keeping secrets, Some very dire. Whether by practice, passed down knowledge or luck; Your secrets tend to remain secret unless you choose to reveal them. One determined enough and with enough effort may be able to uncover your secrets but it will be much harder than it would otherwise.",
+          "description": "The noble families are no strangers to keeping secrets—some very dire. Whether by practice, passed down knowledge or luck, your secrets tend to remain secret unless you choose to reveal them. One determined enough and with enough effort may be able to uncover your secrets, but it will be much harder than it would otherwise.",
           "isCustom": true
         },
         {
@@ -1353,7 +1353,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
           "universe": "Universal",
           "tags": [],
           "cpDelta": 0,
-          "description": "You have a curious skill at being picked first when being picked would benefit you. This is especially powerful when it comes to romantic and sexual things, and guarantees that your first impressions are as good as they possibly can be, which can be incredibly handy for if you want to join a harem or something to that effect.",
+          "description": "You have a curious skill at being picked first when being picked would benefit you. This is especially powerful when it comes to romantic and sexual things, and guarantees that your first impressions are as good as they possibly can be, which can be incredibly handy if you want to join a harem or something to that effect.",
           "isCustom": true
         },
         {
@@ -1390,7 +1390,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
           "universe": "Universal",
           "tags": [],
           "cpDelta": 0,
-          "description": "You always wear a face mask covering your mouth and nose",
+          "description": "You always wear a face mask covering your mouth and nose.",
           "isCustom": true
         },
         {
@@ -1427,7 +1427,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
           "universe": "Death Note",
           "tags": [],
           "cpDelta": 2,
-          "description": "You can see anyone's name and lifespan",
+          "description": "You can see anyone's name and lifespan.",
           "isCustom": true
         },
         {
@@ -1662,7 +1662,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
         },
         {
           "id": "custom-opt-mxzgv6kj-gf7c6",
-          "title": "The Three Laws {I, Robot}",
+          "title": "The Three Laws (I, Robot)",
           "universe": "Universal",
           "tags": [],
           "cpDelta": 0,
@@ -1741,7 +1741,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
           "universe": "Universal",
           "tags": [],
           "cpDelta": 0,
-          "description": "You are bound to a certain physical object, place, or person. This can be in the form of a haunting, making a lair, or else wise. In return this physical thing becomes your Soul Jar, you cannot die until this place is destroyed, although you are allowed to travel indefinitely beyond its boundaries as long as you return at least once a year.",
+          "description": "You are bound to a certain physical object, place, or person. This can be in the form of a haunting, making a lair, or otherwise. In return this physical thing becomes your Soul Jar: you cannot die until this place is destroyed, although you are allowed to travel indefinitely beyond its boundaries as long as you return at least once a year.",
           "isCustom": true
         }
       ],
@@ -1851,7 +1851,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "categoryLabel": "Custom",
       "category": "Dimension and Territory Powers",
       "cpDelta": 0,
-      "description": "Your demiplane can not be foned by scrying, astral tracing, teleport beacons, and No divination, can locate it.",
+      "description": "Your demiplane cannot be found by scrying, astral tracing, or teleport beacons, and no divination can locate it.",
       "requires": [
         "Create Your Own Demiplane"
       ],
@@ -2246,7 +2246,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
     {
       "id": "custom-sec-mxu8aqvs-9uwb6",
       "section": "powers",
-      "title": "A’dam and Bracelet Set  (The Wheel of Time)",
+      "title": "A’dam and Bracelet Set (The Wheel of Time)",
       "originalTitle": "A'dam (The Wheel of Time)",
       "universe": "The Wheel of Time",
       "categoryLabel": "Custom",
@@ -2932,7 +2932,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "categoryLabel": "Custom",
       "category": "Objects of Power",
       "cpDelta": -5,
-      "description": "An advanced high-tech suit utilized by Taimanin fueled by technology and ancient Taimanin arts. They are deceptively resilient to damage from ballistic and energy weapons, and are ideal for remaining silent during a mission. However they become quite fragile while the users are out of Taima Particles. Be warry of counterfit models that have... side effects...",
+      "description": "An advanced high-tech suit utilized by Taimanin fueled by technology and ancient Taimanin arts. They are deceptively resilient to damage from ballistic and energy weapons, and are ideal for remaining silent during a mission. However, they become quite fragile while the users are out of Taima Particles. Be wary of counterfeit models that have... side effects...",
       "isCustom": true
     },
     {
@@ -2943,7 +2943,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "categoryLabel": "Custom",
       "category": "Event & History Modifiers",
       "cpDelta": 6,
-      "description": "Exploring dungeons can be dangerous in new ways thanks to this, instead of being impaled on a spike trap now a dildo might rise from the floor and impale your ass, poison gas might be replaced with aphrodisiac and acid traps will just dissolve clothes.",
+      "description": "Exploring dungeons can be dangerous in new ways thanks to this: instead of being impaled on a spike trap now a dildo might rise from the floor and impale your ass, poison gas might be replaced with aphrodisiac and acid traps will just dissolve clothes.",
       "requires": [
         "Dungeons"
       ],
@@ -3001,7 +3001,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "categoryLabel": "Custom",
       "category": "Objects of Power",
       "cpDelta": 0,
-      "description": "CPS Suithave multiple advanced technological features including:\nAdvanced computer processing capabilities with built-in viewscreens\nBulletproof armor\nColor changing camouflage\nDisplays of images, letters, numbers, and numerals\nDossiers of personnel information on targets\nElectric charge generator that functions as a taser system\nElectric shock generator\nElectromagnetic generator\nElectromagnetic offensive and defensive systems\nElectromagnetic pulse that interferes with electrical devices\nEnergy shield\nEnhanced speed\nEnhanced strength\nFingerprint sensor\nFireproof armor\nForce field generator\nForensic data processing and computing\nHighly repulsive gauss field that can deflect bullets\nInvisibility\nLinked to the Cellular Memory Review\nMagnetic field generator\nSadTech mark 4 polymeric nano-composite body armor\nSelf-repair mechanism\nTouchscreen smart phone\nVideo display for screen displays, typing, and wireless transmissions\nWireless frequency generator that manipulates electronic devices such as ATMs, automobiles, and security cameras",
+      "description": "CPS Suit has multiple advanced technological features including:\nAdvanced computer processing capabilities with built-in viewscreens\nBulletproof armor\nColor changing camouflage\nDisplays of images, letters, numbers, and numerals\nDossiers of personnel information on targets\nElectric charge generator that functions as a taser system\nElectric shock generator\nElectromagnetic generator\nElectromagnetic offensive and defensive systems\nElectromagnetic pulse that interferes with electrical devices\nEnergy shield\nEnhanced speed\nEnhanced strength\nFingerprint sensor\nFireproof armor\nForce field generator\nForensic data processing and computing\nHighly repulsive gauss field that can deflect bullets\nInvisibility\nLinked to the Cellular Memory Review\nMagnetic field generator\nSadTech mark 4 polymeric nano-composite body armor\nSelf-repair mechanism\nTouchscreen smart phone\nVideo display for screen displays, typing, and wireless transmissions\nWireless frequency generator that manipulates electronic devices such as ATMs, automobiles, and security cameras",
       "isCustom": true
     },
     {
@@ -3191,7 +3191,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "categoryLabel": "Custom",
       "category": "Species and Genetics Powers",
       "cpDelta": -15,
-      "description": "You gain the physiology of an Eldar, better known as the Aeldari. With a lifespan of a few thousand years, untouched by illness, imperfection of old age, or disease. Although they may superficially resemble humans—primarily differing in their unusually sharp ears and generally taller stature—the comparison is limited to outward appearance. Beyond that, their biology, mentality, and even their very souls are entirely alien.\n\nYour body moves with supernatural grace and speed, appearing as a blur to those who cannot keep up. Your mind operates at a pace that far surpasses that of most human geniuses, rendering them seemingly uneducated by comparison. Additionally, your strength exceeds that of the average human; it would take an augmented human to match your level of power. You could effortlessly push your hand through a human's chest to crush their heart.\n\nAll Aeldari are psykers to some degree, being stronger than a human of the same psyker type. Even an untrained Aeldari could read the thoughts of a living being from a glance, while those with a modicum of training or experience could manipulate or crush the minds or weapons of foes with a simple glance. While you do not possess training, you do know how to go about making wraithbone.\n\nAeldari experience everything to a greater degree than humans; this can lead to them floating to the extremes of life. Do try not to birth a Chaos God in your new realm.",
+      "description": "You gain the physiology of an Eldar, better known as the Aeldari, with a lifespan of a few thousand years, untouched by illness, the imperfections of old age, or disease. Although they may superficially resemble humans—primarily differing in their unusually sharp ears and generally taller stature—the comparison is limited to outward appearance. Beyond that, their biology, mentality, and even their very souls are entirely alien.\n\nYour body moves with supernatural grace and speed, appearing as a blur to those who cannot keep up. Your mind operates at a pace that far surpasses that of most human geniuses, rendering them seemingly uneducated by comparison. Additionally, your strength exceeds that of the average human; it would take an augmented human to match your level of power. You could effortlessly push your hand through a human's chest to crush their heart.\n\nAll Aeldari are psykers to some degree, being stronger than a human of the same psyker type. Even an untrained Aeldari could read the thoughts of a living being from a glance, while those with a modicum of training or experience could manipulate or crush the minds or weapons of foes with a simple glance. While you do not possess training, you do know how to go about making wraithbone.\n\nAeldari experience everything to a greater degree than humans; this can lead to them floating to the extremes of life. Do try not to birth a Chaos God in your new realm.",
       "isCustom": true
     },
     {
@@ -3202,7 +3202,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "categoryLabel": "Custom",
       "category": "Species and Genetics Powers",
       "cpDelta": -10,
-      "description": "You are an Oni. Outwardly, you look no different, but you can enter your Oni form, manifesting a pair of horns. In this state, your physical capabilities greatly surpass humans, capable of killing monsters with your bare fist. You also passively absorb ambient Mana, boosting both your physique and magic. Do be careful, as there is a chance of your going berserk.",
+      "description": "You are an Oni. Outwardly, you look no different, but you can enter your Oni form, manifesting a pair of horns. In this state, your physical capabilities greatly surpass humans, capable of killing monsters with your bare fists. You also passively absorb ambient Mana, boosting both your physique and magic. Do be careful, as there is a chance of your going berserk.",
       "isCustom": true
     },
     {
@@ -3290,7 +3290,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "categoryLabel": "Custom",
       "category": "Species and Genetics Powers",
       "cpDelta": -15,
-      "description": "You’ve been blessed by the Olympian Gods, being reborn as an Amazon. This bestows you with several abilities, starting with superhuman strength, durability, speed, agility, stamina, and reflexes.\n\nYou can fly, along with your senses and healing factor also being enhanced. This allows you to recover from mild to moderate injuries within seconds, as well as achieve self sustenance and immortality.\n\nUnlike other Amazons, you have full access to these powers even when outside of Themyscira.\n\nYou have the potential to match or even surpass the physical and fighting prowess of Princess Diana, as well as the combat knowledge from all styles of Amazon martial arts, all forms of weaponry on Themyscira, and proficiency in horseback riding.\n\nFinally, you have an increased affinity for learning and wielding magic.",
+      "description": "You’ve been blessed by the Olympian Gods, being reborn as an Amazon. This bestows you with several abilities, starting with superhuman strength, durability, speed, agility, stamina, and reflexes.\n\nYou can fly, along with your senses and healing factor also being enhanced. This allows you to recover from mild to moderate injuries within seconds, as well as achieve self-sustenance and immortality.\n\nUnlike other Amazons, you have full access to these powers even when outside of Themyscira.\n\nYou have the potential to match or even surpass the physical and fighting prowess of Princess Diana, as well as the combat knowledge from all styles of Amazon martial arts, all forms of weaponry on Themyscira, and proficiency in horseback riding.\n\nFinally, you have an increased affinity for learning and wielding magic.",
       "isCustom": true
     },
     {
@@ -3329,7 +3329,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
     {
       "id": "custom-sec-mxwoy4zl-3wfpw",
       "section": "setting",
-      "title": "Battletech",
+      "title": "BattleTech",
       "universe": "Universal",
       "categoryLabel": "Custom",
       "category": "Franchise Universe",
@@ -3351,7 +3351,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
     {
       "id": "custom-sec-mxwozmp2-oax20",
       "section": "setting",
-      "title": "Bioshock",
+      "title": "BioShock",
       "universe": "Universal",
       "categoryLabel": "Custom",
       "category": "Franchise Universe",
@@ -3395,7 +3395,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
     {
       "id": "custom-sec-mxwp1qm6-mtord",
       "section": "setting",
-      "title": "Buffy The Vampire Slayer",
+      "title": "Buffy the Vampire Slayer",
       "universe": "Universal",
       "categoryLabel": "Custom",
       "category": "Franchise Universe",
@@ -3560,7 +3560,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
     {
       "id": "custom-sec-mxwpc7jq-deby2",
       "section": "setting",
-      "title": "Gate: Thus the JSDF Fought There",
+      "title": "Gate: Thus the JSDF Fought There!",
       "universe": "Universal",
       "categoryLabel": "Custom",
       "category": "Franchise Universe",
@@ -3582,7 +3582,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
     {
       "id": "custom-sec-mxwpetft-jf4wf",
       "section": "setting",
-      "title": "Highschool DxD",
+      "title": "High School DxD",
       "universe": "Universal",
       "categoryLabel": "Custom",
       "category": "Franchise Universe",
@@ -3659,7 +3659,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
     {
       "id": "custom-sec-mxwpm232-c4lvr",
       "section": "setting",
-      "title": "Muv Luv",
+      "title": "Muv-Luv",
       "universe": "Universal",
       "categoryLabel": "Custom",
       "category": "Franchise Universe",
@@ -3681,7 +3681,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
     {
       "id": "custom-sec-mxwpnwvo-61ppn",
       "section": "setting",
-      "title": "Nier Automata",
+      "title": "NieR: Automata",
       "universe": "Universal",
       "categoryLabel": "Custom",
       "category": "Franchise Universe",
@@ -3802,7 +3802,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
     {
       "id": "custom-sec-mxwputfv-dz43p",
       "section": "setting",
-      "title": "Rimworld",
+      "title": "RimWorld",
       "universe": "Universal",
       "categoryLabel": "Custom",
       "category": "Franchise Universe",
@@ -3813,7 +3813,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
     {
       "id": "custom-sec-mxwpv6nc-rb3ka",
       "section": "setting",
-      "title": "Robocop",
+      "title": "RoboCop",
       "universe": "Universal",
       "categoryLabel": "Custom",
       "category": "Franchise Universe",
@@ -3868,7 +3868,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
     {
       "id": "custom-sec-mxwpyndr-bjx70",
       "section": "setting",
-      "title": "Starcraft",
+      "title": "StarCraft",
       "universe": "Universal",
       "categoryLabel": "Custom",
       "category": "Franchise Universe",
@@ -4354,7 +4354,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "categoryLabel": "Custom",
       "category": "custom-oop-sec-mxyricbb-4euw",
       "cpDelta": 0,
-      "description": "cuffs linked by a short six-inch chain.",
+      "description": "Cuffs linked by a short six-inch chain.",
       "requires": [
         "Light-Bondage-4 AND Ankle Cuffs"
       ],
@@ -4374,7 +4374,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
     {
       "id": "custom-sec-mxytr7n5-j1no7",
       "section": "powers",
-      "title": "Pariah  (Warhammer 40k)",
+      "title": "Pariah (Warhammer 40k)",
       "universe": "Warhammer 40k",
       "categoryLabel": "Custom",
       "category": "Mental and Psychic Powers",
@@ -4462,7 +4462,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
     {
       "id": "custom-sec-mxzkkcd3-7rp6f",
       "section": "powers",
-      "title": "Copy bondage",
+      "title": "Copy Bondage",
       "universe": "Universal",
       "categoryLabel": "Custom",
       "category": "Lesser Powers",
@@ -4604,7 +4604,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "categoryLabel": "Custom",
       "category": "Species and Genetics Powers",
       "cpDelta": 0,
-      "description": "Look at you, all luminous and ageless, stepping through forests like you grew out of the soil. And you did, kind of. Your sight pulls every colour into sharper focus, every whispered wind becomes language. You can walk through snow barefoot and feel nothing but the joy of it.",
+      "description": "Look at you, all luminous and ageless, stepping through forests like you grew out of the soil. And you did, kind of. Your sight pulls every color into sharper focus, every whispered wind becomes language. You can walk through snow barefoot and feel nothing but the joy of it.",
       "isCustom": true
     },
     {
@@ -4637,7 +4637,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "categoryLabel": "Custom",
       "category": "Spiritual and Divine Powers",
       "cpDelta": 0,
-      "description": "So you’re a Console Patron Unit now, a living goddess born straight out of gamer hype. Pretty sweet deal, honestly, until you remember you actually have to do paperwork unless you ditch it on your Oracle. When your people love you, the Shares roll in. Transform into HDD mode shrugging off hits that would flatten a normal mortal. Just don't let your popularity tank, or you'll lose fast.",
+      "description": "So you’re a Console Patron Unit now, a living goddess born straight out of gamer hype. Pretty sweet deal, honestly, until you remember you actually have to do paperwork unless you ditch it on your Oracle. When your people love you, the Shares roll in. Transform into HDD mode, shrugging off hits that would flatten a normal mortal. Just don't let your popularity tank, or you'll lose fast.",
       "isCustom": true
     },
     {
@@ -4648,7 +4648,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "categoryLabel": "Custom",
       "category": "Species and Genetics Powers",
       "cpDelta": 0,
-      "description": "You're A daughter of the Demon Lord",
+      "description": "You're a daughter of the Demon Lord.",
       "isCustom": true
     },
     {
@@ -4717,7 +4717,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
       "categoryLabel": "Custom",
       "category": "Species and Genetics Powers",
       "cpDelta": 0,
-      "description": "So you are one of Creation's original rulers? Humans arrived late to this world, and your saurian people remember the age before them. Your clade shapes your body: an Anklok is a walking wall of armour and spikes, while a Raptok is built for speed and predatory movement. Essence runs through you, helping you recover from wounds and shrug off disease. Your soul also carries echoes of earlier lives, though those memories may take time to surface.",
+      "description": "So you are one of Creation's original rulers? Humans arrived late to this world, and your saurian people remember the age before them. Your clade shapes your body: an Anklok is a walking wall of armor and spikes, while a Raptok is built for speed and predatory movement. Essence runs through you, helping you recover from wounds and shrug off disease. Your soul also carries echoes of earlier lives, though those memories may take time to surface.",
       "isCustom": true
     },
     {
@@ -5319,7 +5319,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
     {
       "id": "custom-sec-my0lgcar-4om1f",
       "section": "powers",
-      "title": "Ex-machina (No Game No Life)",
+      "title": "Ex-Machina (No Game No Life)",
       "universe": "Universal",
       "categoryLabel": "Custom",
       "category": "Species and Genetics Powers",
@@ -5398,7 +5398,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
     {
       "id": "custom-sec-my1ox2fr-j7u3p",
       "section": "powers",
-      "title": "Forniphilic gag",
+      "title": "Forniphilic Gag",
       "universe": "Universal",
       "categoryLabel": "Custom",
       "category": "custom-oop-sec-mxy1fqhy-nzv7",
@@ -5498,7 +5498,7 @@ export const PERSISTED_EDITS: PersistedEdits = {
     {
       "id": "custom-sec-my5t3bt5-0cf31",
       "section": "powers",
-      "title": "Nipple and Clit Ring Set:",
+      "title": "Nipple and Clit Ring Set",
       "universe": "Universal",
       "categoryLabel": "Custom",
       "category": "custom-oop-sec-mxyricbb-4euw",

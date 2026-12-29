@@ -55,7 +55,7 @@ const SCENARIO_TAG_OPTIONS: string[] = [
   'Social',
   'Enemy',
   'Movement',
-  'Behaviour',
+  'Behavior',
 ];
 
 

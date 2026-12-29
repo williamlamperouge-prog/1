@@ -17,7 +17,7 @@ export const MIND_AND_PSYCHE_GROUPS: CyoaGroup[] = [
           "Mental"
         ],
         "cpDelta": -15,
-        "description": "Your mind is a palace you have absolute control over; you are immune to all Mental abilities below Mythical level, and you can freely control your own mind, possess enhanced thought speed and perfect memory. In addition, you learn things much faster than the average person and can freely change your own mental scape."
+        "description": "Your mind is a palace you have absolute control over; you are immune to all Mental abilities below Mythical level, and you can freely control your own mind, possess enhanced thought speed and perfect memory. In addition, you learn things much faster than the average person and can freely change your own mental landscape."
       },
       {
         "id": "open-book",
@@ -63,7 +63,7 @@ export const MIND_AND_PSYCHE_GROUPS: CyoaGroup[] = [
   {
     "id": "group-7",
     "number": "07",
-    "title": "Feminisation",
+    "title": "Feminization",
     "subtitle": "Etiquette conditioning, courtly bearing, and automatic social reflexes",
     "chapter": "Mind & Psyche",
     "options": [
@@ -72,7 +72,7 @@ export const MIND_AND_PSYCHE_GROUPS: CyoaGroup[] = [
         "title": "Sissy Protocol",
         "universe": "Universal",
         "tags": [
-          "Behaviour"
+          "Behavior"
         ],
         "cpDelta": 10,
         "description": "A foundational conditioning suite rewriting habits, self-presentation, and deference cues toward delicate, theatrical femininity."
@@ -82,7 +82,7 @@ export const MIND_AND_PSYCHE_GROUPS: CyoaGroup[] = [
         "title": "Princess Training",
         "universe": "Universal",
         "tags": [
-          "Behaviour"
+          "Behavior"
         ],
         "cpDelta": 3,
         "requires": [
@@ -95,7 +95,7 @@ export const MIND_AND_PSYCHE_GROUPS: CyoaGroup[] = [
         "title": "Maiden's Voice",
         "universe": "Universal",
         "tags": [
-          "Behaviour"
+          "Behavior"
         ],
         "cpDelta": 3,
         "requires": [
@@ -108,7 +108,7 @@ export const MIND_AND_PSYCHE_GROUPS: CyoaGroup[] = [
         "title": "Etiquette Rewrite",
         "universe": "Universal",
         "tags": [
-          "Behaviour"
+          "Behavior"
         ],
         "cpDelta": 3,
         "requires": [
@@ -121,7 +121,7 @@ export const MIND_AND_PSYCHE_GROUPS: CyoaGroup[] = [
         "title": "Courtly Posture",
         "universe": "Universal",
         "tags": [
-          "Behaviour"
+          "Behavior"
         ],
         "cpDelta": 3,
         "requires": [
@@ -134,7 +134,7 @@ export const MIND_AND_PSYCHE_GROUPS: CyoaGroup[] = [
         "title": "Graceful Gait",
         "universe": "Universal",
         "tags": [
-          "Behaviour"
+          "Behavior"
         ],
         "cpDelta": 3,
         "requires": [
@@ -167,7 +167,7 @@ export const MIND_AND_PSYCHE_GROUPS: CyoaGroup[] = [
         "title": "Curtsy Reflex",
         "universe": "Universal",
         "tags": [
-          "Behaviour"
+          "Behavior"
         ],
         "cpDelta": 7,
         "description": "You automatically curtsy when greeted by anyone you find attractive, regardless of setting, armor, or tactical urgency."
@@ -219,7 +219,7 @@ export const MIND_AND_PSYCHE_GROUPS: CyoaGroup[] = [
     "id": "group-29",
     "number": "29",
     "title": "Memory",
-    "subtitle": "Reincarnated and ancestral Memories",
+    "subtitle": "Reincarnated and ancestral memories",
     "chapter": "Mind & Psyche",
     "options": [
       {
@@ -230,7 +230,7 @@ export const MIND_AND_PSYCHE_GROUPS: CyoaGroup[] = [
           "Mental"
         ],
         "cpDelta": -8,
-        "description": "Your livd Past Life. You shall have all their memories and skills, you’ll be able to act just like they did."
+        "description": "Your lived past life. You shall have all their memories and skills; you’ll be able to act just like they did."
       }
     ]
   }

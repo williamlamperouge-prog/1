@@ -27,7 +27,7 @@ export const FATE_AND_SYSTEMS_GROUPS: CyoaGroup[] = [
           "Movement"
         ],
         "cpDelta": 25,
-        "description": "Every ritual within a kilometre has a one-in-ten chance of pulling you instead of the intended target, unequipped and unprepared."
+        "description": "Every ritual within a kilometer has a one-in-ten chance of pulling you instead of the intended target, unequipped and unprepared."
       }
     ]
   },
@@ -46,7 +46,7 @@ export const FATE_AND_SYSTEMS_GROUPS: CyoaGroup[] = [
           "Movement"
         ],
         "cpDelta": 6,
-        "description": "when you travel with Portals, teleports, and spatial jumps. You also arrive naked."
+        "description": "When you travel with portals, teleports, and spatial jumps, you arrive naked."
       },
       {
         "id": "Teleportation-Portal-2",
@@ -193,7 +193,7 @@ export const FATE_AND_SYSTEMS_GROUPS: CyoaGroup[] = [
           "System"
         ],
         "cpDelta": -30,
-        "description": "You gain access to a game-like system to manage your power(s). By default, you have access to a basic system that includes attributes and the ability to grow by gaining experience. You gain experience by completing quests or defeating enemies (does not need to involve killing them) and can increase your attributes by training. This power will interface with other abilities you choose. As you use them, they will grow in strength and will unlock new aspects. While your growth is not limited, the stronger an ability is the harder it will be to improve it."
+        "description": "You gain access to a game-like system to manage your power(s). By default, you have access to a basic system that includes attributes and the ability to grow by gaining experience. You gain experience by completing quests or defeating enemies (does not need to involve killing them) and can increase your attributes by training. This power will interface with other abilities you choose. As you use them, they will grow in strength and will unlock new aspects. While your growth is not limited, the stronger an ability is, the harder it will be to improve it."
       }
     ]
   }
